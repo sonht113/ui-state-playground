@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "users-delete-retry",
+  "name": "Xóa thất bại một lần rồi thành công",
+  "fixtures": {
+    "users": [
+      { "id": 7, "name": "Minh Anh" },
+      { "id": 42, "name": "Lan Hương" }
+    ]
+  },
+  "rules": [
+    {
+      "endpoint": "users.list",
+      "responses": [
+        { "status": 200, "delayMs": 0, "fixture": "users" }
+      ],
+      "afterLast": "repeatLast"
+    },
+    {
+      "endpoint": "users.delete",
+      "params": { "id": "42" },
+      "responses": [
+        { "status": 500, "delayMs": 300, "body": { "code": "DELETE_FAILED" } },
+        { "status": 204, "delayMs": 100, "remove": { "fixture": "users", "id": 42 } }
+      ],
+      "afterLast": "block"
+    }
+  ]
+}
