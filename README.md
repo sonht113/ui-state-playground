@@ -1,19 +1,24 @@
 # UI State Playground
 
-Công cụ dự kiến cho phép QC và frontend developer mô phỏng phản hồi API ngay trong ứng dụng React, lưu kịch bản thành JSON và chia sẻ qua Backlog để tái hiện lỗi giao diện.
+QC mô tả tình huống bằng tiếng Việt trong Claude Desktop, xem trước thay đổi trên tab test rồi xác nhận. Dev dùng Claude Code với cùng bộ công cụ MCP. Hai bên chia sẻ dữ liệu giả và thứ tự phản hồi API bằng JSON v1 qua Backlog. Khi chạy lại, người nhận chỉ cần đúng bản build, file và các bước thao tác.
 
-**Trạng thái** — Dự án đang ở giai đoạn lập kế hoạch MVP. Repo hiện gồm tài liệu và dữ liệu mẫu. Chưa có package để cài đặt.
+**Trạng thái ngày 27/12/2026** — Đang lập kế hoạch. Repo có tài liệu và dữ liệu mẫu. Chưa có package, MCP server, extension hay kết quả thử nghiệm.
 
-## Tài liệu
+## Bắt đầu với PR 00 · PoC MCP
 
-- [Kế hoạch triển khai MVP](docs/mvp-plan.md) gồm phạm vi, kiến trúc, 10 pull request và 15 ca kiểm thử.
-- [Kế hoạch HTML tương tác](docs/mvp-plan.html) có bộ lọc và checklist. Tải file HTML về rồi mở bằng trình duyệt để dùng offline. Tiến độ được lưu trên trình duyệt của từng người.
-- [Danh sách 20 ticket](docs/mvp-tasks.csv) ghi số giờ ước tính, các công việc phụ thuộc và điều kiện nghiệm thu.
-- [Kịch bản xóa thành viên](docs/delete-retry.v1.json) mô tả dữ liệu và thứ tự phản hồi API cho lần thử đầu tiên.
+Dành **8–12 giờ FE** để trả lời một câu hỏi trước khi xây panel. Từ Claude trên máy công ty, QC có thể đổi phản hồi API của đúng tab trên URL test HTTPS không?
 
-## Kịch bản đầu tiên
+1. Dùng Claude Code và Claude Desktop lần lượt khởi chạy cùng MCP server local qua `stdio`. Dùng tài khoản đã được cấp, không đặt API key AI trong Playground.
+2. Ghép một tab demo với server qua WebSocket loopback. Yêu cầu Claude đọc danh sách endpoint và đổi `users.list` từ hai người thành rỗng. Xác nhận trong tab và kiểm tra tab thứ hai không đổi.
+3. Lặp lại bằng Claude Desktop trên máy QC với URL HTTPS của công ty. Ghi riêng kết quả local, HTTPS, quyền truy cập và bộ đếm request thật. Chỉ mở rộng theo [tiêu chí quyết định của PoC](docs/mcp-poc.md).
 
-1. Mở danh sách có hai thành viên.
-2. Xóa thành viên có ID 42. API trả về HTTP 500. Giao diện cần giữ cả hai thành viên và cho phép thử lại.
-3. Thử lại. API trả về HTTP 204. Tải lại danh sách và kiểm tra chỉ còn thành viên có ID 7.
-4. Chạy lại từ đầu trên trình duyệt khác với cùng file JSON để kiểm tra khả năng tái hiện lỗi.
+## Tài liệu triển khai
+
+- [Hướng dẫn PoC và mẫu ghi kết quả](docs/mcp-poc.md) dành cho buổi thử đầu tiên với QC.
+- [Kế hoạch MVP](docs/mvp-plan.md) gồm kiến trúc, 13 PR và 25 ca kiểm thử kể cả PoC.
+- [Checklist HTML](docs/mvp-plan.html) có bộ lọc theo mốc và bản tải CSV, JSON. Mở offline trong trình duyệt để lưu tiến độ trên máy.
+- [26 ticket cho Backlog](docs/mvp-tasks.csv) gồm ước tính, phụ thuộc và điều kiện nghiệm thu.
+
+## Kịch bản hồi quy sau PoC
+
+Với [delete-retry.v1.json](docs/delete-retry.v1.json), danh sách ban đầu có ID 7 và 42. Xóa ID 42 lần đầu nhận HTTP 500 và vẫn thấy hai người. Thử lại nhận 204, tải lại chỉ còn ID 7. Dev nhập cùng file trên trình duyệt sạch để kiểm tra trước và sau khi sửa UI, kể cả khi đã ngắt MCP.
