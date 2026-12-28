@@ -2,12 +2,13 @@ import { HttpResponse, http, type JsonBodyType } from 'msw'
 import { setupWorker } from 'msw/browser'
 import type { Session } from '../session.ts'
 
-const WORKER_URL = '/mockServiceWorker.js'
+// Set once on start, from the address where the app serves the worker.
+let workerUrl = '/mockServiceWorker.js'
 const RELOADED_KEY = 'playground:reloaded'
 const START_TIMEOUT_MS = 10_000
 
 const isMockWorker = (worker: ServiceWorker | null | undefined) =>
-  !!worker && new URL(worker.scriptURL).pathname === WORKER_URL
+  !!worker && new URL(worker.scriptURL).pathname === workerUrl
 
 // Registering over the app's own worker would silently replace it.
 async function assertNoOtherWorker() {
@@ -112,6 +113,7 @@ async function setGuard(type: 'PLAYGROUND_GUARD' | 'PLAYGROUND_RELEASE', baseUrl
 export async function startMock(options: {
   /** Every request under this address is answered here, never by the server. */
   baseUrl: string
+  workerUrl?: string
   handle: Session['handle']
   onWorkerBlocked: (scriptPath: string) => void
 }) {
@@ -119,6 +121,7 @@ export async function startMock(options: {
   if (!('serviceWorker' in navigator)) {
     throw new Error('Trình duyệt không cho dùng service worker. Mở app bằng HTTPS hoặc localhost.')
   }
+  if (options.workerUrl) workerUrl = new URL(options.workerUrl, location.origin).pathname
   await assertNoOtherWorker()
 
   const worker = setupWorker(
@@ -141,7 +144,7 @@ export async function startMock(options: {
     timer = setTimeout(() => resolve('timeout'), START_TIMEOUT_MS)
   })
   const start = worker.start({
-    serviceWorker: { url: WORKER_URL },
+    serviceWorker: { url: workerUrl },
     quiet: true,
     onUnhandledFrame: 'bypass',
   })
@@ -149,7 +152,7 @@ export async function startMock(options: {
   try {
     started = await Promise.race([start, timeout])
   } catch (cause) {
-    throw new Error(`Không chạy được ${WORKER_URL}. Kiểm tra bản build test có file này.`, {
+    throw new Error(`Không chạy được ${workerUrl}. Kiểm tra bản build test có file này.`, {
       cause,
     })
   } finally {

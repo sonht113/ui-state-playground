@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
-import { startWithPanelOpen } from './helpers.ts'
+import { openLog, openTab, runScenario, showJson, startWithPanelOpen } from './helpers.ts'
 import { test } from './servers.ts'
 
 const rows = (page: Page) => page.locator('main li span')
@@ -32,13 +32,11 @@ test('bộ đếm tăng khi tắt mock, bằng 0 khi bật mock', async ({ page,
 
 test('xóa ngoài kịch bản bị chặn, nhật ký nói rõ lý do', async ({ page, request }) => {
   await page.goto('/')
-  await page.getByLabel('Kịch bản').selectOption('users-delete-retry')
+  await runScenario(page, 'users-delete-retry')
   await page.getByRole('button', { name: 'Xóa Minh Anh' }).click()
   await expect(page.getByRole('alert')).toContainText('Không xóa được Minh Anh')
   await expect(rows(page)).toHaveCount(2)
-  await expect(page.getByRole('region', { name: 'Nhật ký gọi API' })).toContainText(
-    '501, ngoài kịch bản',
-  )
+  await expect(await openLog(page)).toContainText('501, ngoài kịch bản')
   expect((await (await request.get('/__test/counter')).json()).apiRequests).toBe(0)
 })
 
@@ -48,13 +46,15 @@ test('cùng một file: UI bị lỗi mất dòng ở 500, UI đã sửa chỉ m
   const remove = async (name: string) => {
     await page.getByRole('button', { name, exact: true }).click()
   }
-  await page.getByLabel('Kịch bản').selectOption('users-delete-retry')
+  await runScenario(page, 'users-delete-retry')
   await page.getByLabel('Dùng bản UI bị lỗi').check()
   await remove('Xóa Lan Hương')
+  await openLog(page)
   await expect(log.getByRole('row').nth(1)).toContainText('500')
   await expect(rows(page)).toHaveText(['7 · Minh Anh'])
 
   await page.getByLabel('Dùng bản UI bị lỗi').uncheck()
+  await openTab(page, 'Kịch bản')
   await page.getByRole('button', { name: 'Chạy lại' }).click()
   await expect(rows(page)).toHaveCount(2)
   await remove('Xóa Lan Hương')
@@ -62,6 +62,7 @@ test('cùng một file: UI bị lỗi mất dòng ở 500, UI đã sửa chỉ m
   await expect(rows(page)).toHaveCount(2)
   await remove('Thử lại')
   await expect(rows(page)).toHaveText(['7 · Minh Anh'])
+  await openLog(page)
   // Newest first: the reload after the 204, then both deletes.
   await expect(log.getByRole('row')).toHaveCount(5)
   await expect(log.getByRole('row').nth(2)).toContainText('users.delete2204')
@@ -87,7 +88,7 @@ test('sửa được khi app không khai báo cách tạo người dùng giả',
   await page.getByRole('button', { name: 'Sửa', exact: true }).click()
   await page.locator('summary', { hasText: 'users: 2 dòng' }).click()
   await expect(page.getByRole('button', { name: 'Tạo và thay dữ liệu' })).toHaveCount(0)
-  await page.getByLabel('Danh sách users (JSON)').fill('[{ "id": 1, "name": "Người mới" }]')
+  await (await showJson(page)).fill('[{ "id": 1, "name": "Người mới" }]')
   // The rules of this scenario delete 7 and 42, which are gone now.
   await expect(page.getByText('Còn 2 lỗi')).toBeVisible()
   for (const id of [7, 42]) {

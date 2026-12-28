@@ -33,7 +33,7 @@ claude mcp add playground --env PLAYGROUND_ORIGINS=http://localhost:5173 -- npx 
 
 ## Ghép
 
-1. Mở app, mở panel **MOCK ĐANG BẬT** rồi bấm **Mở trang mã ghép**.
+1. Mở app, bấm nút **Dữ liệu giả**, chọn mục **Claude** rồi bấm **Mở trang mã ghép**. Mục này cũng có sẵn lệnh khai báo cho đúng địa chỉ app.
 2. Nhập mã vào panel và bấm **Kết nối**. Mã dùng một lần, đừng gửi cho Claude.
 3. Hỏi Claude: “Liệt kê các API và kịch bản của tab đang kết nối.”
 

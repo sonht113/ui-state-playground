@@ -41,3 +41,23 @@ export function describeChanges(before: Scenario, after: Scenario): Line[] {
     return [{ target, before: a?.text, after: b && `${b.text}${detail}` }]
   })
 }
+
+type Tag = { text: string; tone: '' | 'good' | 'bad' | 'slow' }
+
+/** A few words that tell scenarios apart in the list. */
+export function describeTags({ fixtures, rules }: Scenario): Tag[] {
+  const turns = rules.flatMap(({ responses }) => responses)
+  const failing = rules
+    .filter(({ responses }) => responses.some(({ status }) => status >= 400))
+    .map(({ responses }) => responses.map(({ status }) => status).join(' → '))
+  const delay = Math.max(...turns.map(({ delayMs }) => delayMs))
+  const rows = Object.values(fixtures).reduce((sum, items) => sum + items.length, 0)
+  const tags: Tag[] = [...new Set(failing)].slice(0, 2).map((text) => ({ text, tone: 'bad' }))
+  if (delay >= 1000) {
+    tags.push({ text: `chờ ${(delay / 1000).toLocaleString('vi')} giây`, tone: 'slow' })
+  }
+  if (!tags.length && Object.keys(fixtures).length) {
+    tags.push(rows ? { text: `${rows} dòng`, tone: 'good' } : { text: 'rỗng', tone: '' })
+  }
+  return tags
+}

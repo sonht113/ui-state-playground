@@ -1,14 +1,16 @@
 import {
   type Endpoints,
+  type FixtureRow,
   pathParams,
   SCENARIO_LIMITS,
   type Scenario,
   type ScenarioError,
 } from '@ui-state-playground/contracts'
-import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef } from 'react'
+import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef, useState } from 'react'
 import {
   checkForm,
   editFixture,
+  type FixtureForm,
   fixtureForm,
   newResponse,
   newRule,
@@ -20,12 +22,15 @@ import type { PeopleConfig } from '../fixtures/people.ts'
 import { describeTarget, describeTurns } from './describe.ts'
 import { Field } from './Field.tsx'
 import { Generator } from './Generator.tsx'
+import { isTable, Rows } from './Rows.tsx'
 
 type EditorProps = {
   form: ScenarioForm
   onChange: Dispatch<SetStateAction<ScenarioForm>>
   endpoints: Endpoints
   people?: PeopleConfig
+  /** A row the app itself uses for that list. */
+  sampleRow: (fixture: string) => FixtureRow | undefined
   onApply: (scenario: Scenario) => void
   onCancel: () => void
 }
@@ -40,7 +45,8 @@ const under = (errors: readonly ScenarioError[], path: string) =>
   errors.filter((error) => error.path.startsWith(path))
 
 /** Edits a copy. The running scenario stays as it is until the whole copy is valid and applied. */
-export function Editor({ form, onChange, endpoints, people, onApply, onCancel }: EditorProps) {
+export function Editor(props: EditorProps) {
+  const { form, onChange, endpoints, people, sampleRow, onApply, onCancel } = props
   const root = useRef<HTMLElement>(null)
   const result = useMemo(() => checkForm(form, endpoints), [form, endpoints])
   const errors = result.ok ? [] : result.errors
@@ -60,7 +66,9 @@ export function Editor({ form, onChange, endpoints, people, onApply, onCancel }:
   }
 
   const showFirstError = () => {
-    const field = root.current?.querySelector<HTMLElement>('[data-form] [aria-invalid="true"]')
+    const field = root.current?.querySelector<HTMLElement>(
+      '[data-form] :is([aria-invalid="true"], [data-invalid])',
+    )
     const group = field?.closest('details')
     if (group) group.open = true
     field?.focus()
@@ -115,35 +123,16 @@ export function Editor({ form, onChange, endpoints, people, onApply, onCancel }:
               if (!current) return old
               return { ...old, fixtures: { ...old.fixtures, [name]: update(current) } }
             })
-          const path = `fixtures.${name}`
-          const problems = under(errors, path)
-          const [first] = problems
-          const where = first?.path.slice(path.length)
-          const more = problems.length > 1 ? ` Còn ${problems.length - 1} lỗi khác.` : ''
           return (
-            <details key={name}>
-              <summary>
-                <code>{name}</code>: {fixture.rows.length} dòng
-                {first && <span className="field-error"> Có lỗi</span>}
-              </summary>
-              {people?.fixture === name && (
-                <Generator people={people} onRows={(rows) => setFixture(() => fixtureForm(rows))} />
-              )}
-              <Field
-                label={`Danh sách ${name} (JSON)`}
-                error={first && `${where ? `${where}: ` : ''}${first.message}${more}`}
-              >
-                {(props) => (
-                  <textarea
-                    {...props}
-                    rows={10}
-                    spellCheck={false}
-                    value={fixture.text}
-                    onChange={({ target }) => setFixture((old) => editFixture(target.value, old))}
-                  />
-                )}
-              </Field>
-            </details>
+            <FixtureEditor
+              key={name}
+              name={name}
+              fixture={fixture}
+              errors={under(errors, `fixtures.${name}`)}
+              people={people?.fixture === name ? people : undefined}
+              sample={sampleRow(name)}
+              onChange={setFixture}
+            />
           )
         })}
       </div>
@@ -171,6 +160,86 @@ export function Editor({ form, onChange, endpoints, people, onApply, onCancel }:
         </div>
       </div>
     </section>
+  )
+}
+
+type FixtureEditorProps = {
+  name: string
+  fixture: FixtureForm
+  errors: readonly ScenarioError[]
+  people?: PeopleConfig
+  sample?: FixtureRow
+  onChange: (update: (old: FixtureForm) => FixtureForm) => void
+}
+
+function FixtureEditor({ name, fixture, errors, people, sample, onChange }: FixtureEditorProps) {
+  const [wantsJson, setWantsJson] = useState(false)
+  const path = `fixtures.${name}`
+  const [first] = errors
+  const where = first?.path.slice(path.length)
+  const more = errors.length > 1 ? ` Còn ${errors.length - 1} lỗi khác.` : ''
+  const message = first && `${where ? `${where}: ` : ''}${first.message}${more}`
+  const { rows } = fixture
+  // Text that is not a list yet can only be repaired as text.
+  const unreadable = first?.path === path && fixture.text !== fixtureForm(rows).text
+  const table = !unreadable && isTable(rows) ? rows : null
+  const json = wantsJson || !table
+
+  return (
+    <details>
+      <summary>
+        <code>{name}</code>: {rows.length} dòng
+        {first && <span className="field-error"> Có lỗi</span>}
+      </summary>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would draw a box. */}
+      <div className="row chips" role="group" aria-label={`Cách sửa ${name}`}>
+        <button
+          type="button"
+          aria-pressed={!json}
+          disabled={!table}
+          onClick={() => setWantsJson(false)}
+        >
+          Bảng
+        </button>
+        <button type="button" aria-pressed={json} onClick={() => setWantsJson(true)}>
+          JSON
+        </button>
+      </div>
+      {json ? (
+        <Field label={`Danh sách ${name} (JSON)`} error={message}>
+          {(props) => (
+            <textarea
+              {...props}
+              rows={10}
+              spellCheck={false}
+              value={fixture.text}
+              onChange={({ target }) => {
+                setWantsJson(true)
+                onChange((old) => editFixture(target.value, old))
+              }}
+            />
+          )}
+        </Field>
+      ) : (
+        <>
+          {message && (
+            <p className="field-error" data-invalid tabIndex={-1}>
+              {message}
+            </p>
+          )}
+          <Rows
+            name={name}
+            rows={table ?? []}
+            sample={sample}
+            isWrong={(index, column) =>
+              errors.some((error) => error.path === `${path}[${index}].${column}`)
+            }
+            onChange={(next) => onChange(() => fixtureForm(next))}
+          />
+        </>
+      )}
+      {people && <Generator people={people} onRows={(made) => onChange(() => fixtureForm(made))} />}
+    </details>
   )
 }
 
@@ -258,39 +327,41 @@ function RuleEditor(props: RuleEditorProps) {
             path={`${path}.responses[${index}]`}
             errors={errors}
             fixtures={fixtures}
+            method={endpoints[endpoint]?.method}
             removeParam={endpoints[endpoint]?.method === 'DELETE' ? names.at(-1) : undefined}
             onChange={(next) => onChange({ ...rule, responses: replaceAt(responses, index, next) })}
           />
-          <div className="row">
-            <button
-              type="button"
-              data-focus={`up-${response.key}`}
-              aria-label={`Đưa lượt ${index + 1} lên trước`}
-              disabled={index === 0}
-              onClick={() => move(index, index - 1)}
-            >
-              Lên
-            </button>
-            <button
-              type="button"
-              data-focus={`down-${response.key}`}
-              aria-label={`Đưa lượt ${index + 1} xuống sau`}
-              disabled={index === responses.length - 1}
-              onClick={() => move(index, index + 1)}
-            >
-              Xuống
-            </button>
-            <button
-              type="button"
-              aria-label={`Bỏ lượt ${index + 1}`}
-              disabled={responses.length === 1}
-              onClick={() =>
-                onChange({ ...rule, responses: removeAt(responses, index) }, `add-${key}`)
-              }
-            >
-              Bỏ lượt
-            </button>
-          </div>
+          {responses.length > 1 && (
+            <div className="row">
+              <button
+                type="button"
+                data-focus={`up-${response.key}`}
+                aria-label={`Đưa lượt ${index + 1} lên trước`}
+                disabled={index === 0}
+                onClick={() => move(index, index - 1)}
+              >
+                Lên
+              </button>
+              <button
+                type="button"
+                data-focus={`down-${response.key}`}
+                aria-label={`Đưa lượt ${index + 1} xuống sau`}
+                disabled={index === responses.length - 1}
+                onClick={() => move(index, index + 1)}
+              >
+                Xuống
+              </button>
+              <button
+                type="button"
+                aria-label={`Bỏ lượt ${index + 1}`}
+                onClick={() =>
+                  onChange({ ...rule, responses: removeAt(responses, index) }, `add-${key}`)
+                }
+              >
+                Bỏ lượt
+              </button>
+            </div>
+          )}
         </fieldset>
       ))}
       <button
@@ -326,25 +397,75 @@ function RuleEditor(props: RuleEditorProps) {
   )
 }
 
+const SLOW_MS = 3000
+const FAILURES = [
+  ['500', 'Lỗi 500', 'SERVER_ERROR'],
+  ['403', 'Không có quyền 403', 'FORBIDDEN'],
+  ['404', 'Không tìm thấy 404', 'NOT_FOUND'],
+] as const
+
 type ResponseEditorProps = {
   response: ResponseForm
   path: string
   errors: readonly ScenarioError[]
   fixtures: readonly string[]
+  method?: string
   /** Path param that names the row to remove. Only for DELETE. */
   removeParam?: string
   onChange: (response: ResponseForm) => void
 }
 
 function ResponseEditor(props: ResponseEditorProps) {
-  const { response, path, errors, fixtures, removeParam, onChange } = props
+  const { response, path, errors, fixtures, method, removeParam, onChange } = props
   const { status, delayMs, content, body, remove } = response
   const contentError = messageAt(errors, `${path}.body`, `${path}.fixture`)
   const removeError = under(errors, `${path}.remove`)[0]?.message
   const [firstFixture] = fixtures
 
+  const slow = Number(delayMs) >= SLOW_MS
+  const success = () => {
+    if (method === 'DELETE') return { status: '204', content: 'none' }
+    const list = method === 'GET' && firstFixture
+    return { status: '200', content: list ? `fixture:${firstFixture}` : 'none' }
+  }
+
   return (
     <>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would draw a box. */}
+      <div className="row chips" role="group" aria-label="Chọn nhanh">
+        <button
+          type="button"
+          aria-pressed={/^2\d\d$/.test(status)}
+          onClick={() => onChange({ ...response, ...success() })}
+        >
+          Thành công
+        </button>
+        {FAILURES.map(([code, label, name]) => (
+          <button
+            key={code}
+            type="button"
+            aria-pressed={status === code}
+            onClick={() =>
+              onChange({
+                ...response,
+                status: code,
+                content: 'body',
+                body: JSON.stringify({ code: name }, null, 2),
+                remove: null,
+              })
+            }
+          >
+            {label}
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-pressed={slow}
+          onClick={() => onChange({ ...response, delayMs: slow ? '0' : String(SLOW_MS) })}
+        >
+          Chậm 3 giây
+        </button>
+      </div>
       <div className="grid">
         <Field label="Status" error={messageAt(errors, `${path}.status`)}>
           {(field) => (

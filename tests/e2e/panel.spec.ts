@@ -1,9 +1,17 @@
 import { expect, type Page, test } from '@playwright/test'
-import { callTool, connectClient, pair, readPairingCode } from './helpers.ts'
+import {
+  callTool,
+  connectClient,
+  openLog,
+  openTab,
+  pair,
+  readPairingCode,
+  runScenario,
+} from './helpers.ts'
 import { PANEL } from './targets.ts'
 
 const { onUrl: ON } = PANEL
-const launcher = (page: Page) => page.getByRole('button', { name: 'MOCK ĐANG BẬT' })
+const launcher = (page: Page) => page.getByRole('button', { name: 'Dữ liệu giả' })
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Playground' })
 const focused = (page: Page) =>
   page.evaluate(() => {
@@ -28,26 +36,29 @@ test('dùng hoàn toàn bằng bàn phím, đóng thì trả focus về nút n�
   expect(await focused(page)).toBe('Sang phải')
   await page.keyboard.press('Tab')
 
-  // Select, run again, the actions, log, pairing link, code, connect.
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
-  expect(await focused(page)).toBe('Chạy lại')
-  await page.keyboard.press('Enter')
-  await expect(page.getByRole('region', { name: 'Nhật ký gọi API' })).toContainText('users.list')
-  await page.keyboard.press('Tab')
-  for (const name of ['Sửa', 'Nhân bản', 'Chia sẻ', 'Nhập file']) {
-    expect(await focused(page)).toBe(name)
-    await page.keyboard.press('Tab')
+  // The tabs, the file button, the running scenario and what can be done with it.
+  const next = async (names: string[]) => {
+    for (const name of names) {
+      await page.keyboard.press('Tab')
+      expect(await focused(page)).toMatch(new RegExp(`^${name}`))
+    }
   }
-  expect(await focused(page)).toBe('Nhật ký gọi API')
+  await next(['Kịch bản', 'Nhật ký', 'Claude', 'Nhập file', 'Bình thường', 'Chạy lại'])
+  await page.keyboard.press('Enter')
+  await next(['Sửa', 'Chia sẻ', 'Thao tác khác'])
+  await page.keyboard.press('Enter')
+  await next(['Nhân bản', 'Danh sách rỗng'])
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('total')).toHaveText('0 thành viên')
+  expect(await focused(page)).toMatch(/^Danh sách rỗng/)
   await page.keyboard.press('Escape')
   await expect(panel(page)).toHaveCount(0)
-  await expect.poll(() => focused(page)).toContain('MOCK ĐANG BẬT')
+  await expect.poll(() => focused(page)).toContain('Dữ liệu giả')
 
   // Opening again and collapsing with the button behaves the same.
   await page.keyboard.press('Space')
   await page.keyboard.press('Enter')
-  await expect.poll(() => focused(page)).toContain('MOCK ĐANG BẬT')
+  await expect.poll(() => focused(page)).toContain('Dữ liệu giả')
 })
 
 test('không ảnh hưởng CSS, click và phím tắt của app', async ({ page }) => {
@@ -74,6 +85,7 @@ test('không ảnh hưởng CSS, click và phím tắt của app', async ({ page
   expect(await look('.launcher')).toEqual(normal)
 
   await launcher(page).click()
+  await openTab(page, 'Claude')
   await page.getByLabel('Mã ghép').pressSequentially('/k')
   expect(await page.evaluate(() => (window as unknown as { keys: string[] }).keys)).toEqual([])
   // The panel has its own styles for these, and none of them may reach the app.
@@ -119,6 +131,7 @@ for (const [width, height] of [
     expect(box.x).toBeGreaterThanOrEqual(0)
     expect(box.y).toBeGreaterThanOrEqual(0)
     expect(box.x + box.width).toBeLessThanOrEqual(width)
+    await openTab(page, 'Claude')
     // The last control can be reached by scrolling inside the panel.
     await page.getByRole('button', { name: 'Kết nối' }).scrollIntoViewIfNeeded()
     await expect(page.getByRole('button', { name: 'Kết nối' })).toBeInViewport()
@@ -132,12 +145,14 @@ test('app tự gọi lại thì nhật ký vẫn cho thấy lượt 500', async 
   })
   await page.goto(`${ON}/users`)
   await launcher(page).click()
-  await page.getByLabel('Kịch bản').selectOption('delete-retry')
+  await runScenario(page, 'delete-retry')
+  // On the left it does not cover the delete buttons.
+  await page.getByRole('button', { name: 'Sang trái' }).click()
   await expect(page.getByTestId('total')).toHaveText('2 thành viên')
-  await page.getByRole('button', { name: 'Xóa Lan Hương' }).click()
+  await page.getByRole('button', { name: 'Xóa Lan Hương', exact: true }).click()
   await expect(page.getByTestId('total')).toHaveText('1 thành viên')
   await expect(page.getByRole('alert')).toHaveCount(0)
-  const log = page.getByRole('region', { name: 'Nhật ký gọi API' })
+  const log = await openLog(page)
   await expect(log.getByRole('row', { name: 'users.delete 1 500' })).toBeVisible()
   await expect(log.getByRole('row', { name: 'users.delete 2 204' })).toBeVisible()
   // Paths, params and names stay out of the log.
@@ -157,9 +172,10 @@ test('hai tab chạy kịch bản khác nhau, tải lại vẫn giữ và đếm
     await page.goto(`${ON}/users`)
     await launcher(page).click()
   }
-  await a.getByLabel('Kịch bản').selectOption('empty')
-  await b.getByLabel('Kịch bản').selectOption('delete-retry')
-  await b.getByRole('button', { name: 'Xóa Lan Hương' }).click()
+  await runScenario(a, 'empty')
+  await runScenario(b, 'delete-retry')
+  await b.getByRole('button', { name: 'Sang trái' }).click()
+  await b.getByRole('button', { name: 'Xóa Lan Hương', exact: true }).click()
   await expect(b.getByRole('alert')).toContainText('HTTP 500')
   await expect(a.getByTestId('total')).toHaveText('0 thành viên')
 
@@ -168,7 +184,7 @@ test('hai tab chạy kịch bản khác nhau, tải lại vẫn giữ và đếm
   await expect(a.getByTestId('total')).toHaveText('0 thành viên')
   await expect(b.getByTestId('total')).toHaveText('2 thành viên')
   // The turns of B start again, and its panel is still open.
-  await b.getByRole('button', { name: 'Xóa Lan Hương' }).click()
+  await b.getByRole('button', { name: 'Xóa Lan Hương', exact: true }).click()
   await expect(b.getByRole('alert')).toContainText('HTTP 500')
   await expect(panel(a)).toHaveCount(1)
   await expect(panel(b)).toHaveCount(1)

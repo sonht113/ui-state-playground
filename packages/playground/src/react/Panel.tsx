@@ -11,8 +11,9 @@ import type { Library } from '../storage/library.ts'
 import { newReport } from '../storage/report.ts'
 import { Connection } from './Connection.tsx'
 import { Editor } from './Editor.tsx'
+import { Icon } from './Icon.tsx'
 import { Import } from './Import.tsx'
-import { Log } from './Log.tsx'
+import { describeEntry, isGood, Log } from './Log.tsx'
 import { Proposal } from './Proposal.tsx'
 import { Scenarios } from './Scenarios.tsx'
 import { Share, type Sharing } from './Share.tsx'
@@ -21,6 +22,7 @@ const OPEN_KEY = 'playground:open'
 const SIDE_KEY = 'playground:side'
 
 export type Side = 'left' | 'right'
+type Tab = 'scenarios' | 'log' | 'claude'
 
 type View =
   | { name: 'main' }
@@ -43,7 +45,7 @@ export type PanelProps = {
 
 export function Panel(props: PanelProps) {
   const { session, library, bridge, bridgePort, blockedWorker, people, build, onSide } = props
-  const { proposal } = useStore(bridge.store)
+  const { proposal, connection } = useStore(bridge.store)
   const { scenario, log } = useStore(session.store)
   const blocked = useStore(blockedWorker)
   const [open, setOpen] = useState(() => sessionStorage.getItem(OPEN_KEY) === '1')
@@ -52,9 +54,11 @@ export function Panel(props: PanelProps) {
   )
   // Kept here, so collapsing the panel does not lose what was typed.
   const [view, setView] = useState<View>({ name: 'main' })
+  const [tab, setTab] = useState<Tab>('scenarios')
   const launcher = useRef<HTMLButtonElement>(null)
   const collapse = useRef<HTMLButtonElement>(null)
   const proposed = session.find(proposal?.preset)
+  const latest = log.at(-1)
 
   // Focus follows only when the person opens or closes the panel themselves.
   const [moveFocus, setMoveFocus] = useState(false)
@@ -91,9 +95,11 @@ export function Panel(props: PanelProps) {
   }
 
   async function save(draft: Scenario, base?: Scenario) {
-    back('edit')
+    show({ name: 'main' }, null)
     const { id } = await library.save(draft, base)
     session.apply(id)
+    // Not earlier: the buttons move to the scenario that was saved.
+    setFocusOn('edit')
   }
 
   useEffect(() => {
@@ -116,7 +122,7 @@ export function Panel(props: PanelProps) {
         aria-expanded={false}
         onClick={() => toggle(true)}
       >
-        <span className="badge">MOCK ĐANG BẬT</span>
+        <span className="badge">Dữ liệu giả</span>
         <span>{scenario.name}</span>
       </button>
     )
@@ -132,15 +138,48 @@ export function Panel(props: PanelProps) {
       }}
     >
       <div className="head">
-        <span className="badge">MOCK ĐANG BẬT</span>
+        <span className="badge">Dữ liệu giả</span>
         {/* The panel may cover the very button that has to be tested. */}
-        <button type="button" onClick={() => setSide(side === 'left' ? 'right' : 'left')}>
-          {side === 'left' ? 'Sang phải' : 'Sang trái'}
+        <button
+          type="button"
+          className="square"
+          aria-label={side === 'left' ? 'Sang phải' : 'Sang trái'}
+          title={side === 'left' ? 'Chuyển sang góc phải' : 'Chuyển sang góc trái'}
+          onClick={() => setSide(side === 'left' ? 'right' : 'left')}
+        >
+          <Icon name={side === 'left' ? 'right' : 'left'} />
         </button>
-        <button ref={collapse} type="button" aria-expanded={true} onClick={() => toggle(false)}>
-          Thu gọn
+        <button
+          ref={collapse}
+          type="button"
+          className="square"
+          aria-label="Thu gọn"
+          title="Thu gọn (Esc)"
+          aria-expanded={true}
+          onClick={() => toggle(false)}
+        >
+          <Icon name="close" />
         </button>
       </div>
+      {view.name === 'main' && (
+        <nav className="tabs" aria-label="Các mục">
+          <button
+            type="button"
+            aria-pressed={tab === 'scenarios'}
+            onClick={() => setTab('scenarios')}
+          >
+            Kịch bản
+          </button>
+          <button type="button" aria-pressed={tab === 'log'} onClick={() => setTab('log')}>
+            Nhật ký
+            {log.length > 0 && <span className="count">{log.length}</span>}
+          </button>
+          <button type="button" aria-pressed={tab === 'claude'} onClick={() => setTab('claude')}>
+            <span className={connection === 'paired' ? 'dot on' : 'dot'} />
+            Claude
+          </button>
+        </nav>
+      )}
       <div className="body">
         {proposal && proposed && (
           <Proposal
@@ -161,6 +200,7 @@ export function Panel(props: PanelProps) {
             }
             endpoints={session.endpoints}
             people={people}
+            sampleRow={(name) => session.presets.flatMap(({ fixtures }) => fixtures[name] ?? [])[0]}
             onApply={(draft) => save(draft, view.base)}
             onCancel={() => back('edit')}
           />
@@ -189,29 +229,40 @@ export function Panel(props: PanelProps) {
         )}
         {view.name === 'main' && (
           <>
-            <Scenarios
-              session={session}
-              library={library}
-              onEdit={edit}
-              onImport={() => show({ name: 'import' }, null)}
-              onShare={() => {
-                // Without the query, which may hold what a person typed.
-                const screen = `${location.origin}${location.pathname}`
-                const report = newReport(scenario, build, screen)
-                show({ name: 'share', sharing: { scenario, log, report } }, 'share')
-              }}
-            />
             {blocked && (
               <p role="status" className="note">
                 Đã chặn app đăng ký service worker <code>{blocked}</code>, vì nó sẽ làm request đi
                 tới API thật.
               </p>
             )}
-            <Log entries={log} />
-            <Connection bridge={bridge} bridgePort={bridgePort} />
+            {tab === 'scenarios' && (
+              <Scenarios
+                session={session}
+                library={library}
+                onEdit={edit}
+                onImport={() => show({ name: 'import' }, null)}
+                onShare={() => {
+                  // Without the query, which may hold what a person typed.
+                  const screen = `${location.origin}${location.pathname}`
+                  const report = newReport(scenario, build, screen)
+                  show({ name: 'share', sharing: { scenario, log, report } }, 'share')
+                }}
+              />
+            )}
+            {tab === 'log' && <Log entries={log} />}
+            {tab === 'claude' && <Connection bridge={bridge} bridgePort={bridgePort} />}
           </>
         )}
       </div>
+      {view.name === 'main' && tab === 'scenarios' && latest && (
+        <button type="button" className="latest" onClick={() => setTab('log')}>
+          <span className="muted">Vừa gọi</span>
+          <code>{latest.endpoint ?? 'API chưa khai báo'}</code>
+          <span className={`tag ${isGood(latest) ? 'good' : 'bad'}`}>
+            {latest.endpoint ? describeEntry(latest) : latest.status}
+          </span>
+        </button>
+      )}
     </aside>
   )
 }

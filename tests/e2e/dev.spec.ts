@@ -3,7 +3,7 @@ import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { startWithPanelOpen } from './helpers.ts'
+import { expectRunning, runScenario, showJson, startWithPanelOpen } from './helpers.ts'
 
 // A copy of the pilot, so the tests can edit files while `vite` is watching them.
 const PILOT = 'apps/pilot'
@@ -73,21 +73,21 @@ test('sửa code khi đang chạy: giữ kịch bản, không nhân đôi panel'
   await startWithPanelOpen(context)
   await page.goto(`${URL}/users`)
   await expect(page.getByTestId('total')).toHaveText('2 thành viên')
-  await page.getByLabel('Kịch bản').selectOption('Danh sách rỗng')
+  await runScenario(page, 'Danh sách rỗng')
   await expect(page.getByTestId('total')).toHaveText('0 thành viên')
 
   // A component is swapped in place.
   edit('src/pages/Users.tsx', '<h1>Thành viên</h1>', '<h1>Thành viên mới</h1>')
   await expect(page.getByRole('heading', { name: 'Thành viên mới' })).toBeVisible()
-  await expect(page.getByTestId('preset')).toHaveText('empty')
+  await expectRunning(page, 'empty')
   await expect(page.getByLabel('Playground')).toHaveCount(1)
 
   // The scenarios are read on start, so changing them reloads the page.
-  await page.getByLabel('Kịch bản').selectOption('Tải chậm 3 giây')
+  await runScenario(page, 'Tải chậm 3 giây')
   await expect(page.getByTestId('total')).toHaveText('2 thành viên')
   edit('src/scenarios.ts', "name: 'Lan Hương'", "name: 'Lan Hương Mới'")
   await expect(page.getByRole('row', { name: 'Lan Hương Mới' })).toBeVisible()
-  await expect(page.getByTestId('preset')).toHaveText('slow')
+  await expectRunning(page, 'slow')
   await expect(page.getByLabel('Playground')).toHaveCount(1)
   expect(realRequests).toBe(0)
 })
@@ -99,6 +99,7 @@ test('tạo dữ liệu lần đầu không làm trang tải lại', async ({ pa
   let loads = 0
   page.on('load', () => loads++)
   await page.locator('summary', { hasText: 'users: 2 dòng' }).click()
+  const data = await showJson(page)
   for (const [locale, name] of [
     ['Tiếng Nhật', /[\u4e00-\u9fff]/],
     ['Tiếng Việt', /[ạ-ỹ]/i],
@@ -106,7 +107,7 @@ test('tạo dữ liệu lần đầu không làm trang tải lại', async ({ pa
   ] as const) {
     await page.getByLabel('Ngôn ngữ của tên').selectOption(locale)
     await page.getByRole('button', { name: 'Tạo và thay dữ liệu' }).click()
-    await expect(page.getByLabel('Danh sách users (JSON)')).toHaveValue(name)
+    await expect(data).toHaveValue(name)
   }
   await page.getByRole('button', { name: 'Áp dụng' }).click()
   await expect(page.getByTestId('total')).toHaveText('50 thành viên')

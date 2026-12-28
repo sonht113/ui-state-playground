@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type APIRequestContext, expect, type Page } from '@playwright/test'
-import { startWithPanelOpen } from './helpers.ts'
+import { expectRunning, runScenario, startWithPanelOpen } from './helpers.ts'
 import { test } from './servers.ts'
 
 const row = (page: Page, name: string) => page.getByRole('row', { name })
@@ -71,7 +71,7 @@ test.describe('không có Playground', () => {
     await page.getByRole('button', { name: 'Xóa Bình Thử 02' }).click()
     await expect(page.getByRole('alert')).toContainText('HTTP 500')
     await expect(row(page, 'Bình Thử 02')).toBeVisible()
-    await page.getByRole('button', { name: 'Thử lại' }).click()
+    await page.getByRole('button', { name: 'Thử lại', exact: true }).click()
     await expect(page.getByTestId('total')).toHaveText('35 thành viên')
     await expect(row(page, 'Bình Thử 02')).toHaveCount(0)
     expect(seen).toEqual([500, 204])
@@ -98,7 +98,7 @@ test.describe('không có Playground', () => {
 })
 
 test.describe('có Playground', () => {
-  const choose = (page: Page, name: string) => page.getByLabel('Kịch bản').selectOption(name)
+  const choose = (page: Page, name: string) => runScenario(page, name)
   const statusOf = (page: Page, method: string, path: string) =>
     page.evaluate(
       async ([method, path]) => {
@@ -120,10 +120,10 @@ test.describe('có Playground', () => {
     await page.getByRole('link', { name: 'Thành viên' }).click()
     // The panel is long enough here to cover the delete buttons.
     await page.getByRole('button', { name: 'Sang trái' }).click()
-    await page.getByRole('button', { name: 'Xóa Lan Hương' }).click()
+    await page.getByRole('button', { name: 'Xóa Lan Hương', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText('HTTP 500')
     await expect(row(page, 'Lan Hương')).toBeVisible()
-    await page.getByRole('button', { name: 'Thử lại' }).click()
+    await page.getByRole('button', { name: 'Thử lại', exact: true }).click()
     await expect(page.getByTestId('total')).toHaveText('1 thành viên')
 
     await page.getByRole('link', { name: 'Tổng quan' }).click()
@@ -139,7 +139,8 @@ test.describe('có Playground', () => {
   test('không có quyền xóa thì dòng hiện lại', async ({ page, request }) => {
     await page.goto('/users')
     await choose(page, 'Không có quyền xóa')
-    await page.getByRole('button', { name: 'Xóa Lan Hương' }).click()
+    await page.getByRole('button', { name: 'Sang trái' }).click()
+    await page.getByRole('button', { name: 'Xóa Lan Hương', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText('không có quyền')
     await expect(row(page, 'Lan Hương')).toBeVisible()
     expect(await realRequests(request)).toBe(0)
@@ -157,7 +158,7 @@ test.describe('có Playground', () => {
     // Longer than the delay of the scenario that was left.
     await page.waitForTimeout(3300)
     await expect(page.getByTestId('total')).toHaveText('0 thành viên')
-    await expect(page.getByTestId('preset')).toHaveText('empty')
+    await expectRunning(page, 'empty')
   })
 
   test('request ngoài kịch bản bị chặn, file ngoài /api/ vẫn tải được', async ({
