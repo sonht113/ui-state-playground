@@ -12,10 +12,12 @@
     "demo": "pnpm build:packages && pnpm --filter demo-react demo",
     "pilot": "pnpm build:packages && pnpm --filter pilot demo",
     "https-kit": "node scripts/https-kit.ts",
+    "example": "node scripts/example.ts && npm --prefix example run dev",
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:example": "node scripts/example.ts --outside && playwright test -c tests/example"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

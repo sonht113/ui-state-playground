@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { parseScenario } from '@team/playground-contracts'
+import { parseScenario } from '@ui-state-playground/contracts'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { type ApiEndpoint, createEngine } from './engine.ts'
 

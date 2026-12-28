@@ -30,7 +30,7 @@ test.beforeAll(async () => {
   writeFileSync(join(COPY, 'blank.html'), '<!doctype html><title>blank</title>')
   writeFileSync(
     join(COPY, 'src/blank.ts'),
-    `import { startPlayground } from '@team/playground'
+    `import { startPlayground } from '@ui-state-playground/core'
 import { config } from './playground.config.ts'
 export const start = () => startPlayground({ ...config, refresh: async () => {} })`,
   )

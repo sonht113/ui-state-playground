@@ -6,7 +6,7 @@ import {
   type ScenarioError,
   type ScenarioResponse,
   type ScenarioResult,
-} from '@team/playground-contracts'
+} from '@ui-state-playground/contracts'
 
 /** What the person typed, kept as text so that half-finished input is not lost. */
 export type ResponseForm = {

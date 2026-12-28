@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { playground } from '@team/playground/vite'
+import { playground } from '@ui-state-playground/core/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 

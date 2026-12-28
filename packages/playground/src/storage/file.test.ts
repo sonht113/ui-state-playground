@@ -1,4 +1,4 @@
-import { parseScenario, SCENARIO_LIMITS, type Scenario } from '@team/playground-contracts'
+import { parseScenario, SCENARIO_LIMITS, type Scenario } from '@ui-state-playground/contracts'
 import { expect, test } from 'vitest'
 import sample from '../../../../docs/delete-retry.v1.json'
 import { createEngine } from '../engine/engine.ts'

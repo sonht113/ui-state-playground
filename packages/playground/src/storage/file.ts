@@ -4,7 +4,7 @@ import {
   SCENARIO_LIMITS,
   type Scenario,
   type ScenarioResult,
-} from '@team/playground-contracts'
+} from '@ui-state-playground/contracts'
 
 export const fileName = ({ id }: Scenario) => `${id}.v1.json`
 

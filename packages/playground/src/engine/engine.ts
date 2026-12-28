@@ -4,7 +4,7 @@ import {
   type FixtureRow,
   pathSegments,
   type Scenario,
-} from '@team/playground-contracts'
+} from '@ui-state-playground/contracts'
 
 export type ApiEndpoint = Endpoint & {
   /**

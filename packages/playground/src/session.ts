@@ -3,7 +3,7 @@ import {
   parseScenario,
   type Registry,
   type Scenario,
-} from '@team/playground-contracts'
+} from '@ui-state-playground/contracts'
 import { createStore } from 'zustand/vanilla'
 import { type Api, createEngine, type LogEntry, type MockRequest } from './engine/engine.ts'
 import type { PlaygroundConfig } from './index.ts'

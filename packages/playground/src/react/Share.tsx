@@ -1,4 +1,4 @@
-import type { Scenario } from '@team/playground-contracts'
+import type { Scenario } from '@ui-state-playground/contracts'
 import { type Dispatch, type SetStateAction, useMemo, useRef, useState } from 'react'
 import type { LogEntry } from '../engine/engine.ts'
 import { downloadText, fileName, toFileText } from '../storage/file.ts'

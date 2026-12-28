@@ -1,4 +1,4 @@
-import type { Scenario } from '@team/playground-contracts'
+import type { Scenario } from '@ui-state-playground/contracts'
 import type { LogEntry } from '../engine/engine.ts'
 import { fileName } from './file.ts'
 

@@ -4,7 +4,7 @@ import {
   SCENARIO_LIMITS,
   type Scenario,
   type ScenarioError,
-} from '@team/playground-contracts'
+} from '@ui-state-playground/contracts'
 import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef } from 'react'
 import {
   checkForm,

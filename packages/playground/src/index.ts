@@ -1,4 +1,4 @@
-import { DEFAULT_BRIDGE_PORT, parseScenario, type Scenario } from '@team/playground-contracts'
+import { DEFAULT_BRIDGE_PORT, parseScenario, type Scenario } from '@ui-state-playground/contracts'
 import { createStore } from 'zustand/vanilla'
 import { createBridge } from './bridge/bridge.ts'
 import { startMock } from './browser/mock.ts'

@@ -1,4 +1,4 @@
-import type { Scenario } from '@team/playground-contracts'
+import type { Scenario } from '@ui-state-playground/contracts'
 import { useState } from 'react'
 import { useStore } from 'zustand'
 import type { Session } from '../session.ts'

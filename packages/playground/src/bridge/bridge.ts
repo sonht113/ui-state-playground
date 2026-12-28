@@ -1,4 +1,4 @@
-import { ServerMessage, type TabMessage, type TabState } from '@team/playground-contracts'
+import { ServerMessage, type TabMessage, type TabState } from '@ui-state-playground/contracts'
 import { createStore } from 'zustand/vanilla'
 import type { Session } from '../session.ts'
 

@@ -1,4 +1,4 @@
-import type { Scenario } from '@team/playground-contracts'
+import type { Scenario } from '@ui-state-playground/contracts'
 
 export const describeTarget = (endpoint: string, params: Record<string, string> = {}) =>
   [
