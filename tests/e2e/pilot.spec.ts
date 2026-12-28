@@ -311,6 +311,45 @@ test.describe('có Playground', () => {
     expect(await realRequests(request, ON)).toBe(0)
   })
 
+  for (const [how, leave] of [
+    ['đóng tab', (page: Page) => page.close()],
+    ['tải lại', (page: Page) => page.reload()],
+    ['mở trang khác', (page: Page) => page.goto('about:blank')],
+    [
+      'tải lại sau khi Chrome tắt worker',
+      async (page: Page) => {
+        const cdp = await page.context().newCDPSession(page)
+        await cdp.send('ServiceWorker.enable')
+        await cdp.send('ServiceWorker.stopAllWorkers')
+        await page.reload()
+      },
+    ],
+  ] as const) {
+    test(`${how} khi app đang gửi: không lọt request thật`, async ({ context, request }) => {
+      const page = await context.newPage()
+      await page.goto(`${ON}/users`)
+      await expect(page.getByTestId('total')).toHaveText('2 thành viên')
+      await page.evaluate(() => {
+        setInterval(() => fetch('/api/users/42', { method: 'DELETE' }).catch(() => {}), 3)
+        // Apps also send on purpose at this moment, for example to save a draft.
+        addEventListener('pagehide', () => {
+          navigator.sendBeacon('/api/users', 'bye')
+          fetch('/api/users/7', { method: 'DELETE', keepalive: true }).catch(() => {})
+          const xhr = new XMLHttpRequest()
+          xhr.open('PUT', '/api/users')
+          xhr.send()
+        })
+      })
+      await leave(page)
+      // The tab without the mock still reaches the server, and gives the others time to arrive.
+      const real = await context.newPage()
+      await openWith(real, `${ON}/users`, { mockOff: true })
+      await expect(real.getByTestId('total')).toHaveText('36 thành viên')
+      await real.waitForTimeout(500)
+      expect(await realRequests(request, ON)).toBe(1)
+    })
+  }
+
   test('tab khác thay worker: ngừng gửi trước khi worker mới vào, rồi tải lại', async ({
     page,
     context,
