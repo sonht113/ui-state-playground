@@ -1,0 +1,26 @@
+{
+  "name": "@team/playground-mcp",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "playground-mcp": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24.11"
+  },
+  "scripts": {
+    "build": "tsdown"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@team/playground-contracts": "workspace:*",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:"
+  }
+}
