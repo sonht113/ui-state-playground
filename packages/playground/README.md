@@ -73,13 +73,19 @@ Viết điều kiện `=== '1'` ngay tại đó để bản build thường bỏ
 VITE_PLAYGROUND=1 npx vite
 ```
 
-Mọi request dưới `prefix` được trả lời bằng dữ liệu giả. Request không có trong kịch bản bị chặn và báo 501.
+Mọi request dưới `prefix` được trả lời bằng dữ liệu giả. Request không có trong kịch bản bị chặn và báo 501. Bấm nút **Dữ liệu giả** ở góc dưới để đổi kịch bản.
+
+**App nằm dưới đường dẫn con** (Vite `base` khác `/`): thêm `workerUrl` vào config.
+
+```ts
+workerUrl: `${import.meta.env.BASE_URL}mockServiceWorker.js`,
+```
 
 ## Dùng với Claude
 
 Cài thêm [`@ui-state-playground/mcp`](https://www.npmjs.com/package/@ui-state-playground/mcp). Claude chỉ đề xuất, người dùng duyệt trong tab thì mới áp dụng.
 
-Project mẫu và hướng dẫn đầy đủ: https://github.com/sonht113/ui-state-playground
+Hướng dẫn đầy đủ và demo chạy thử: https://sonht113.github.io/ui-state-playground/
 
 ## Giấy phép
 

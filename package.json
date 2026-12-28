@@ -14,10 +14,12 @@
     "pilot": "pnpm build:packages && pnpm --filter pilot demo",
     "https-kit": "node scripts/https-kit.ts",
     "example": "node scripts/example.ts && npm --prefix example run dev",
+    "site": "pnpm build:packages && pnpm --filter site dev",
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:site": "playwright test -c tests/site",
     "test:example": "node scripts/example.ts --outside && playwright test -c tests/example"
   },
   "devDependencies": {

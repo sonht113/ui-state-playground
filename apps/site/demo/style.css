@@ -1,0 +1,146 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fbfaf8, #15141a);
+  --card: light-dark(#ffffff, #1e1c25);
+  --line: light-dark(#e6e3dd, #322f3d);
+  --text: light-dark(#1f1d28, #efedf5);
+  --muted: light-dark(#646070, #a8a3b6);
+  --bad: light-dark(#a02222, #fca5a5);
+  --bad-bg: light-dark(#fdeeec, #3d2026);
+  font:
+    15px / 1.5 system-ui,
+    sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 620px;
+  padding: 28px 24px 80px;
+}
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+h1 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+.total,
+.who span,
+.sum span,
+.blank p {
+  color: var(--muted);
+}
+ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 76px;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.who,
+.sum {
+  display: grid;
+}
+.who {
+  flex: 1 1 170px;
+}
+.sum {
+  text-align: right;
+}
+.who span,
+.sum span {
+  font-size: 13px;
+}
+.sum .unpaid {
+  color: light-dark(#8a4b06, #f8cd80);
+}
+button {
+  min-height: 36px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 3px solid #a78bfa;
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.6;
+}
+button:enabled:hover {
+  border-color: var(--muted);
+}
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 12px;
+  padding: 10px 16px;
+  border-radius: 12px;
+}
+.bad {
+  color: var(--bad);
+  background: var(--bad-bg);
+}
+.blank {
+  padding: 56px 24px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+.blank p {
+  margin: 4px 0 16px;
+}
+.skeleton {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.skeleton span {
+  width: 45%;
+  height: 12px;
+  background: var(--line);
+  border-radius: 6px;
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+.skeleton span + span {
+  width: 65%;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton span {
+    animation: none;
+  }
+}

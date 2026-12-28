@@ -1,5 +1,17 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test'
-import { callTool, connectClient, pair, readPairingCode, startWithPanelOpen } from './helpers.ts'
+import {
+  callTool,
+  connectClient,
+  expectRunning,
+  openLog,
+  openTab,
+  pair,
+  readPairingCode,
+  running,
+  runScenario,
+  showJson,
+  startWithPanelOpen,
+} from './helpers.ts'
 import { EDITOR } from './targets.ts'
 
 const { onUrl: ON } = EDITOR
@@ -14,15 +26,14 @@ const rule = (page: Page, summary: string) =>
     .filter({ has: page.locator('summary', { hasText: summary }) })
 const turn = (page: Page, summary: string, number: number) =>
   rule(page, summary).getByRole('group', { name: `Lượt ${number}` })
-const log = (page: Page) => page.getByRole('region', { name: 'Nhật ký gọi API' })
 
 async function open(page: Page, context: BrowserContext, preset: string) {
   await startWithPanelOpen(context)
   // On the left it does not cover the delete buttons.
   await context.addInitScript(() => sessionStorage.setItem('playground:side', 'left'))
   await page.goto(`${ON}/users`)
-  await page.getByLabel('Kịch bản').selectOption(preset)
-  await expect(page.getByTestId('preset')).toHaveText(preset)
+  await runScenario(page, preset)
+  await expectRunning(page, preset)
   await page.getByRole('button', { name: 'Sửa', exact: true }).click()
   await expect(page.getByLabel('Tên kịch bản')).toBeFocused()
 }
@@ -44,25 +55,25 @@ test('thêm lượt lỗi, đổi thứ tự, áp dụng, tải lại vẫn còn
   // Nothing has changed for the app yet.
   await expect(page.getByTestId('total')).toHaveText('2 thành viên')
   await apply(page).click()
-  await expect(page.getByTestId('preset')).toHaveText('normal-edited')
+  await expectRunning(page, 'normal-edited')
   await expect(page.getByRole('button', { name: 'Sửa', exact: true })).toBeFocused()
 
   const remove = async () => {
-    await page.getByRole('button', { name: 'Xóa Lan Hương' }).click()
+    await page.getByRole('button', { name: 'Xóa Lan Hương', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText('HTTP 409')
     await expect(page.getByTestId('total')).toHaveText('2 thành viên')
-    await page.getByRole('button', { name: 'Thử lại' }).click()
+    await page.getByRole('button', { name: 'Thử lại', exact: true }).click()
     await expect(page.getByTestId('total')).toHaveText('1 thành viên')
   }
   await remove()
   await page.reload()
-  await expect(page.getByTestId('preset')).toHaveText('normal-edited')
+  await expectRunning(page, 'normal-edited')
   await expect(page.getByTestId('total')).toHaveText('2 thành viên')
   await remove()
 
   // The original is still there, unchanged.
-  await page.getByLabel('Kịch bản').selectOption('normal')
-  await page.getByRole('button', { name: 'Xóa Lan Hương' }).click()
+  await runScenario(page, 'normal')
+  await page.getByRole('button', { name: 'Xóa Lan Hương', exact: true }).click()
   await expect(page.getByTestId('total')).toHaveText('1 thành viên')
 })
 
@@ -88,17 +99,17 @@ test('báo lỗi tại ô, không áp dụng được, kịch bản đang chạy
   await rule(page, 'users.delete').locator('summary').click()
   await expect(rule(page, 'users.delete').locator('summary')).toContainText('Có lỗi')
   await page.getByRole('button', { name: 'Thu gọn' }).click()
-  await page.getByRole('button', { name: 'MOCK ĐANG BẬT' }).click()
+  await page.getByRole('button', { name: 'Dữ liệu giả' }).click()
   await page.getByRole('button', { name: 'Tới lỗi đầu tiên' }).click()
   await expect(status).toBeFocused()
   await expect(status).toHaveValue('99')
 
   // The scenario that runs meanwhile still answers with its own turns.
-  await page.getByRole('button', { name: 'Xóa Lan Hương' }).click()
+  await page.getByRole('button', { name: 'Xóa Lan Hương', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('HTTP 500')
   await page.getByRole('button', { name: 'Bỏ thay đổi' }).click()
-  await expect(page.getByTestId('preset')).toHaveText('delete-retry')
-  await expect(log(page).getByRole('row', { name: 'users.delete 1 500' })).toBeVisible()
+  await expectRunning(page, 'delete-retry')
+  await expect((await openLog(page)).getByRole('row', { name: 'users.delete 1 500' })).toBeVisible()
 })
 
 test('tab không nhớ nổi kịch bản lớn thì báo trước, thư viện vẫn còn', async ({
@@ -114,17 +125,17 @@ test('tab không nhớ nổi kịch bản lớn thì báo trước, thư viện 
     }
   })
   await apply(page).click()
-  await expect(page.getByTestId('preset')).toHaveText('normal-edited')
+  await expectRunning(page, 'normal-edited')
   await expect(page.getByText('Kịch bản quá lớn để tab nhớ')).toBeVisible()
   await page.reload()
-  await expect(page.getByTestId('preset')).toHaveText('normal')
-  await expect(page.locator('option', { hasText: '(đã sửa)' })).toHaveCount(1)
+  await expectRunning(page, 'normal')
+  await expect(page.locator('[data-scenario]', { hasText: '(đã sửa)' })).toHaveCount(1)
 })
 
 test('dữ liệu: trùng ID bị chặn, HTML trong tên chỉ là chữ', async ({ page, context }) => {
   await open(page, context, 'normal')
   await rule(page, 'users: 2 dòng').locator('summary').click()
-  const data = page.getByLabel('Danh sách users (JSON)')
+  const data = await showJson(page)
   const name = '<img src=x onerror="window.hacked=1"><b>đậm</b>'
   const user = { id: 42, name, role: 'member', email: 'a@test.example', active: true, avatar: null }
   const joinedAt = '2025-01-01T00:00:00.000Z'
@@ -138,9 +149,9 @@ test('dữ liệu: trùng ID bị chặn, HTML trong tên chỉ là chữ', asyn
   await page.getByLabel('Tên kịch bản').fill(name)
   await apply(page).click()
   await expect(page.getByRole('link', { name })).toHaveCount(2)
-  await expect(page.locator('option:checked', { hasText: name })).toHaveCount(1)
+  await expect(running(page)).toContainText(name)
   await page.getByRole('button', { name: 'Thu gọn' }).click()
-  await expect(page.getByRole('button', { name: 'MOCK ĐANG BẬT' })).toContainText(name)
+  await expect(page.getByRole('button', { name: 'Dữ liệu giả' })).toContainText(name)
   await expect(page.locator('main img')).toHaveCount(0)
   expect(await page.evaluate(() => 'hacked' in window)).toBe(false)
 })
@@ -157,7 +168,7 @@ test('tạo 50 người: đúng 10 không avatar và 3 tên dài, cùng seed ra 
   })
   await open(page, context, 'normal')
   await rule(page, 'users: 2 dòng').locator('summary').click()
-  const data = page.getByLabel('Danh sách users (JSON)')
+  const data = await showJson(page)
   const generate = page.getByRole('button', { name: 'Tạo và thay dữ liệu' })
   const result = page.getByText(/^Đã tạo 50 người/)
 
@@ -199,8 +210,8 @@ test('tạo 50 người: đúng 10 không avatar và 3 tên dài, cùng seed ra 
 
 test('kịch bản thứ sáu: 50 người, mở được trang của người có tên dài', async ({ page }) => {
   await page.goto(`${ON}/users`)
-  await page.getByRole('button', { name: 'MOCK ĐANG BẬT' }).click()
-  await page.getByLabel('Kịch bản').selectOption('Tên tiếng Nhật dài')
+  await page.getByRole('button', { name: 'Dữ liệu giả' }).click()
+  await runScenario(page, 'Tên tiếng Nhật dài')
   await expect(page.getByTestId('total')).toHaveText('50 thành viên')
   await page.getByRole('row').nth(3).getByRole('link').click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/.{40,}/)
@@ -209,7 +220,7 @@ test('kịch bản thứ sáu: 50 người, mở được trang của người c
 test('hai lần xóa cùng lúc dùng hai lượt riêng', async ({ page, context }) => {
   await open(page, context, 'delete-retry')
   await apply(page).click()
-  await expect(page.getByTestId('preset')).toHaveText('delete-retry-edited')
+  await expectRunning(page, 'delete-retry-edited')
   const statuses = await page.evaluate(() =>
     Promise.all(
       [1, 2].map(() => fetch('/api/users/42', { method: 'DELETE' }).then(({ status }) => status)),
@@ -253,6 +264,7 @@ test('Claude thấy bản nháp, đề xuất tới lúc đang sửa thì không
     const { presets } = await callTool(client, 'list_endpoints')
     expect(presets.at(-1)).toEqual({ id: 'normal-edited', name: 'Bản của QC' })
 
+    await openTab(page, 'Kịch bản')
     await page.getByRole('button', { name: 'Sửa', exact: true }).click()
     await page.getByLabel('Tên kịch bản').fill('Đang gõ dở')
     await page.getByRole('button', { name: 'Thu gọn' }).click()
@@ -266,4 +278,61 @@ test('Claude thấy bản nháp, đề xuất tới lúc đang sửa thì không
   } finally {
     await client.close()
   }
+})
+
+test('sửa dữ liệu ngay trong bảng, không cần viết JSON', async ({ page, context }) => {
+  await open(page, context, 'normal')
+  await rule(page, 'users: 2 dòng').locator('summary').click()
+  const table = page.getByRole('table', { name: 'Bảng users' })
+  await table.getByLabel('name, dòng 1').fill('Tên mới')
+  await table.getByLabel('active, dòng 1').uncheck()
+
+  // A cleared number stays a number, and the wrong cell is pointed out meanwhile.
+  const id = table.getByLabel('id, dòng 2')
+  await id.fill('')
+  await expect(id).toHaveAttribute('aria-invalid', 'true')
+  await expect(apply(page)).toBeDisabled()
+  await id.fill('42')
+  await expect(apply(page)).toBeEnabled()
+
+  await page.getByRole('button', { name: 'Thêm dòng' }).click()
+  await expect(table.getByLabel('id, dòng 3')).toHaveValue('43')
+  await table.getByLabel('name, dòng 3').fill('Người thứ ba')
+  const rows = JSON.parse(await (await showJson(page)).inputValue())
+  expect(rows.map((row: { id: unknown; name: unknown }) => [row.id, row.name])).toEqual([
+    [7, 'Tên mới'],
+    [42, 'Lan Hương'],
+    [43, 'Người thứ ba'],
+  ])
+  expect(rows[0].active).toBe(false)
+
+  // Text that is broken can only be repaired as text.
+  const json = page.getByLabel('Danh sách users (JSON)')
+  await json.fill(`${JSON.stringify(rows)}]`)
+  await expect(page.getByRole('button', { name: 'Bảng', exact: true })).toBeDisabled()
+  await json.fill(JSON.stringify(rows))
+  await page.getByRole('button', { name: 'Bảng', exact: true }).click()
+  await table.getByRole('button', { name: 'Xóa dòng 1' }).click()
+  await expect(page.getByRole('button', { name: 'Thêm dòng' })).toBeFocused()
+  // A rule deletes ID 7, so that rule is wrong now.
+  await rule(page, 'users.delete id=7').locator('summary').click()
+  await page.getByRole('button', { name: 'Bỏ API users.delete id=7' }).click()
+  await apply(page).click()
+  await expect(page.getByTestId('total')).toHaveText('2 thành viên')
+  await expect(page.getByRole('link', { name: 'Người thứ ba' })).toBeVisible()
+})
+
+test('chọn nhanh phản hồi lỗi và chậm trong một lần bấm', async ({ page, context }) => {
+  await open(page, context, 'normal')
+  await rule(page, 'users.list').locator('summary').click()
+  const first = turn(page, 'users.list', 1)
+  await first.getByRole('button', { name: 'Chậm 3 giây' }).click()
+  await first.getByRole('button', { name: 'Không có quyền 403' }).click()
+  await expect(rule(page, 'users.list: 403 sau 3000 ms')).toHaveCount(1)
+  await first.getByRole('button', { name: 'Chậm 3 giây' }).click()
+  await first.getByRole('button', { name: 'Thành công' }).click()
+  await expect(first.getByLabel('Nội dung')).toHaveValue('fixture:users')
+  await first.getByRole('button', { name: 'Lỗi 500' }).click()
+  await apply(page).click()
+  await expect(page.getByRole('alert')).toContainText('HTTP 500')
 })

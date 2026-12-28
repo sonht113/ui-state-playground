@@ -2,17 +2,23 @@
 
 Claude đề xuất một kịch bản API giả, người dùng duyệt trong tab, chỉ tab đó đổi dữ liệu. Không có Claude vẫn chọn được kịch bản trong panel.
 
-Panel là nút nổi **MOCK ĐANG BẬT** ở góc dưới màn hình. Bấm để mở, **Esc** hoặc **Thu gọn** để đóng, **Sang trái** / **Sang phải** khi nó che mất nút cần bấm. **Nhật ký gọi API** ghi từng lượt, mới nhất ở trên, nên app tự gọi lại vẫn thấy được lượt lỗi. Các ca cần thử nằm trong [hướng dẫn PoC](mcp-poc.md).
+Panel là nút nổi **Dữ liệu giả** ở góc dưới màn hình. Bấm để mở, **Esc** hoặc nút mũi tên xuống để thu gọn, nút mũi tên ngang để chuyển góc khi nó che mất nút cần bấm. Panel có ba mục:
+
+- **Kịch bản**: bấm một kịch bản thì app đổi theo ngay. Nhãn bên phải cho biết kịch bản làm gì, ví dụ `500 → 204` hay `chờ 3 giây`. **Tạo nhanh** ở cuối danh sách làm ra trạng thái rỗng, chậm, lỗi 500, lỗi rồi thử lại được và 403 từ kịch bản đang chạy. App tự gọi lại thì có thể không kịp thấy lỗi 500 trên màn hình, xem ở **Nhật ký**.
+- **Nhật ký**: từng lượt gọi API, mới nhất ở trên, nên app tự gọi lại vẫn thấy được lượt lỗi.
+- **Claude**: các bước ghép tab, có sẵn lệnh để sao chép.
+
+ Các ca cần thử nằm trong [hướng dẫn PoC](mcp-poc.md).
 
 ## Sửa kịch bản trong tab
 
-Bấm **Sửa** cạnh kịch bản đang chạy. Kịch bản có sẵn của app không bị ghi đè. Bấm **Áp dụng** thì bản sửa được lưu và chạy ngay, nằm trong nhóm **Đã lưu trên trình duyệt này**.
+Bấm **Sửa** trong kịch bản đang chạy. Kịch bản có sẵn của app không bị ghi đè. Bấm **Áp dụng** thì bản sửa được lưu và chạy ngay, nằm trong nhóm **Đã lưu trên trình duyệt này**.
 
-- **API trả về gì**: mở từng API để đổi status, thời gian chờ, nội dung, thứ tự các lượt và việc cần làm khi hết lượt.
-- **Dữ liệu**: sửa thẳng JSON, hoặc **Tạo người dùng giả** theo ngôn ngữ, số người, số người không có avatar và số tên dài. Cùng seed và cùng lựa chọn thì ra cùng dữ liệu.
+- **API trả về gì**: mở từng API để chọn nhanh phản hồi (thành công, 500, 403, 404, chậm 3 giây) hoặc tự đổi status, thời gian chờ, nội dung, thứ tự các lượt và việc cần làm khi hết lượt.
+- **Dữ liệu**: sửa trong bảng, chuyển sang **JSON** khi cần sửa phần lồng nhau, hoặc **Tạo người dùng giả** theo ngôn ngữ, số người, số người không có avatar và số tên dài. Cùng seed và cùng lựa chọn thì ra cùng dữ liệu.
 - Ô sai báo lỗi ngay bên dưới. **Áp dụng** chỉ bấm được khi không còn lỗi, trước đó kịch bản đang chạy giữ nguyên.
 
-**Nhân bản** tạo bản sao để sửa thử. Kịch bản của bạn có thêm **Đổi tên** và **Xóa**.
+Nút **⋯** có **Nhân bản** để tạo bản sao. Kịch bản của bạn có thêm **Đổi tên** và **Xóa**.
 
 Kịch bản đã lưu dùng được ở mọi tab của cùng địa chỉ, tối đa 100 cái. Nếu trình duyệt không cho lưu, panel báo rõ và kịch bản chỉ nằm trong tab này: tải file về để giữ.
 
@@ -127,7 +133,7 @@ Sửa code pilot và xem ngay: để `pnpm pilot` chạy, mở thêm `VITE_PLAYG
 
    Chứng chỉ phải được Chrome trên máy QC tin. Trang còn cảnh báo chứng chỉ thì không chạy được mock.
 5. Nếu host có CSP, `connect-src` của riêng bản test cần `'self' ws://127.0.0.1:4319`.
-6. Tự mở địa chỉ một lần: thấy 2 người và nút **MOCK ĐANG BẬT** là được. Rồi nén `dist-https/qc` gửi QC. Trong đó có MCP server gói trong một file, QC không cần lấy repo, và [các bước cho QC](qc-https.md) đã điền sẵn địa chỉ.
+6. Tự mở địa chỉ một lần: thấy 2 người và nút **Dữ liệu giả** là được. Rồi nén `dist-https/qc` gửi QC. Trong đó có MCP server gói trong một file, QC không cần lấy repo, và [các bước cho QC](qc-https.md) đã điền sẵn địa chỉ.
 7. Nhận kết quả từ QC, ghi vào dòng P05 của [biên bản](mcp-poc.md#biên-bản-và-quyết-định).
 
 `pnpm build` tạo bản thường ở `apps/demo-react/dist`, không chứa worker, panel hay bridge. Bản test nằm riêng ở `dist-test`.

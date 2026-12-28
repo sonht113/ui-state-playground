@@ -2,7 +2,14 @@ import { request as httpRequest } from 'node:http'
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { expect, type Page, test } from '@playwright/test'
 import { WebSocket } from 'ws'
-import { callTool, connectClient, pair, readPairingCode, startWithPanelOpen } from './helpers.ts'
+import {
+  callTool,
+  connectClient,
+  openTab,
+  pair,
+  readPairingCode,
+  startWithPanelOpen,
+} from './helpers.ts'
 import { DEMO } from './targets.ts'
 
 const { bridgePort: BRIDGE_PORT, onUrl: ON_URL } = DEMO
@@ -168,15 +175,16 @@ test('file mẫu của plan: Claude đề xuất, xóa lỗi 500 rồi 204, ch�
   await page.getByRole('button', { name: 'Xác nhận' }).click()
   await expect(page.getByTestId('proposal')).toHaveText('đã áp dụng')
 
+  await openTab(page, 'Kịch bản')
   const status = () =>
     page.evaluate(async () => (await fetch('/api/users/42', { method: 'DELETE' })).status)
   for (let run = 0; run < 3; run++) {
-    await page.getByRole('button', { name: 'Xóa Lan Hương' }).click()
+    await page.getByRole('button', { name: 'Xóa Lan Hương', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText('Không xóa được Lan Hương')
     await expect(rows(page)).toHaveText(['7 · Minh Anh', '42 · Lan Hương'])
     expect((await call('get_scenario_state')).rows).toEqual({ users: 2 })
 
-    await page.getByRole('button', { name: 'Thử lại' }).click()
+    await page.getByRole('button', { name: 'Thử lại', exact: true }).click()
     await expect(rows(page)).toHaveText(['7 · Minh Anh'])
     expect((await call('get_scenario_state')).rows).toEqual({ users: 1 })
     expect(await status()).toBe(501)

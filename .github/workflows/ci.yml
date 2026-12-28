@@ -32,6 +32,7 @@ jobs:
       # The runner image comes with Chrome. Installing it again only took time.
       - run: google-chrome --version
       - run: pnpm test:e2e
+      - run: pnpm test:site
       - run: pnpm test:example
       - uses: actions/upload-artifact@v7
         with:

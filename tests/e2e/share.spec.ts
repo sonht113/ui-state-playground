@@ -1,6 +1,13 @@
 import { readFile } from 'node:fs/promises'
 import { type Browser, expect, type Page, test } from '@playwright/test'
-import { startWithPanelOpen } from './helpers.ts'
+import {
+  expectRunning,
+  openLog,
+  running,
+  runScenario,
+  showJson,
+  startWithPanelOpen,
+} from './helpers.ts'
 import { EDITOR } from './targets.ts'
 
 // No Claude here: sharing must work without it. The server is the one of the editor tests.
@@ -12,9 +19,10 @@ const IN_TAB = 'Chưa lưu, chỉ có trong tab này'
 test.describe.configure({ mode: 'parallel' })
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const group = (page: Page, label: string) => page.locator(`optgroup[label="${label}"] option`)
+const group = (page: Page, label: string) =>
+  page.getByRole('group', { name: label }).locator('.name')
 const total = (page: Page) => page.getByTestId('total')
-const running = (page: Page) => page.getByTestId('preset')
+const more = (page: Page) => button(page, 'Thao tác khác').click()
 
 /** Like another person's computer: nothing is shared with the other contexts. */
 async function newPerson(browser: Browser) {
@@ -30,14 +38,14 @@ async function openUsers(page: Page) {
   return page
 }
 async function choose(page: Page, preset: string) {
-  await page.getByLabel('Kịch bản').selectOption(preset)
-  await expect(running(page)).toHaveText(preset)
+  await runScenario(page, preset)
+  await expectRunning(page, preset)
 }
 async function saveEdited(page: Page, name: string) {
   await button(page, 'Sửa').click()
   await page.getByLabel('Tên kịch bản').fill(name)
   await button(page, 'Áp dụng').click()
-  await expect(page.locator('option:checked', { hasText: name })).toHaveCount(1)
+  await expect(running(page)).toContainText(name)
 }
 async function download(page: Page) {
   await button(page, 'Chia sẻ').click()
@@ -85,7 +93,7 @@ test('QC tải file, dev nhập trên trình duyệt sạch và thấy đúng ch
   // Only shown so far.
   await expect(group(to, LIBRARY)).toHaveCount(0)
   await button(to, 'Lưu và chạy').click()
-  await expect(running(to)).toHaveText('delete-retry-edited')
+  await expectRunning(to, 'delete-retry-edited')
   for (let round = 0; round < 5; round++) {
     await deleteTwice(to)
     await button(to, 'Chạy lại').click()
@@ -164,12 +172,12 @@ test('trùng mã: không tự ghi đè, cho chọn lưu riêng hoặc thay', asy
 
   await pick(page, file)
   await button(page, 'Lưu thành bản riêng và chạy').click()
-  await expect(running(page)).toHaveText('normal-edited-imported')
+  await expectRunning(page, 'normal-edited-imported')
   await expect(group(page, LIBRARY)).toHaveText(['Bản cũ', 'Bản mới (bản nhập)'])
 
   await pick(page, file)
   await button(page, 'Thay bản đang có và chạy').click()
-  await expect(running(page)).toHaveText('normal-edited')
+  await expectRunning(page, 'normal-edited')
   await expect(group(page, LIBRARY)).toHaveText(['Bản mới', 'Bản mới (bản nhập)'])
 
   // One of the app's own can never be replaced.
@@ -184,13 +192,16 @@ test('nhân bản, đổi tên, xóa', async ({ browser }) => {
   const page = await openUsers(await context.newPage())
   // The app's own scenarios cannot be deleted.
   const remove = page.getByRole('complementary').getByRole('button', { name: 'Xóa', exact: true })
+  await more(page)
   await expect(remove).toHaveCount(0)
   await button(page, 'Nhân bản').click()
-  await expect(running(page)).toHaveText('normal-copy')
+  await expectRunning(page, 'normal-copy')
+  await expect(running(page)).toBeFocused()
 
   // Renaming does not start the scenario again.
   await button(page, 'Xóa Lan Hương').click()
   await expect(total(page)).toHaveText('1 thành viên')
+  await more(page)
   await button(page, 'Đổi tên').click()
   await expect(page.getByLabel('Tên mới')).toBeFocused()
   await page.getByLabel('Tên mới').fill('Của tôi')
@@ -198,14 +209,17 @@ test('nhân bản, đổi tên, xóa', async ({ browser }) => {
   await expect(group(page, LIBRARY)).toHaveText(['Của tôi'])
   await expect(total(page)).toHaveText('1 thành viên')
   await page.reload()
-  await expect(page.locator('option:checked', { hasText: 'Của tôi' })).toHaveCount(1)
+  await expect(running(page)).toContainText('Của tôi')
 
+  await more(page)
   await remove.click()
   await button(page, 'Giữ lại').click()
   await expect(group(page, LIBRARY)).toHaveCount(1)
+  await more(page)
   await remove.click()
   await button(page, 'Xóa hẳn').click()
-  await expect(running(page)).toHaveText('normal')
+  await expectRunning(page, 'normal')
+  await expect(running(page)).toBeFocused()
   await page.reload()
   await expect(total(page)).toHaveText('2 thành viên')
   await expect(group(page, LIBRARY)).toHaveCount(0)
@@ -229,7 +243,7 @@ test('hai tab dùng chung thư viện nhưng chạy riêng', async ({ browser })
   await b.locator('summary', { hasText: 'users.delete' }).click()
   await button(b, 'Bỏ API users.delete id=42').click()
   await b.locator('summary', { hasText: 'users: 2 dòng' }).click()
-  await b.getByLabel('Danh sách users (JSON)').fill('[]')
+  await (await showJson(b)).fill('[]')
   await button(b, 'Áp dụng').click()
   await expect(total(b)).toHaveText('0 thành viên')
   await button(a, 'Thử lại').click()
@@ -239,6 +253,7 @@ test('hai tab dùng chung thư viện nhưng chạy riêng', async ({ browser })
   await expect(a.getByRole('complementary')).toHaveCount(1)
 
   // B deletes it. A keeps what it runs, and says that it is not saved.
+  await more(b)
   await b.getByRole('complementary').getByRole('button', { name: 'Xóa', exact: true }).click()
   await button(b, 'Xóa hẳn').click()
   await expect(group(a, IN_TAB)).toHaveText(['Chung'])
@@ -296,7 +311,7 @@ test('bản nháp Backlog: bắt điền đủ, chụp lại nhật ký, sao ch�
   await button(page, 'Thu gọn').click()
   await button(page, 'Thử lại').click()
   await expect(total(page)).toHaveText('0 thành viên')
-  await page.getByRole('button', { name: 'MOCK ĐANG BẬT' }).click()
+  await page.getByRole('button', { name: 'Dữ liệu giả' }).click()
   await page.getByLabel('Kết quả mong đợi').fill('Dòng vẫn còn')
   await copy.click()
   await expect(page.getByText('Đã sao chép')).toBeVisible()
@@ -334,5 +349,27 @@ test('màn hình 360x640: nhập và chia sẻ không tràn ngang', async ({ bro
   await pick(page, renamed, `${'f'.repeat(100)}.json`)
   await expect(button(page, 'Lưu và chạy')).toBeVisible()
   expect(await overflow()).toBe(0)
+  await context.close()
+})
+
+test('tạo nhanh: một lần bấm ra trạng thái mới, bấm lại thì không nhân đôi', async ({
+  browser,
+}) => {
+  const context = await newPerson(browser)
+  const page = await openUsers(await context.newPage())
+  await button(page, 'Lỗi 500, thử lại thì được').click()
+  await expectRunning(page, 'normal-retry')
+  // The new one is at the end of the list, and still in view.
+  await expect(running(page)).toBeInViewport()
+  // This app tries again by itself, so only the log shows the error.
+  await expect(total(page)).toHaveText('2 thành viên')
+  const log = await openLog(page)
+  await expect(log.getByRole('row', { name: 'users.list 1 500' })).toBeVisible()
+  await expect(log.getByRole('row', { name: 'users.list 2 200' })).toBeVisible()
+
+  await runScenario(page, 'normal')
+  await button(page, 'Lỗi 500, thử lại thì được').click()
+  await expectRunning(page, 'normal-retry')
+  await expect(group(page, LIBRARY)).toHaveText(['Lỗi 500, thử lại thì được (Bình thường)'])
   await context.close()
 })

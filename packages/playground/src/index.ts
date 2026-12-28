@@ -29,6 +29,11 @@ export type PlaygroundConfig = {
   /** Names this build in bug reports, for example a commit. */
   build?: string
   bridgePort?: number
+  /**
+   * Where the app serves the mock worker, `/mockServiceWorker.js` by default. An app under a
+   * sub path passes `${import.meta.env.BASE_URL}mockServiceWorker.js`.
+   */
+  workerUrl?: string
 }
 
 export type Playground = {
@@ -120,6 +125,7 @@ export async function startPlayground(config: PlaygroundConfig): Promise<Playgro
     const blockedWorker = createStore<string | null>(() => null)
     const stopMock = await startMock({
       baseUrl: `${config.api.origin ?? location.origin}${config.api.prefix}`,
+      workerUrl: config.workerUrl,
       handle: session.handle,
       onWorkerBlocked: (path) => blockedWorker.setState(path, true),
     })

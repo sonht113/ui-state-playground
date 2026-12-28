@@ -4,7 +4,7 @@ import type { Plugin } from 'vite'
 const FILE = 'mockServiceWorker.js'
 
 /**
- * Serves the mock worker from the root of the app, only when VITE_PLAYGROUND=1.
+ * Serves the mock worker from the base path of the app, only when VITE_PLAYGROUND=1.
  * A normal build does not contain it.
  */
 export function playground(): Plugin {
@@ -16,7 +16,7 @@ export function playground(): Plugin {
     name: 'ui-state-playground',
     apply: () => process.env.VITE_PLAYGROUND === '1',
     configureServer(server) {
-      server.middlewares.use(`/${FILE}`, (_req, res) => {
+      server.middlewares.use(`${server.config.base}${FILE}`, (_req, res) => {
         res.setHeader('content-type', 'text/javascript')
         res.setHeader('cache-control', 'no-store')
         res.end(read())

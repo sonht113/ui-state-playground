@@ -1,8 +1,9 @@
 {
   "name": "@ui-state-playground/core",
-  "version": "0.1.0-beta.0",
+  "version": "0.1.0-beta.1",
   "description": "Mock API scenarios in one browser tab, with a panel to pick, edit and share them.",
   "license": "MIT",
+  "homepage": "https://sonht113.github.io/ui-state-playground/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/sonht113/ui-state-playground.git",

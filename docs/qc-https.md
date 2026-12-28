@@ -42,7 +42,7 @@ Trang chỉ có dữ liệu giả. Mỗi lúc chỉ một người thử, vì m�
 ## 3. Ghép một tab với Claude
 
 1. Mở `https://DIA-CHI-TEST` ở **hai tab**. Gọi tab đầu là **A**, tab sau là **B**. Cả hai thấy 2 người: Minh Anh và Lan Hương.
-2. Ở tab A, bấm nút **MOCK ĐANG BẬT** ở góc dưới để mở bảng điều khiển.
+2. Ở tab A, bấm nút **Dữ liệu giả** ở góc dưới để mở bảng điều khiển, rồi chọn mục **Claude**. Bỏ qua bước 1 ở đó vì bạn đã khai báo rồi.
 3. Bấm **Mở trang mã ghép**. Một tab mới hiện mã 8 ký tự. Ghi lại mã này ra giấy, lát nữa dùng lại. **Không gửi mã cho Claude.**
 4. Quay lại tab A, nhập mã vào ô **Mã ghép** rồi bấm **Kết nối**. Mã chỉ dùng được trong 2 phút, quá thì lấy mã mới.
 5. Chrome hỏi có cho trang này truy cập mạng cục bộ hoặc ứng dụng trên máy không. Chọn **Cho phép**. Chụp lại hộp hỏi này nếu được.

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { expect, test } from '@playwright/test'
-import { callTool, pair, readPairingCode, startWithPanelOpen } from '../e2e/helpers.ts'
+import { callTool, pair, readPairingCode, runScenario, startWithPanelOpen } from '../e2e/helpers.ts'
 import { serve } from '../support/serve.ts'
 import { OUTSIDE } from './outside.ts'
 import { BRIDGE_PORT, DEV_URL } from './playwright.config.ts'
@@ -39,7 +39,7 @@ test('chạy dev: ghép với Claude bằng lệnh của package đã cài, duy�
   )
   try {
     await page.goto(DEV_URL)
-    await expect(page.getByRole('listitem')).toHaveCount(2)
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2)
     await pair(page, await readPairingCode({ bridgePort: BRIDGE_PORT }))
     await expect(page.getByTestId('connection')).toHaveText('Đã ghép với Claude')
     await callTool(client, 'apply_scenario', { preset: 'empty' })
@@ -61,11 +61,11 @@ test('build test: đổi kịch bản trong panel, không gọi API thật', asy
   try {
     await startWithPanelOpen(context)
     await page.goto(server.url)
-    await expect(page.getByRole('listitem')).toHaveCount(2)
-    await page.getByLabel('Kịch bản').selectOption('retry')
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2)
+    await runScenario(page, 'retry')
     await expect(page.getByRole('alert')).toContainText('Không tải được danh sách')
-    await page.getByRole('button', { name: 'Thử lại' }).click()
-    await expect(page.getByRole('listitem')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Thử lại', exact: true }).click()
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2)
     const counter = await request.get(`${server.url}/__test/counter`)
     expect(await counter.json()).toEqual({ apiRequests: 0 })
   } finally {

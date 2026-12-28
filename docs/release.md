@@ -1,5 +1,11 @@
 # Đóng gói và phát hành
 
+## Website
+
+Mã nguồn ở `apps/site`. `pnpm site` mở bản sửa tới đâu thấy tới đó, `pnpm test:site` kiểm tra bản đã build. Merge vào `master` thì workflow **Pages** tự đưa lên https://sonht113.github.io/ui-state-playground/. Lần đầu phải bật **Settings → Pages → Source: GitHub Actions**.
+
+Website mô tả code trên `master`, nên phát hành package lên npm cùng đợt.
+
 Hai package được phát hành: `@ui-state-playground/core` (cài vào app) và `@ui-state-playground/mcp` (chạy với Claude). `@ui-state-playground/contracts` chỉ dùng trong repo, đã gộp sẵn vào hai package kia.
 
 ## Thử bản đóng gói, không phát hành gì
@@ -17,7 +23,7 @@ Muốn ghép với Claude, đổi khai báo MCP server sang `example/node_module
 
 ## Phát hành beta lên npm
 
-**Chưa phát hành.** Lần đầu phải làm bằng tay, vì npm chỉ cho nối GitHub với package đã có. Từ lần sau thì bấm nút trên GitHub.
+`0.1.0-beta.0` đã phát hành bằng tay ngày 28/12/2026, vì npm chỉ cho nối GitHub với package đã có. Nối xong thì các lần sau bấm nút trên GitHub.
 
 ### Lần đầu, trên máy
 
