@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
@@ -92,5 +92,13 @@ test('build thường: đúng kiểu TypeScript, gọi API thật, không có Pl
     expect(readFileSync(join(file.parentPath, file.name), 'utf8')).not.toMatch(
       /4319|mockServiceWorker|Viết báo cáo lỗi/,
     )
+  }
+})
+
+test('package có giấy phép của mình và của thư viện đi kèm', () => {
+  for (const name of ['core', 'mcp']) {
+    const folder = join(EXAMPLE, 'node_modules/@ui-state-playground', name)
+    expect(existsSync(join(folder, 'LICENSE'))).toBe(true)
+    expect(existsSync(join(folder, 'dist/THIRD-PARTY-LICENSES.txt'))).toBe(true)
   }
 })

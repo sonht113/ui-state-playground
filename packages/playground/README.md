@@ -80,3 +80,7 @@ Mọi request dưới `prefix` được trả lời bằng dữ liệu giả. Re
 Cài thêm [`@ui-state-playground/mcp`](https://www.npmjs.com/package/@ui-state-playground/mcp). Claude chỉ đề xuất, người dùng duyệt trong tab thì mới áp dụng.
 
 Project mẫu và hướng dẫn đầy đủ: https://github.com/sonht113/ui-state-playground
+
+## Giấy phép
+
+MIT. Giấy phép của các thư viện đi kèm nằm trong `dist/THIRD-PARTY-LICENSES.txt`.

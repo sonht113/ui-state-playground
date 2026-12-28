@@ -38,3 +38,7 @@ claude mcp add playground --env PLAYGROUND_ORIGINS=http://localhost:5173 -- npx 
 3. Hỏi Claude: “Liệt kê các API và kịch bản của tab đang kết nối.”
 
 Server chỉ nghe ở `127.0.0.1`. Mỗi lúc chỉ một client giữ được cổng.
+
+## Giấy phép
+
+MIT. Giấy phép của các thư viện đi kèm nằm trong `dist/THIRD-PARTY-LICENSES.txt`.

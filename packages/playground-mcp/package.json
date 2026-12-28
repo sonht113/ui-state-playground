@@ -2,7 +2,7 @@
   "name": "@ui-state-playground/mcp",
   "version": "0.1.0-beta.0",
   "description": "Local MCP server that lets Claude suggest mock scenarios for a paired browser tab.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/sonht113/ui-state-playground.git",
