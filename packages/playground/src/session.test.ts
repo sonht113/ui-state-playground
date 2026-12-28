@@ -11,7 +11,7 @@ const scenario = (id: string, response: object = { status: 200, body: id }) => (
   rules: [{ endpoint: 'users.list', responses: [response], afterLast: 'repeatLast' }],
 })
 
-function start(change: Partial<PlaygroundConfig> = {}) {
+function start(change: Partial<PlaygroundConfig> = {}, startId?: string) {
   return createSession(
     {
       api: {
@@ -23,6 +23,7 @@ function start(change: Partial<PlaygroundConfig> = {}) {
       ...change,
     },
     ORIGIN,
+    startId,
   )
 }
 const get = (session: ReturnType<typeof start>, path = '/api/users') =>
@@ -88,4 +89,26 @@ test('choosing again while loading cancels old requests and the last choice wins
   expect(await slow).toBe('replaced')
   expect(await first).toBe('applied')
   expect(session.store.getState()).toMatchObject({ scenario: { id: 'first' }, applying: false })
+})
+
+test('starts with the remembered scenario, or the first one when it is gone', async () => {
+  expect(await get(start({}, 'second'))).toMatchObject({ body: 'second' })
+  expect(await get(start({}, 'deleted'))).toMatchObject({ body: 'first' })
+})
+
+test('publishes the log of the running scenario only', async () => {
+  const session = start({
+    scenarios: [scenario('slow', { status: 200, delayMs: 50 }), scenario('b')],
+  })
+  const entries = () => session.store.getState().log.map(({ id, status }) => [id, status])
+  const old = get(session)
+  await session.apply('b')
+  await expect(old).rejects.toThrow()
+  expect(entries()).toEqual([])
+  await get(session)
+  await get(session, '/api/other')
+  expect(entries()).toEqual([
+    [1, 200],
+    [2, 501],
+  ])
 })

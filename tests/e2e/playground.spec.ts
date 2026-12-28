@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { expect, type Page, test } from '@playwright/test'
 import { WebSocket } from 'ws'
-import { callTool, connectClient, pair, readPairingCode } from './helpers.ts'
+import { callTool, connectClient, pair, readPairingCode, startWithPanelOpen } from './helpers.ts'
 import { DEMO } from './targets.ts'
 
 const { bridgePort: BRIDGE_PORT, onUrl: ON_URL, offUrl: OFF_URL } = DEMO
@@ -33,7 +33,8 @@ const socketResult = (options: { origin: string; host?: string }, message?: obje
     ws.on('error', () => {})
   })
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ context, request }) => {
+  await startWithPanelOpen(context)
   client = await startClient()
   await request.post('/__test/reset')
 })
@@ -82,6 +83,8 @@ test('từ chối rồi duyệt chỉ đổi tab đã ghép', async ({ context, 
     presets: [
       { id: 'normal', name: 'Bình thường' },
       { id: 'empty', name: 'Danh sách rỗng' },
+      { id: 'slow', name: 'Tải chậm 3 giây' },
+      { id: 'delete-forbidden', name: 'Không có quyền xóa' },
       { id: 'users-delete-retry', name: 'Xóa thất bại một lần rồi thành công' },
     ],
   })
@@ -222,15 +225,51 @@ test('file mẫu của plan: Claude đề xuất, xóa lỗi 500 rồi 204, ch�
   expect((await (await request.get('/__test/counter')).json()).apiRequests).toBe(0)
 })
 
-test('xóa khi bật mock bị chặn, dòng vẫn còn và thử lại được', async ({ page, request }) => {
+test('xóa ngoài kịch bản bị chặn, nhật ký nói rõ lý do', async ({ page, request }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Xóa Lan Hương' }).click()
+  await page.getByLabel('Kịch bản').selectOption('users-delete-retry')
+  await page.getByRole('button', { name: 'Xóa Minh Anh' }).click()
+  await expect(page.getByRole('alert')).toContainText('Không xóa được Minh Anh')
+  await expect(rows(page)).toHaveCount(2)
+  await expect(page.getByRole('region', { name: 'Nhật ký gọi API' })).toContainText(
+    '501, ngoài kịch bản',
+  )
+  expect((await (await request.get('/__test/counter')).json()).apiRequests).toBe(0)
+})
+
+test('cùng một file: UI bị lỗi mất dòng ở 500, UI đã sửa chỉ mất dòng ở 204', async ({ page }) => {
+  await page.goto('/')
+  const log = page.getByRole('region', { name: 'Nhật ký gọi API' })
+  const remove = async (name: string) => {
+    await page.getByRole('button', { name, exact: true }).click()
+  }
+  await page.getByLabel('Kịch bản').selectOption('users-delete-retry')
+  await page.getByLabel('Dùng bản UI bị lỗi').check()
+  await remove('Xóa Lan Hương')
+  await expect(log.getByRole('row').nth(1)).toContainText('500')
+  await expect(rows(page)).toHaveText(['7 · Minh Anh'])
+
+  await page.getByLabel('Dùng bản UI bị lỗi').uncheck()
+  await page.getByRole('button', { name: 'Chạy lại' }).click()
+  await expect(rows(page)).toHaveCount(2)
+  await remove('Xóa Lan Hương')
   await expect(page.getByRole('alert')).toContainText('Không xóa được Lan Hương')
   await expect(rows(page)).toHaveCount(2)
-  const retried = page.waitForResponse((res) => res.request().method() === 'DELETE')
-  await page.getByRole('button', { name: 'Thử lại' }).click()
-  expect((await retried).status()).toBe(501)
-  expect((await (await request.get('/__test/counter')).json()).apiRequests).toBe(0)
+  await remove('Thử lại')
+  await expect(rows(page)).toHaveText(['7 · Minh Anh'])
+  // Newest first: the reload after the 204, then both deletes.
+  await expect(log.getByRole('row')).toHaveCount(5)
+  await expect(log.getByRole('row').nth(2)).toContainText('users.delete2204')
+  await expect(log.getByRole('row').nth(3)).toContainText('users.delete1500')
+})
+
+test('Claude bị đóng giữa chừng thì tab nói lý do', async ({ page }) => {
+  await page.goto('/')
+  await pair(page, await readCode())
+  await expect(page.getByTestId('connection')).toHaveText('Đã ghép với Claude')
+  await client.close()
+  await expect(page.getByRole('alert')).toContainText('Claude đã đóng')
+  await expect(page.getByTestId('connection')).toHaveText('Chưa ghép.')
 })
 
 test('tắt Playground: app gọi API thật và xóa được', async ({ page, request }) => {

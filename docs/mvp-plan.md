@@ -182,6 +182,7 @@ Giờ FE gồm code, test và tự review. Mỗi PR có hai ticket. Xem phụ th
 - App tự gọi lại sẽ dùng mất lượt 500, QC không thấy lỗi. Engine đã ghi từng lượt, USP-07 hiện nhật ký trong panel. Hướng dẫn QC đặt số lượt 500 nhiều hơn số lần app tự gọi lại.
 - Mỗi màn hình gọi nhiều API. App khai báo nhiều endpoint và nhiều kịch bản, các endpoint đọc chung một fixture nên xóa ở màn hình này thì mất ở màn hình khác. Đã làm.
 - Trong lúc app tải dữ liệu mới, đề xuất ở trạng thái `applying` và không từ chối hay đề xuất chồng được. Màn hình không gọi API đó thì báo `applied_unused` thay vì `applied`, để QC không tưởng công cụ hỏng. Đã làm.
+- Panel mở có thể che đúng nút cần bấm trong app. Có nút chuyển panel sang trái hoặc phải, và thu gọn. Kịch bản đang chọn được giữ khi tải lại trang, bộ đếm lượt chạy lại từ đầu. Đã làm.
 
 Nghiệm thu bằng một lần khởi động sạch và một request tới server giả. Chọn một môi trường pilot sớm, vì QC có thể không chạy được localhost. Nếu cần URL dùng chung, chỉ dùng bản test cô lập có HTTPS và cấu hình riêng, kiểm tra tách biệt với production trước khi triển khai.
 
@@ -201,8 +202,8 @@ Nghiệm thu trên Chromium bằng thao tác thật. Dùng bộ đếm server te
 
 ### PR 04 · Panel và bản demo đầu tiên · 10 giờ
 
-- [ ] USP-07 · 5h · Mount React trong Shadow DOM, nút nổi, badge mock, chọn preset, Chạy lại, thu gọn và nhật ký. Điều khiển bằng bàn phím, đóng trả focus, không đổi CSS hoặc chặn click ngoài panel.
-- [ ] USP-08 · 5h · Tạo 5 preset gồm bình thường, danh sách rỗng, chậm 3 giây, 403 và 500 rồi 204. Thêm lựa chọn bản UI lỗi và đã sửa chỉ trong demo. Đổi preset khi request đang chờ không làm xuất hiện kết quả cũ.
+- [x] USP-07 · 5h · Mount React trong Shadow DOM, nút nổi, badge mock, chọn preset, Chạy lại, thu gọn và nhật ký. Điều khiển bằng bàn phím, đóng trả focus, không đổi CSS hoặc chặn click ngoài panel.
+- [x] USP-08 · 5h · Tạo 5 preset gồm bình thường, danh sách rỗng, chậm 3 giây, 403 và 500 rồi 204. Thêm lựa chọn bản UI lỗi và đã sửa chỉ trong demo. Đổi preset khi request đang chờ không làm xuất hiện kết quả cũ.
 
 **Mốc A · 50 giờ.** Demo cho QC với cùng dữ liệu. Hỏi QC có tự chọn được preset và đọc được lần gọi nào lỗi hay không. Nếu chưa, ưu tiên sửa cách chọn và hiển thị trạng thái trước khi mở rộng editor.
 

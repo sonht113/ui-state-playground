@@ -24,6 +24,7 @@ export function createBridge(session: Session, bridgePort: number) {
   }))
 
   let socket: WebSocket | null = null
+  let disconnecting = false
   let expiry: ReturnType<typeof setTimeout> | undefined
 
   function settle(status: NonNullable<TabState['proposal']>['status']) {
@@ -39,13 +40,14 @@ export function createBridge(session: Session, bridgePort: number) {
     let error: string | null =
       'Không kết nối được MCP server. Kiểm tra Claude đang chạy và quyền mạng cục bộ của trình duyệt.'
     socket = ws
+    disconnecting = false
     store.setState({ connection: 'connecting', error: null, proposal: null })
 
     ws.onopen = () => reply({ type: 'pair', code: code.trim().toUpperCase() })
     ws.onclose = () => {
       socket = null
       if (store.getState().proposal?.status === 'pending') settle('cancelled')
-      store.setState({ connection: 'off', error })
+      store.setState({ connection: 'off', error: disconnecting ? null : error })
     }
     ws.onmessage = (event) => {
       let message: ServerMessage
@@ -57,7 +59,7 @@ export function createBridge(session: Session, bridgePort: number) {
       }
       switch (message.type) {
         case 'paired':
-          error = null
+          error = 'Mất kết nối vì Claude đã đóng. Mở lại Claude rồi ghép lại bằng mã mới.'
           store.setState({ connection: 'paired' })
           break
         case 'pair_error':
@@ -91,7 +93,10 @@ export function createBridge(session: Session, bridgePort: number) {
     }
   }
 
-  const disconnect = () => socket?.close()
+  const disconnect = () => {
+    disconnecting = true
+    socket?.close()
+  }
 
   const reject = () => {
     if (store.getState().proposal?.status === 'pending') settle('rejected')

@@ -3,6 +3,7 @@ import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { startWithPanelOpen } from './helpers.ts'
 
 // A copy of the pilot, so the tests can edit files while `vite` is watching them.
 const PILOT = 'apps/pilot'
@@ -66,7 +67,8 @@ test.afterAll(() => {
   rmSync(COPY, { recursive: true, force: true })
 })
 
-test('sửa code khi đang chạy: giữ kịch bản, không nhân đôi panel', async ({ page }) => {
+test('sửa code khi đang chạy: giữ kịch bản, không nhân đôi panel', async ({ page, context }) => {
+  await startWithPanelOpen(context)
   await page.goto(`${URL}/users`)
   await expect(page.getByTestId('total')).toHaveText('2 thành viên')
   await page.getByLabel('Kịch bản').selectOption('Danh sách rỗng')
@@ -79,8 +81,11 @@ test('sửa code khi đang chạy: giữ kịch bản, không nhân đôi panel'
   await expect(page.getByLabel('Playground')).toHaveCount(1)
 
   // The scenarios are read on start, so changing them reloads the page.
+  await page.getByLabel('Kịch bản').selectOption('Tải chậm 3 giây')
+  await expect(page.getByTestId('total')).toHaveText('2 thành viên')
   edit('src/scenarios.ts', "name: 'Lan Hương'", "name: 'Lan Hương Mới'")
   await expect(page.getByRole('row', { name: 'Lan Hương Mới' })).toBeVisible()
+  await expect(page.getByTestId('preset')).toHaveText('slow')
   await expect(page.getByLabel('Playground')).toHaveCount(1)
   expect(realRequests).toBe(0)
 })
@@ -93,7 +98,7 @@ test('dispose gỡ sạch rồi chạy lại được, chạy hai lần thì bá
     const total = async () => (await (await fetch('/api/users')).json()).total
     const panels = async () => {
       await new Promise((resolve) => setTimeout(resolve, 50))
-      return document.querySelectorAll('[aria-label=Playground]').length
+      return document.querySelectorAll('[data-playground]').length
     }
     const first = await start()
     const twice = await start().catch(String)

@@ -1,25 +1,32 @@
 import { defineConfig } from '@playwright/test'
-import { DEMO, PILOT } from './tests/e2e/targets.ts'
+import { DEMO, PANEL, PILOT } from './tests/e2e/targets.ts'
 
 // Gives every server entry the same type.
 const env = (values: Record<string, string>) => values
 
-// Own ports, so a demo or Claude session in use is left alone. Run `pnpm build` first.
-const servers = [DEMO, PILOT].flatMap(({ app, bridgePort, onUrl, offUrl }) => {
-  const serve = `pnpm --filter ${app} exec node server/test-server.ts`
-  return [
-    {
-      command: `pnpm --filter ${app} build:test && ${serve}`,
-      url: onUrl,
-      env: env({
-        VITE_BRIDGE_PORT: String(bridgePort),
-        DIST: 'dist-test',
-        PORT: new URL(onUrl).port,
-      }),
-    },
-    { command: serve, url: offUrl, env: env({ DIST: 'dist', PORT: new URL(offUrl).port }) },
-  ]
+const serve = (app: string) => `pnpm --filter ${app} exec node server/test-server.ts`
+const portOf = (url: string) => new URL(url).port
+
+// Own ports and build folders, so a demo or Claude session in use is left alone.
+// Run `pnpm build` first.
+const withPlayground = [DEMO, PILOT, PANEL].map(({ app, bridgePort, onUrl }) => {
+  const dist = `dist-e2e/${bridgePort}`
+  return {
+    command: `pnpm --filter ${app} exec vite build --outDir ${dist} && ${serve(app)}`,
+    url: onUrl,
+    env: env({
+      VITE_PLAYGROUND: '1',
+      VITE_BRIDGE_PORT: String(bridgePort),
+      DIST: dist,
+      PORT: portOf(onUrl),
+    }),
+  }
 })
+const withoutPlayground = [DEMO, PILOT].map(({ app, offUrl }) => ({
+  command: serve(app),
+  url: offUrl,
+  env: env({ DIST: 'dist', PORT: portOf(offUrl) }),
+}))
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -27,5 +34,5 @@ export default defineConfig({
   workers: 2,
   forbidOnly: !!process.env.CI,
   use: { channel: 'chrome', trace: 'retain-on-failure' },
-  webServer: servers,
+  webServer: [...withPlayground, ...withoutPlayground],
 })

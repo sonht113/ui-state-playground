@@ -1,6 +1,6 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
-import type { Page } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
 import type { Target } from './targets.ts'
 
 export async function connectClient({ onUrl, bridgePort }: Target) {
@@ -36,6 +36,12 @@ export async function readPairingCode({ bridgePort }: Target) {
   if (!code) throw new Error('No pairing code on the page')
   return code
 }
+
+/** The panel starts collapsed. Tests that are not about that begin with it open. */
+export const startWithPanelOpen = (context: BrowserContext) =>
+  context.addInitScript(() => {
+    if (!sessionStorage.getItem('playground:open')) sessionStorage.setItem('playground:open', '1')
+  })
 
 export async function pair(page: Page, code: string) {
   await page.getByLabel('Mã ghép').fill(code)

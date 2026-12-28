@@ -30,6 +30,8 @@ export type MockReply = {
 
 /** Holds no URL, params or data, so it is safe to show and share. */
 export type LogEntry = {
+  /** Increases within a session, so entries keep their identity when old ones are dropped. */
+  id: number
   at: number
   /** null when the request matches no registered endpoint. */
   endpoint: string | null
@@ -106,7 +108,7 @@ function wait(ms: number, signal: AbortSignal) {
 export type Engine = ReturnType<typeof createEngine>
 
 /** Runs a scenario that `parseScenario` has accepted for the same endpoints. */
-export function createEngine(api: Api, scenario: Scenario) {
+export function createEngine(api: Api, scenario: Scenario, onLog?: () => void) {
   assertEndpoints(api.endpoints)
   const match = createMatcher(api)
   const original = structuredClone(scenario)
@@ -115,6 +117,7 @@ export function createEngine(api: Api, scenario: Scenario) {
     turns: new Map<Rule, number>(),
     fixtures: new Map<string, FixtureRow[]>(Object.entries(original.fixtures)),
     log: [] as LogEntry[],
+    logged: 0,
     ended: new AbortController(),
   })
   let session = startSession()
@@ -123,10 +126,12 @@ export function createEngine(api: Api, scenario: Scenario) {
   async function handle({ method, url: address, signal }: MockRequest): Promise<MockReply> {
     const url = new URL(address)
     // Kept for the whole request, so one that outlives a reset cannot touch the new session.
-    const { turns, fixtures, log, ended } = session
-    const write = (entry: Omit<LogEntry, 'at'>) => {
-      log.push({ at: Date.now(), ...entry })
+    const own = session
+    const { turns, fixtures, log, ended } = own
+    const write = (entry: Omit<LogEntry, 'id' | 'at'>) => {
+      log.push({ id: ++own.logged, at: Date.now(), ...entry })
       if (log.length > LOG_LIMIT) log.shift()
+      onLog?.()
     }
     const block = (code: string, endpoint: string | null, turn: number | null): MockReply => {
       write({ endpoint, turn, status: 501, outcome: 'blocked' })

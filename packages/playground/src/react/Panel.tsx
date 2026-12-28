@@ -1,152 +1,134 @@
-import type { Scenario } from '@team/playground-contracts'
-import { useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import type { StoreApi } from 'zustand/vanilla'
 import type { Bridge } from '../bridge/bridge.ts'
 import type { Session } from '../session.ts'
+import { Connection } from './Connection.tsx'
+import { Log } from './Log.tsx'
+import { Proposal } from './Proposal.tsx'
 
-const STATUS = {
-  pending: 'đang chờ bạn quyết định',
-  applying: 'đang áp dụng…',
-  applied: 'đã áp dụng',
-  applied_unused:
-    'đã đổi, nhưng màn hình này không dùng dữ liệu đó. Mở màn hình có dùng để xem kết quả.',
-  replaced: 'đã bị thay bằng kịch bản khác',
-  rejected: 'đã từ chối',
-  expired: 'đã hết hạn',
-  cancelled: 'đã hủy do mất kết nối',
-  failed: 'áp dụng không thành công',
-}
+const OPEN_KEY = 'playground:open'
+const SIDE_KEY = 'playground:side'
 
-type PanelProps = {
+export type Side = 'left' | 'right'
+
+export type PanelProps = {
   session: Session
   bridge: Bridge
   bridgePort: number
   blockedWorker: StoreApi<string | null>
+  /** Moves the panel to that corner of the window. */
+  onSide: (side: Side) => void
 }
 
-export function Panel({ session, bridge, bridgePort, blockedWorker }: PanelProps) {
-  const { connection, error, proposal } = useStore(bridge.store)
-  const { scenario, applying } = useStore(session.store)
+export function Panel({ session, bridge, bridgePort, blockedWorker, onSide }: PanelProps) {
+  const { proposal } = useStore(bridge.store)
+  const { scenario, applying, log } = useStore(session.store)
   const blocked = useStore(blockedWorker)
-  const [code, setCode] = useState('')
+  const [open, setOpen] = useState(() => sessionStorage.getItem(OPEN_KEY) === '1')
+  const [side, setSide] = useState<Side>(() =>
+    sessionStorage.getItem(SIDE_KEY) === 'left' ? 'left' : 'right',
+  )
+  const launcher = useRef<HTMLButtonElement>(null)
+  const collapse = useRef<HTMLButtonElement>(null)
   const proposed = session.scenarios.find(({ id }) => id === proposal?.preset)
+
+  // Focus follows only when the person opens or closes the panel themselves.
+  const [moveFocus, setMoveFocus] = useState(false)
+  const toggle = (next: boolean) => {
+    setOpen(next)
+    setMoveFocus(true)
+  }
+  useEffect(() => {
+    sessionStorage.setItem(OPEN_KEY, open ? '1' : '0')
+    if (!moveFocus) return
+    const target = open ? collapse.current : launcher.current
+    target?.focus()
+    setMoveFocus(false)
+  }, [open, moveFocus])
+
+  useLayoutEffect(() => {
+    sessionStorage.setItem(SIDE_KEY, side)
+    onSide(side)
+  }, [side, onSide])
+
+  const waiting = proposal?.status === 'pending'
+  useEffect(() => {
+    if (waiting) setOpen(true)
+  }, [waiting])
+
+  if (!open) {
+    return (
+      <button
+        ref={launcher}
+        type="button"
+        className="launcher"
+        aria-expanded={false}
+        onClick={() => toggle(true)}
+      >
+        <span className="badge">MOCK ĐANG BẬT</span>
+        <span>{scenario.name}</span>
+      </button>
+    )
+  }
 
   return (
     <aside
       aria-label="Playground"
-      style={{
-        border: '2px solid #7c3aed',
-        borderRadius: 8,
-        padding: 16,
-        maxWidth: 640,
-        margin: '32px auto',
-        fontFamily: 'system-ui',
+      className="panel"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') toggle(false)
       }}
     >
-      <strong>MOCK ĐANG BẬT</strong> · <code data-testid="preset">{scenario.id}</code>
-      {applying && <span role="status"> đang tải dữ liệu…</span>}
-      <p>
-        <label>
-          Kịch bản{' '}
-          <select value={scenario.id} onChange={(event) => session.apply(event.target.value)}>
-            {session.scenarios.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>{' '}
-        <button type="button" onClick={() => session.apply(scenario.id)}>
-          Chạy lại
+      <div className="head">
+        <span className="badge">MOCK ĐANG BẬT</span>
+        {/* The panel may cover the very button that has to be tested. */}
+        <button type="button" onClick={() => setSide(side === 'left' ? 'right' : 'left')}>
+          {side === 'left' ? 'Sang phải' : 'Sang trái'}
         </button>
-      </p>
-      {blocked && (
-        <p role="status">
-          Đã chặn app đăng ký service worker <code>{blocked}</code>, vì nó sẽ làm request đi tới API
-          thật.
-        </p>
-      )}
-      {connection === 'paired' ? (
-        <p>
-          <span data-testid="connection">Đã ghép với Claude</span>{' '}
-          <button type="button" onClick={bridge.disconnect}>
-            Ngắt kết nối
-          </button>
-        </p>
-      ) : (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            bridge.connect(code)
-            setCode('')
-          }}
-        >
-          <p>
-            <span data-testid="connection">Chưa ghép.</span>{' '}
-            <a href={`http://127.0.0.1:${bridgePort}/pair`} target="_blank" rel="noreferrer">
-              Mở trang mã ghép
-            </a>
-          </p>
-          <label>
-            Mã ghép{' '}
-            <input
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-              autoComplete="off"
-              maxLength={32}
-              required
-            />
-          </label>{' '}
-          <button type="submit" disabled={connection === 'connecting'}>
-            Kết nối
-          </button>
-        </form>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {proposal && proposed && (
-        <section aria-label="Đề xuất từ Claude">
-          <p>
-            Chạy kịch bản <b>{proposed.name}</b>:{' '}
-            <b data-testid="proposal">{STATUS[proposal.status]}</b>
-          </p>
-          {proposal.status === 'pending' && (
-            <>
-              <Preview scenario={proposed} />
-              <button type="button" onClick={bridge.approve}>
-                Xác nhận
-              </button>{' '}
-              <button type="button" onClick={bridge.reject}>
-                Từ chối
-              </button>
-            </>
-          )}
+        <button ref={collapse} type="button" aria-expanded={true} onClick={() => toggle(false)}>
+          Thu gọn
+        </button>
+      </div>
+      <div className="body">
+        {proposal && proposed && (
+          <Proposal
+            scenario={proposed}
+            status={proposal.status}
+            onApprove={bridge.approve}
+            onReject={bridge.reject}
+          />
+        )}
+        <section>
+          <div className="row">
+            <label>
+              Kịch bản
+              <select value={scenario.id} onChange={(event) => session.apply(event.target.value)}>
+                {session.scenarios.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" onClick={() => session.apply(scenario.id)}>
+              Chạy lại
+            </button>
+          </div>
+          <span className="muted">
+            Mã: <code data-testid="preset">{scenario.id}</code>{' '}
+            <span role="status">{applying && 'đang tải dữ liệu…'}</span>
+          </span>
         </section>
-      )}
+        {blocked && (
+          <p role="status" className="note">
+            Đã chặn app đăng ký service worker <code>{blocked}</code>, vì nó sẽ làm request đi tới
+            API thật.
+          </p>
+        )}
+        <Log entries={log} />
+        <Connection bridge={bridge} bridgePort={bridgePort} />
+      </div>
     </aside>
-  )
-}
-
-function Preview({ scenario }: { scenario: Scenario }) {
-  return (
-    <ul>
-      {Object.entries(scenario.fixtures).map(([name, rows]) => (
-        <li key={name}>
-          Dữ liệu <code>{name}</code>: {rows.length} dòng
-        </li>
-      ))}
-      {scenario.rules.map(({ endpoint, params, responses, afterLast }) => {
-        const target = [endpoint, ...Object.entries(params ?? {}).map((pair) => pair.join('='))]
-        return (
-          <li key={target.join(' ')}>
-            <code>{target.join(' ')}</code>:{' '}
-            {responses
-              .map(({ status, delayMs }) => (delayMs ? `${status} sau ${delayMs} ms` : status))
-              .join(' → ')}
-            {afterLast === 'block' && ', hết lượt thì chặn'}
-          </li>
-        )
-      })}
-    </ul>
   )
 }

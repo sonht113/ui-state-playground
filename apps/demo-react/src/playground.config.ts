@@ -4,11 +4,31 @@ import deleteRetry from '../../../docs/delete-retry.v1.json'
 import { loadUsers } from './users.ts'
 
 const port = import.meta.env.VITE_BRIDGE_PORT
-const list = {
+const { fixtures } = deleteRetry
+
+const list = (delayMs = 0) => ({
   endpoint: 'users.list',
-  responses: [{ status: 200, fixture: 'users' }],
+  responses: [{ status: 200, delayMs, fixture: 'users' }],
+  afterLast: 'repeatLast',
+})
+const deletes = (id: number) => ({
+  endpoint: 'users.delete',
+  params: { id: String(id) },
+  responses: [{ status: 204, remove: { fixture: 'users', id } }],
+  afterLast: 'block',
+})
+const forbidden = {
+  endpoint: 'users.delete',
+  responses: [{ status: 403, body: { code: 'FORBIDDEN' } }],
   afterLast: 'repeatLast',
 }
+const preset = (id: string, name: string, rules: object[], data: object = fixtures) => ({
+  version: 1,
+  id,
+  name,
+  fixtures: data,
+  rules,
+})
 
 export const config: PlaygroundConfig = {
   api: {
@@ -19,14 +39,10 @@ export const config: PlaygroundConfig = {
     },
   },
   scenarios: [
-    {
-      version: 1,
-      id: 'normal',
-      name: 'Bình thường',
-      fixtures: deleteRetry.fixtures,
-      rules: [list],
-    },
-    { version: 1, id: 'empty', name: 'Danh sách rỗng', fixtures: { users: [] }, rules: [list] },
+    preset('normal', 'Bình thường', [list(), deletes(7), deletes(42)]),
+    preset('empty', 'Danh sách rỗng', [list()], { users: [] }),
+    preset('slow', 'Tải chậm 3 giây', [list(3000)]),
+    preset('delete-forbidden', 'Không có quyền xóa', [list(), forbidden]),
     deleteRetry,
   ],
   refresh: loadUsers,
