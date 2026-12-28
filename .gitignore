@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-test/
 dist-e2e/
+dist-https/
 .tmp-dev/
 test-results/
 playwright-report/

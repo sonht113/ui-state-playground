@@ -21,7 +21,7 @@ export type FakeApi = {
  * is counted here, outside the browser, so the count does not depend on the mock.
  * Port 0 picks a free one.
  */
-export async function serve(options: FakeApi & { dist: string; port: number }) {
+export async function serve(options: FakeApi & { dist: string; port: number; host?: string }) {
   let apiRequests = 0
 
   const server = createServer(async (req, res) => {
@@ -59,7 +59,7 @@ export async function serve(options: FakeApi & { dist: string; port: number }) {
   })
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)
-    server.listen(options.port, '127.0.0.1', resolve)
+    server.listen(options.port, options.host ?? '127.0.0.1', resolve)
   })
   return {
     url: `http://localhost:${(server.address() as AddressInfo).port}`,

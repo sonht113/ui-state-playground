@@ -338,20 +338,19 @@ importers:
         version: 8.4.6(@types/node@26.6.12)
 
   packages/playground-mcp:
-    dependencies:
+    devDependencies:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.3
         version: 1.32.3(zod@4.6.7)
       '@team/playground-contracts':
         specifier: workspace:*
         version: link:../contracts
-      ws:
-        specifier: ^8.23.4
-        version: 8.23.4
-    devDependencies:
       tsdown:
         specifier: 'catalog:'
         version: 0.23.13(typescript@7.1.2)
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4
 
 packages:
 

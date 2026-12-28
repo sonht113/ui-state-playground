@@ -103,10 +103,32 @@ Sửa code pilot và xem ngay: để `pnpm pilot` chạy, mở thêm `VITE_PLAYG
 
 ## Đặt lên URL HTTPS test
 
-1. Chạy `pnpm demo` trên máy test, đặt HTTPS reverse proxy trỏ tới `127.0.0.1:5173` (đổi cổng bằng `PORT`). Demo phải nằm ở gốc của origin.
-2. Trên máy QC, đặt `PLAYGROUND_ORIGINS` thành đúng origin HTTPS, ví dụ `https://playground-test.example`. Nhiều origin cách nhau bằng dấu phẩy.
-3. Nếu host có CSP, `connect-src` của riêng bản test cần `'self' ws://127.0.0.1:4319`.
-4. Khi bấm **Kết nối**, Chrome hỏi quyền truy cập mạng cục bộ. Phải chọn **Cho phép**, nếu không Chrome chặn kết nối tới MCP server. Nếu lỡ từ chối, mở lại quyền trong cài đặt trang ở thanh địa chỉ. Nếu không thấy hộp hỏi, có thể chính sách máy của công ty đã chặn, hãy hỏi IT.
+1. Chọn một địa chỉ HTTPS chỉ dùng để test, ví dụ `https://playground-test.example`. Demo phải nằm ở gốc của địa chỉ, không nằm trong thư mục con. Trang chỉ có dữ liệu giả nhưng không có đăng nhập, nên đặt trong mạng nội bộ nếu được.
+2. Tạo bộ file:
+
+   ```sh
+   pnpm https-kit https://playground-test.example
+   ```
+
+3. Chép `dist-https/server` lên máy test (cần Node.js 24.11 trở lên, không cần cài thêm gói nào), vào thư mục đó rồi chạy:
+
+   ```sh
+   PORT=5173 node server/test-server.js
+   ```
+
+   Server chỉ nghe ở `127.0.0.1`. Nếu phần HTTPS nằm ở máy hoặc container khác thì thêm `HOST=0.0.0.0`.
+4. Trỏ HTTPS về server đó. Ví dụ với Caddy, tự lấy chứng chỉ khi địa chỉ ra được Internet:
+
+   ```text
+   playground-test.example {
+     reverse_proxy 127.0.0.1:5173
+   }
+   ```
+
+   Chứng chỉ phải được Chrome trên máy QC tin. Trang còn cảnh báo chứng chỉ thì không chạy được mock.
+5. Nếu host có CSP, `connect-src` của riêng bản test cần `'self' ws://127.0.0.1:4319`.
+6. Tự mở địa chỉ một lần: thấy 2 người và nút **MOCK ĐANG BẬT** là được. Rồi nén `dist-https/qc` gửi QC. Trong đó có MCP server gói trong một file, QC không cần lấy repo, và [các bước cho QC](qc-https.md) đã điền sẵn địa chỉ.
+7. Nhận kết quả từ QC, ghi vào dòng P05 của [biên bản](mcp-poc.md#biên-bản-và-quyết-định).
 
 `pnpm build` tạo bản thường ở `apps/demo-react/dist`, không chứa worker, panel hay bridge. Bản test nằm riêng ở `dist-test`.
 
