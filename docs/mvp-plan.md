@@ -6,7 +6,7 @@ Bản đề xuất ngày 27/12/2026 · 1 frontend developer chính · QC tham gi
 
 ## 0. Quyết định đầu tiên · PR 00
 
-**Chưa triển khai.** Thử [PoC MCP trên máy dev và máy QC](mcp-poc.md) trước khi xây panel. Trong 8–12 giờ FE, dùng Claude Code và Claude Desktop lần lượt khởi chạy cùng MCP server local. Ghép một tab, đọc registry và đổi GET danh sách từ hai người sang rỗng sau khi QC duyệt. Kiểm tra độc lập tab thứ hai, bộ đếm request thật và URL HTTPS công ty.
+**POC-01 đã có code và test tự động ngày 28/12/2026. POC-02 đã thử Claude Code trên máy dev. Chưa thử Claude Desktop và HTTPS trên máy QC.** Thử [PoC MCP trên máy dev và máy QC](mcp-poc.md) trước khi xây panel. Trong 8–12 giờ FE, dùng Claude Code và Claude Desktop lần lượt khởi chạy cùng MCP server local. Ghép một tab, đọc registry và đổi GET danh sách từ hai người sang rỗng sau khi QC duyệt. Kiểm tra độc lập tab thứ hai, bộ đếm request thật và URL HTTPS công ty.
 
 - P01–P05 đạt thì chuyển sang PR 01. Local đạt nhưng HTTPS bị chặn do môi trường thì chỉ tiếp tục phần lõi local sau khi ghi quyết định. Thử lại P05 trước PR 07a.
 - Dừng mở rộng nếu không chạy được client, nhầm tab, lộ dữ liệu, thay đổi khi chưa duyệt hoặc có request thật lọt ra ngoài. Ghi bằng chứng và ước tính lại khi hết thời gian.
@@ -164,8 +164,8 @@ Giờ FE gồm code, test và tự review. Mỗi PR có hai ticket. Xem phụ th
 
 ### PR 00 · PoC MCP trước khi xây panel · 10 giờ
 
-- [ ] POC-01 · 5h · Dựng demo GET hai preset, bộ đếm độc lập và MCP server stdio với ba tool. Ghép một tab qua WebSocket loopback, giới hạn Origin và mã dùng một lần. Đổi từ 2 dòng về 0 sau khi duyệt, giữ nguyên tab còn lại.
-- [ ] POC-02 · 5h · Chạy ba lượt trong hướng dẫn PoC bằng tài khoản hiện có. Ghi lệnh chạy, quyền mạng, CSP, số request thật và kết quả từng ca. Chốt tiếp tục, chỉ thử local hoặc dừng. PR 07a chỉ được bắt đầu khi P01–P05 đạt.
+- [x] POC-01 · 5h · Dựng demo GET hai preset, bộ đếm độc lập và MCP server stdio với ba tool. Ghép một tab qua WebSocket loopback, giới hạn Origin và mã dùng một lần. Đổi từ 2 dòng về 0 sau khi duyệt, giữ nguyên tab còn lại.
+- [ ] POC-02 · 5h · Build demo PoC bằng cờ test riêng, đặt cùng commit lên URL HTTPS test cô lập. Chạy ba lượt trong hướng dẫn PoC bằng tài khoản hiện có. Ghi lệnh chạy, quyền mạng, CSP, số request thật và kết quả từng ca. Chốt tiếp tục, chỉ thử local hoặc dừng. PR 07a chỉ được bắt đầu khi P01–P05 đạt.
 
 **Mốc P · 10 giờ.** Dùng [hướng dẫn PoC](mcp-poc.md) và đính kèm biên bản trong PR. Chỉ tiếp tục theo quyết định đã ghi. Kết quả local không thay thế P05 trên HTTPS.
 
@@ -186,7 +186,7 @@ Nghiệm thu bằng unit test không cần React. Hai instance cùng chạy khô
 ### PR 03 · Mock trong trình duyệt · 10 giờ
 
 - [ ] USP-05 · 6h · Kết nối MSW, chờ worker sẵn sàng, xử lý delay, lỗi, body rỗng và request không khớp. Test server ghi nhận 0 lần chạm API khi bật mock, kể cả khi gửi PUT không đăng ký.
-- [ ] USP-06 · 4h · Hoàn thành bootstrap, dispose, HMR và phục hồi lỗi worker. Cold start chặn đúng request đầu, worker bị thiếu báo lỗi trước khi mount, tắt từ cấu hình trả lại app bình thường.
+- [ ] USP-06 · 4h · Hoàn thành bootstrap, dispose, HMR và phục hồi lỗi worker. Cold start chặn đúng request đầu, worker bị thiếu báo lỗi trước khi mount, tắt từ cấu hình trả lại app bình thường. Chuyển cấu hình build test HTTPS của PoC vào workspace, worker cùng origin, tách khỏi build production.
 
 Nghiệm thu trên Chromium bằng thao tác thật. Dùng bộ đếm server test độc lập để quan sát request thoát ra ngoài. Không dùng page.route để thay thế MSW trong chính bài test của MSW.
 
@@ -228,13 +228,13 @@ Khởi động hai tab và hai client lần lượt. Khi có tranh chấp, yêu 
 ### PR 07c · Phân phối MCP cho QC và dev · 8 giờ
 
 - [ ] MCP-05 · 4h · Tạo extension .mcpb nội bộ và cấu hình .mcp.json mẫu trỏ cùng bản server. Hướng dẫn xác minh phiên bản, cài, cập nhật và gỡ trên máy sạch. Không lưu key AI hay mã ghép.
-- [ ] MCP-06 · 4h · QC cài extension, ghép tab trên HTTPS và duyệt scenario bằng tiếng Việt. Dev kiểm tra cùng tool trên Claude Code. Thử ngắt, gỡ và dùng panel thủ công. Lưu bằng chứng đã lọc.
+- [ ] MCP-06 · 4h · Deploy build test từ cấu hình ở USP-06 lên URL HTTPS. QC cài extension, ghép tab trên HTTPS và duyệt scenario bằng tiếng Việt. Dev kiểm tra cùng tool trên Claude Code. Thử ngắt, gỡ và dùng panel thủ công. Lưu bằng chứng đã lọc.
 
 **Mốc C · 104 giờ.** Cả hai client chạy cùng phiên bản tool. Đo số bước cài đặt của QC và thời gian tới lần đổi mock đầu tiên.
 
 ### PR 08 · Cài đặt như một package thật · 8 giờ
 
-- [ ] USP-15 · 4h · CLI init hỗ trợ Vite, có dry run, in hướng dẫn bootstrap, không ghi đè config. Chạy hai lần không nhân đôi. Dùng worker khớp phiên bản MSW và chỉ serve qua dev middleware, không chép cố định vào public.
+- [ ] USP-15 · 4h · CLI init hỗ trợ Vite, có dry run, in hướng dẫn bootstrap, không ghi đè config. Chạy hai lần không nhân đôi. Dùng worker khớp phiên bản MSW và serve qua dev middleware khi chạy local. Với build test HTTPS, chỉ xuất worker khi bật cờ test. Không chép cố định vào public.
 - [ ] USP-16 · 4h · Đóng gói bằng pnpm pack, cài tarball vào consumer sạch, kiểm tra exports, types, React peer, worker, cold start và cleanup. Viết riêng hướng dẫn tích hợp cho app pilot đã chọn ở PR 01.
 
 Nghiệm thu bằng cài đặt từ tarball mà không dựa vào alias workspace. Nếu Next là app pilot, thử client boundary từ PR 01 và ghi rõ route, bundler, giới hạn. Chưa xác nhận Next nếu chỉ test app Vite.
@@ -255,7 +255,7 @@ Có gói cài thử kèm bằng chứng về phạm vi đã test. Kiểm tra c�
 
 ## 4. Ma trận kiểm thử tối thiểu
 
-Tổng cộng 25 ca. Chạy [P01–P05 trong PR 00](mcp-poc.md) trước. Sau đó kiểm tra 15 ca lõi và 5 ca MCP bên dưới. Lặp P01–P05 với bộ cài ở PR 07c.
+Tổng cộng 25 ca. Chạy [P01–P05 trong PR 00](mcp-poc.md) trước. Sau đó kiểm tra 15 ca lõi và 5 ca MCP bên dưới. Lặp P01–P05 với bộ cài ở PR 07c. T14 kiểm tra theo ba bước: phần schema ở USP-03, phần import ở USP-12, đủ cả ca ở MCP-02. Chỉ đánh dấu đạt sau MCP-02.
 
 | ID | Thao tác | Kết quả quan sát được |
 |---|---|---|
@@ -319,7 +319,15 @@ CI chạy Chromium làm chuẩn cho pilot. Nếu team dùng trình duyệt khác
 
 Dành riêng một buổi với QC ngay ở PoC, sau đó một buổi với QC và một dev để đo thời gian tạo kịch bản, tái hiện lỗi và số lần phải hỏi lại. So sánh với preset và import thủ công. Dừng mở rộng nếu có request thật, ảnh hưởng production hoặc thao tác nhầm tab.
 
-**Khi thu hẹp về local**, giữ luồng thủ công PR 01–06, kiểm thử production và pilot giới hạn nếu đã có quyết định cho phép. Hoãn PR 07a–07c. Khi đó cần lập lại phụ thuộc các ticket đóng gói, kiểm thử và bàn giao cho phạm vi mới. Không đánh dấu hoàn thành ca HTTPS hay MCP chưa chạy.
+**Khi thu hẹp về local**, giữ luồng thủ công PR 01–06, kiểm thử production và pilot giới hạn nếu đã có quyết định cho phép. Hoãn PR 07a–07c. Còn khoảng 92 giờ gồm PoC. Đổi phụ thuộc và phạm vi mốc D theo bảng dưới. Không đánh dấu hoàn thành ca HTTPS hay MCP chưa chạy.
+
+| Ticket | Phụ thuộc khi chỉ làm local | Phạm vi |
+|---|---|---|
+| USP-16 | USP-12, USP-15 | Giữ nguyên, bỏ phần MCP |
+| USP-17 | USP-16 | T01–T13, T15 và T14 phần schema, import. Bỏ M01–M05 |
+| USP-18 | USP-16 | Giữ nguyên |
+| USP-19 | USP-17, USP-18 | QC tạo kịch bản bằng panel trên localhost. Kiểm tra T05, bỏ M05 |
+| USP-20 | USP-19 | Chỉ bàn giao tarball, bỏ .mcpb |
 
 Sau pilot, cân nhắc Google Antigravity, Playwright MCP hoặc kho chia sẻ theo nhu cầu đã đo. Nếu cần remote MCP, đánh giá riêng xác thực, phân quyền và cô lập phiên trước khi triển khai.
 

@@ -2,7 +2,7 @@
 
 QC mô tả tình huống bằng tiếng Việt trong Claude Desktop, xem trước thay đổi trên tab test rồi xác nhận. Dev dùng Claude Code với cùng bộ công cụ MCP. Hai bên chia sẻ dữ liệu giả và thứ tự phản hồi API bằng JSON v1 qua Backlog. Khi chạy lại, người nhận chỉ cần đúng bản build, file và các bước thao tác.
 
-**Trạng thái ngày 27/12/2026** — Đang lập kế hoạch. Repo có tài liệu và dữ liệu mẫu. Chưa có package, MCP server, extension hay kết quả thử nghiệm.
+**Trạng thái ngày 28/12/2026** — Đang làm PR 00. Demo và MCP server ba tool nằm trong [poc](poc/README.md), đã qua test tự động. Đã thử với Claude Code trên máy dev. Chưa thử Claude Desktop hay URL HTTPS trên máy QC.
 
 ## Bắt đầu với PR 00 · PoC MCP
 
