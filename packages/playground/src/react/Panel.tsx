@@ -1,3 +1,4 @@
+import type { Scenario } from '@team/playground-contracts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import type { StoreApi } from 'zustand/vanilla'
@@ -5,37 +6,52 @@ import type { Bridge } from '../bridge/bridge.ts'
 import { type ScenarioForm, toForm } from '../editor/form.ts'
 import type { PeopleConfig } from '../fixtures/people.ts'
 import type { Session } from '../session.ts'
+import { copyOf } from '../storage/ids.ts'
+import type { Library } from '../storage/library.ts'
+import { newReport } from '../storage/report.ts'
 import { Connection } from './Connection.tsx'
 import { Editor } from './Editor.tsx'
+import { Import } from './Import.tsx'
 import { Log } from './Log.tsx'
 import { Proposal } from './Proposal.tsx'
+import { Scenarios } from './Scenarios.tsx'
+import { Share, type Sharing } from './Share.tsx'
 
 const OPEN_KEY = 'playground:open'
 const SIDE_KEY = 'playground:side'
 
 export type Side = 'left' | 'right'
 
+type View =
+  | { name: 'main' }
+  /** `base` is the saved version that the edit replaces. */
+  | { name: 'edit'; form: ScenarioForm; base?: Scenario }
+  | { name: 'import' }
+  | { name: 'share'; sharing: Sharing }
+
 export type PanelProps = {
   session: Session
+  library: Library
   bridge: Bridge
   bridgePort: number
   blockedWorker: StoreApi<string | null>
   people?: PeopleConfig
+  build: string
   /** Moves the panel to that corner of the window. */
   onSide: (side: Side) => void
 }
 
 export function Panel(props: PanelProps) {
-  const { session, bridge, bridgePort, blockedWorker, people, onSide } = props
+  const { session, library, bridge, bridgePort, blockedWorker, people, build, onSide } = props
   const { proposal } = useStore(bridge.store)
-  const { scenario, drafts, note, applying, log } = useStore(session.store)
+  const { scenario, log } = useStore(session.store)
   const blocked = useStore(blockedWorker)
   const [open, setOpen] = useState(() => sessionStorage.getItem(OPEN_KEY) === '1')
   const [side, setSide] = useState<Side>(() =>
     sessionStorage.getItem(SIDE_KEY) === 'left' ? 'left' : 'right',
   )
   // Kept here, so collapsing the panel does not lose what was typed.
-  const [form, setForm] = useState<ScenarioForm | null>(null)
+  const [view, setView] = useState<View>({ name: 'main' })
   const launcher = useRef<HTMLButtonElement>(null)
   const collapse = useRef<HTMLButtonElement>(null)
   const proposed = session.find(proposal?.preset)
@@ -60,11 +76,26 @@ export function Panel(props: PanelProps) {
   }, [side, onSide])
 
   const root = useRef<HTMLElement>(null)
-  const [focusOn, setFocusOn] = useState<'name' | 'edit' | null>(null)
-  const showForm = (next: ScenarioForm | null) => {
-    setForm(next)
-    setFocusOn(next ? 'name' : 'edit')
+  const [focusOn, setFocusOn] = useState<string | null>(null)
+  const show = (next: View, focus: string | null) => {
+    setView(next)
+    setFocusOn(focus)
   }
+  const back = (focus: string) => show({ name: 'main' }, focus)
+
+  function edit() {
+    const current = session.find(scenario.id) ?? scenario
+    const base = session.isPreset(current.id) ? undefined : current
+    const draft = base ?? copyOf(current, 'edited', '(đã sửa)')
+    show({ name: 'edit', form: toForm(draft, draft.id), base }, 'name')
+  }
+
+  async function save(draft: Scenario, base?: Scenario) {
+    back('edit')
+    const { id } = await library.save(draft, base)
+    session.apply(id)
+  }
+
   useEffect(() => {
     if (!focusOn) return
     root.current?.querySelector<HTMLElement>(`[data-focus="${focusOn}"]`)?.focus()
@@ -119,72 +150,57 @@ export function Panel(props: PanelProps) {
             onReject={bridge.reject}
           />
         )}
-        {form ? (
+        {view.name === 'edit' && (
           <Editor
-            form={form}
+            form={view.form}
             onChange={(update) =>
-              setForm((old) => old && (typeof update === 'function' ? update(old) : update))
+              setView((old) => {
+                if (old.name !== 'edit') return old
+                return { ...old, form: typeof update === 'function' ? update(old.form) : update }
+              })
             }
             endpoints={session.endpoints}
             people={people}
-            onApply={(draft) => {
-              session.applyDraft(draft)
-              showForm(null)
-            }}
-            onCancel={() => showForm(null)}
+            onApply={(draft) => save(draft, view.base)}
+            onCancel={() => back('edit')}
           />
-        ) : (
+        )}
+        {view.name === 'import' && (
+          <Import
+            session={session}
+            library={library}
+            endpoints={session.endpoints}
+            onDone={() => back('import-open')}
+          />
+        )}
+        {view.name === 'share' && (
+          <Share
+            sharing={view.sharing}
+            onChange={(update) =>
+              setView((old) => {
+                if (old.name !== 'share') return old
+                const { report } = old.sharing
+                const next = typeof update === 'function' ? update(report) : update
+                return { ...old, sharing: { ...old.sharing, report: next } }
+              })
+            }
+            onDone={() => back('share-open')}
+          />
+        )}
+        {view.name === 'main' && (
           <>
-            <section>
-              <div className="row">
-                <label>
-                  Kịch bản
-                  <select
-                    value={scenario.id}
-                    onChange={(event) => session.apply(event.target.value)}
-                  >
-                    {session.presets.map(({ id, name }) => (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    ))}
-                    {drafts.length > 0 && (
-                      <optgroup label="Bản nháp trong tab này">
-                        {drafts.map(({ id, name }) => (
-                          <option key={id} value={id}>
-                            {name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                  </select>
-                </label>
-                <button type="button" onClick={() => session.apply(scenario.id)}>
-                  Chạy lại
-                </button>
-                <button
-                  data-focus="edit"
-                  type="button"
-                  onClick={() => {
-                    const id = session.draftId(scenario)
-                    const copied = id !== scenario.id
-                    const name = copied ? `${scenario.name.slice(0, 110)} (đã sửa)` : scenario.name
-                    showForm(toForm({ ...scenario, name }, id))
-                  }}
-                >
-                  Sửa
-                </button>
-              </div>
-              <span className="muted">
-                Mã: <code data-testid="preset">{scenario.id}</code>{' '}
-                <span role="status">{applying && 'đang tải dữ liệu…'}</span>
-              </span>
-            </section>
-            {note && (
-              <p role="status" className="note">
-                {note}
-              </p>
-            )}
+            <Scenarios
+              session={session}
+              library={library}
+              onEdit={edit}
+              onImport={() => show({ name: 'import' }, null)}
+              onShare={() => {
+                // Without the query, which may hold what a person typed.
+                const screen = `${location.origin}${location.pathname}`
+                const report = newReport(scenario, build, screen)
+                show({ name: 'share', sharing: { scenario, log, report } }, 'share')
+              }}
+            />
             {blocked && (
               <p role="status" className="note">
                 Đã chặn app đăng ký service worker <code>{blocked}</code>, vì nó sẽ làm request đi

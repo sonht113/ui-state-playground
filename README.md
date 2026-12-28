@@ -2,7 +2,7 @@
 
 QC mô tả tình huống bằng tiếng Việt trong Claude Desktop, xem trước thay đổi trên tab test rồi xác nhận. Dev dùng Claude Code với cùng bộ công cụ MCP. Hai bên chia sẻ dữ liệu giả và thứ tự phản hồi API bằng JSON v1 qua Backlog. Khi chạy lại, người nhận chỉ cần đúng bản build, file và các bước thao tác.
 
-**Trạng thái ngày 28/12/2026** — Xong phần code PR 05: tab chạy được kịch bản nhiều API, có panel nổi và nhật ký từng lượt gọi, sửa được kịch bản và tạo người dùng giả ngay trong tab. Mốc A cần cho QC dùng thử. Demo và MCP server ba tool nằm trong workspace, có CI, xem [cách chạy](docs/running.md). Chưa có app thật nên tạm dùng `apps/pilot` (`pnpm pilot`). USP-01 vẫn mở và phải xong trước PR 08. Đã thử localhost với Claude Code trên máy dev và Claude Desktop trên máy QC. Chưa thử URL HTTPS trên máy QC, bắt buộc trước PR 07a.
+**Trạng thái ngày 28/12/2026** — Xong phần code PR 06 (mốc B): tab chạy được kịch bản nhiều API, có panel nổi và nhật ký từng lượt gọi, sửa được kịch bản, lưu lại, tải ra file, nhập file và soạn nội dung báo lỗi cho Backlog. Cần một QC và một dev thử chuyển file cho nhau. Demo và MCP server ba tool nằm trong workspace, có CI, xem [cách chạy](docs/running.md). Chưa có app thật nên tạm dùng `apps/pilot` (`pnpm pilot`). USP-01 vẫn mở và phải xong trước PR 08. Đã thử localhost với Claude Code trên máy dev và Claude Desktop trên máy QC. Chưa thử URL HTTPS trên máy QC, bắt buộc trước PR 07a.
 
 ## Bắt đầu với PR 00 · PoC MCP
 

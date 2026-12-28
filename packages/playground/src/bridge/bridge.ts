@@ -33,6 +33,12 @@ export function createBridge(session: Session, bridgePort: number) {
     if (proposal) store.setState({ proposal: { ...proposal, status } })
   }
 
+  // The scenario may be deleted, here or in another tab, before the person decides.
+  session.store.subscribe(() => {
+    const { proposal } = store.getState()
+    if (proposal?.status === 'pending' && !session.find(proposal.preset)) settle('failed')
+  })
+
   function connect(code: string) {
     if (socket) return
     const ws = new WebSocket(`ws://127.0.0.1:${bridgePort}/`)

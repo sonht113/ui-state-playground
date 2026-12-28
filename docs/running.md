@@ -6,13 +6,32 @@ Panel là nút nổi **MOCK ĐANG BẬT** ở góc dưới màn hình. Bấm đ�
 
 ## Sửa kịch bản trong tab
 
-Bấm **Sửa** cạnh kịch bản đang chạy. Kịch bản gốc không bị ghi đè, bản sửa nằm trong nhóm **Bản nháp trong tab này**.
+Bấm **Sửa** cạnh kịch bản đang chạy. Kịch bản có sẵn của app không bị ghi đè. Bấm **Áp dụng** thì bản sửa được lưu và chạy ngay, nằm trong nhóm **Đã lưu trên trình duyệt này**.
 
 - **API trả về gì**: mở từng API để đổi status, thời gian chờ, nội dung, thứ tự các lượt và việc cần làm khi hết lượt.
 - **Dữ liệu**: sửa thẳng JSON, hoặc **Tạo người dùng giả** theo ngôn ngữ, số người, số người không có avatar và số tên dài. Cùng seed và cùng lựa chọn thì ra cùng dữ liệu.
 - Ô sai báo lỗi ngay bên dưới. **Áp dụng** chỉ bấm được khi không còn lỗi, trước đó kịch bản đang chạy giữ nguyên.
 
-Bản nháp còn khi tải lại trang và mất khi đóng tab. Chưa xuất được ra file.
+**Nhân bản** tạo bản sao để sửa thử. Kịch bản của bạn có thêm **Đổi tên** và **Xóa**.
+
+Kịch bản đã lưu dùng được ở mọi tab của cùng địa chỉ, tối đa 100 cái. Nếu trình duyệt không cho lưu, panel báo rõ và kịch bản chỉ nằm trong tab này: tải file về để giữ.
+
+## Chuyển lỗi cho dev
+
+QC:
+
+1. Chạy kịch bản và làm cho lỗi xảy ra, rồi bấm **Chia sẻ**.
+2. Bấm **Tải file**. File chỉ chứa dữ liệu giả ban đầu và thứ tự phản hồi.
+3. Điền tiếp **Các bước**, **Kết quả thực tế**, **Kết quả mong đợi**. Kiểm tra phần xem trước rồi bấm **Sao chép nội dung**.
+4. Tạo ticket Backlog, dán nội dung và đính kèm file. Playground không tự gửi gì lên Backlog.
+
+Dev:
+
+1. Mở đúng bản build và màn hình ghi trong ticket. Không cần Claude.
+2. Mở panel, bấm **Nhập file**, chọn file, xem phần thay đổi rồi bấm **Lưu và chạy**.
+3. Làm theo các bước. **Chạy lại** đưa mọi thứ về đầu. Sửa UI xong thì chạy lại đúng file đó.
+
+File sai thì panel chỉ ra chỗ sai và không đổi gì. Trùng mã với kịch bản đang có thì bạn chọn lưu riêng hoặc thay.
 
 ## Cài đặt
 
@@ -97,4 +116,5 @@ Sửa code pilot và xem ngay: để `pnpm pilot` chạy, mở thêm `VITE_PLAYG
 - Mock không chặn WebSocket, và link mở tab mới có `rel="noreferrer"` vẫn đi tới server thật.
 - Hộp thoại của app mở kiểu modal sẽ khóa cả panel cho đến khi đóng.
 - Phần đang sửa mà chưa **Áp dụng** sẽ mất khi tải lại trang.
-- Chưa xuất hay nhập được file JSON trong tab, chưa có bộ cài `.mcpb`.
+- Kịch bản đã lưu nằm trong trình duyệt của từng người. Xóa dữ liệu trang web là mất, muốn giữ lâu thì tải file.
+- Chưa có bộ cài `.mcpb`.

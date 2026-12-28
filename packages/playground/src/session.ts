@@ -10,10 +10,8 @@ import type { PlaygroundConfig } from './index.ts'
 
 type SessionState = {
   scenario: Scenario
-  /** Made in this tab from other scenarios. */
+  /** Made by people, next to the ones of the app. The library keeps this list. */
   drafts: readonly Scenario[]
-  /** Something the person should know about their drafts. */
-  note: string | null
   applying: boolean
   /** Requests since the scenario was started. */
   log: readonly LogEntry[]
@@ -44,26 +42,10 @@ function readScenarios({ api, scenarios }: PlaygroundConfig): [Scenario, ...Scen
 
 /** What the tab remembered before it was reloaded. */
 export type Saved = {
+  /** Id of one of the app's scenarios. */
   scenarioId?: string | null
-  /** JSON list of scenarios. */
-  drafts?: string | null
-}
-
-// The app may have changed since the drafts were saved, so they are checked again.
-function readDrafts(text: string, presets: readonly Scenario[], { api }: PlaygroundConfig) {
-  let saved: unknown
-  try {
-    saved = JSON.parse(text)
-  } catch {
-    saved = null
-  }
-  if (!Array.isArray(saved)) return { drafts: [], lost: true }
-  const drafts = saved.flatMap((input) => {
-    const result = parseScenario(input, api.endpoints)
-    const usable = result.ok && !presets.some(({ id }) => id === result.scenario.id)
-    return usable ? [result.scenario] : []
-  })
-  return { drafts, lost: drafts.length < saved.length }
+  /** The draft that was running. It wins over `scenarioId`. */
+  running?: Scenario
 }
 
 /**
@@ -78,18 +60,17 @@ export function createSession(config: PlaygroundConfig, pageOrigin: string, save
   }
   const api: Api = { origin, endpoints }
   const presets = readScenarios(config)
-  const { drafts, lost } = readDrafts(saved.drafts ?? '[]', presets, config)
-
-  const initial = [...presets, ...drafts].find(({ id }) => id === saved.scenarioId) ?? presets[0]
+  const { running } = saved
+  const initial = running ?? presets.find(({ id }) => id === saved.scenarioId) ?? presets[0]
   const store = createStore<SessionState>(() => ({
     scenario: initial,
-    drafts,
-    note: lost ? 'Có bản nháp không còn hợp với app này nên đã bị bỏ.' : null,
+    drafts: running ? [running] : [],
     applying: false,
     log: [],
   }))
   const all = () => [...presets, ...store.getState().drafts]
   const find = (id: string | undefined) => all().find((item) => item.id === id)
+  const isPreset = (id: string) => presets.some((preset) => preset.id === id)
 
   const start = (scenario: Scenario) => {
     const created = createEngine(api, scenario, () => {
@@ -138,27 +119,9 @@ export function createSession(config: PlaygroundConfig, pageOrigin: string, save
     return outcome === 'loaded' || log.length > 0 ? 'applied_unused' : 'failed'
   }
 
-  /** A draft keeps its id when edited. Editing one of the app's scenarios makes a new draft. */
-  function draftId({ id }: Scenario): string {
-    if (!presets.some((preset) => preset.id === id)) return id
-    const base = `${id.slice(0, 50)}-edited`
-    let next = base
-    for (let count = 2; find(next); count++) next = `${base}-${count}`
-    return next
-  }
-
-  /** Keeps a checked draft, replacing the one with the same id, and starts it. */
-  function applyDraft(draft: Scenario): Promise<ApplyResult> {
-    if (presets.some(({ id }) => id === draft.id)) {
-      throw new Error(`"${draft.id}" là kịch bản có sẵn, không ghi đè được.`)
-    }
-    const before = store.getState().drafts
-    const exists = before.some(({ id }) => id === draft.id)
-    const next = exists
-      ? before.map((item) => (item.id === draft.id ? draft : item))
-      : [...before, draft]
-    store.setState({ drafts: next, note: null })
-    return apply(draft.id)
+  /** Changes the name of the running scenario without starting it again. */
+  function rename(name: string) {
+    store.setState(({ scenario }) => ({ scenario: { ...scenario, name } }))
   }
 
   return {
@@ -166,10 +129,11 @@ export function createSession(config: PlaygroundConfig, pageOrigin: string, save
     endpoints,
     presets,
     find,
+    isPreset,
     registry,
     apply,
-    draftId,
-    applyDraft,
+    rename,
+    setDrafts: (drafts: readonly Scenario[]) => store.setState({ drafts }),
     handle: (request: MockRequest) => engine.handle(request),
     countRows: () => engine.countRows(),
     stop() {
