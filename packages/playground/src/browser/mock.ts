@@ -4,6 +4,7 @@ import type { Session } from '../session.ts'
 
 const WORKER_URL = '/mockServiceWorker.js'
 const RELOADED_KEY = 'playground:reloaded'
+const START_TIMEOUT_MS = 10_000
 
 const isMockWorker = (worker: ServiceWorker | null | undefined) =>
   !!worker && new URL(worker.scriptURL).pathname === WORKER_URL
@@ -19,6 +20,18 @@ async function assertNoOtherWorker() {
       `App đã có service worker khác (${new URL(other.scriptURL).pathname}). Tắt nó trong bản test rồi tải lại trang.`,
     )
   }
+}
+
+/**
+ * Reloads without letting the page send anything else. The reload can take a second to
+ * begin, and until then requests would reach the real API.
+ */
+function reloadSafely() {
+  document.documentElement.inert = true
+  window.fetch = () => new Promise(() => {})
+  XMLHttpRequest.prototype.send = () => {}
+  navigator.sendBeacon = () => false
+  location.reload()
 }
 
 /**
@@ -40,11 +53,11 @@ function keepControl(onBlocked: (scriptPath: string) => void) {
 
   // Another tab can still replace the worker. Starting again reports it and stops the app.
   const onChange = () => {
-    if (!isMockWorker(container.controller)) location.reload()
+    if (!isMockWorker(container.controller)) reloadSafely()
   }
   // A page restored from the back/forward cache may be unknown to a restarted worker.
   const onShow = (event: PageTransitionEvent) => {
-    if (event.persisted) location.reload()
+    if (event.persisted) reloadSafely()
   }
   container.addEventListener('controllerchange', onChange)
   window.addEventListener('pageshow', onShow)
@@ -81,16 +94,28 @@ export async function startMock(options: {
       }
     }),
   )
+  // Chrome may keep a new worker waiting for the previous one. Say so instead of staying blank.
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), START_TIMEOUT_MS)
+  })
+  const start = worker.start({
+    serviceWorker: { url: WORKER_URL },
+    quiet: true,
+    onUnhandledFrame: 'bypass',
+  })
+  let started: unknown
   try {
-    await worker.start({
-      serviceWorker: { url: WORKER_URL },
-      quiet: true,
-      onUnhandledFrame: 'bypass',
-    })
+    started = await Promise.race([start, timeout])
   } catch (cause) {
     throw new Error(`Không chạy được ${WORKER_URL}. Kiểm tra bản build test có file này.`, {
       cause,
     })
+  } finally {
+    clearTimeout(timer)
+  }
+  if (started === 'timeout') {
+    throw new Error('Service worker chưa sẵn sàng. Đóng các tab khác của app rồi tải lại trang.')
   }
 
   if (!navigator.serviceWorker.controller) {

@@ -284,9 +284,8 @@ test.describe('có Playground', () => {
     expect(await realRequests(request, ON)).toBe(0)
   })
 
-  test('app đăng ký worker muộn thì bị chặn, tab khác thay worker thì tự tải lại', async ({
+  test('app đăng ký worker muộn thì bị chặn, trừ worker cho đường dẫn khác', async ({
     page,
-    context,
     request,
   }) => {
     await page.goto(`${ON}/users`)
@@ -307,13 +306,58 @@ test.describe('có Playground', () => {
     await page.getByLabel('Tìm theo tên').fill('lan')
     await expect(page.getByTestId('total')).toHaveText('1 thành viên')
     expect(await realRequests(request, ON)).toBe(0)
+  })
 
-    const reloaded = page.waitForRequest((sent) => sent.isNavigationRequest())
+  test('tab khác thay worker: vẫn chặn khi worker mới còn chờ, thay xong thì tự tải lại', async ({
+    page,
+    context,
+    request,
+  }) => {
+    const cdp = await context.newCDPSession(page)
+    await cdp.send('ServiceWorker.enable')
+    await page.goto(`${ON}/users`)
+    await expect(page.getByTestId('total')).toHaveText('2 thành viên')
+
+    // Chrome keeps the new worker waiting while the mock worker is still answering.
+    await choose(page, 'Tải chậm 3 giây')
+    await expect(page.getByText('Đang tải…')).toBeVisible()
     const other = await context.newPage()
     await openWith(other, `${ON}/khong-co-trang-nay`, { mockOff: true, ownWorker: true })
-    await reloaded
+    const waiting = () =>
+      page.evaluate(
+        async () => (await navigator.serviceWorker.getRegistration())?.waiting?.scriptURL,
+      )
+    await expect.poll(waiting).toBe(`${ON}/pilot-sw.js`)
+    expect(await statusOf(page, 'PUT', '/api/users')).toEqual([501, 'MOCK_UNHANDLED'])
+
+    // The app keeps sending while the worker is replaced. The reload takes about a second to begin.
+    await page.evaluate(() => {
+      setInterval(() => {
+        fetch('/api/users', { method: 'PUT' }).catch(() => {})
+        const xhr = new XMLHttpRequest()
+        xhr.open('PUT', '/api/users')
+        xhr.send()
+      }, 50)
+    })
+    // How long the new worker waits is up to Chrome, so stop the old one to let it in.
+    let reloads = 0
+    page.on('request', (sent) => {
+      if (sent.isNavigationRequest()) reloads++
+    })
+    await expect
+      .poll(
+        async () => {
+          // Never while the page is loading again, which would break the files it is fetching.
+          const isWaiting = await waiting().catch(() => null)
+          if (isWaiting) await cdp.send('ServiceWorker.stopAllWorkers')
+          return reloads
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(1)
     // On start the pilot removes its own worker, because this tab has that option off.
-    await expect(page.getByTestId('total')).toHaveText('1 thành viên')
+    await expect(page.getByTestId('preset')).toHaveText('normal')
+    await expect(page.getByTestId('total')).toHaveText('2 thành viên')
     await expect(page.getByLabel('Playground')).toHaveCount(1)
     expect(await realRequests(request, ON)).toBe(0)
   })

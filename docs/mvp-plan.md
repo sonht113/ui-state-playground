@@ -178,7 +178,7 @@ Giờ FE gồm code, test và tự review. Mỗi PR có hai ticket. Xem phụ th
 
 - API thật bọc danh sách trong `{ items, total }` và có tìm kiếm, phân trang. App khai báo hàm `respond` để dựng body từ fixture. JSON v1 vẫn chỉ chứa mảng. Đã làm.
 - Tab có thể đang lọc nên không xác nhận bằng cách đếm số dòng. `refresh` phải bỏ cache cũ và báo lỗi khi app không nhận được phản hồi. Đã làm.
-- App có service worker riêng thì Playground dừng và nêu tên worker, không ghi đè. Worker app đăng ký muộn cũng bị chặn và panel báo tên. Nếu tab khác thay worker, tab đang giả lập tự tải lại để kiểm tra lại từ đầu. Đã làm.
+- App có service worker riêng thì Playground dừng và nêu tên worker, không ghi đè. Worker app đăng ký muộn cũng bị chặn và panel báo tên. Nếu tab khác thay worker, tab đang giả lập ngừng gửi request rồi tự tải lại để kiểm tra lại từ đầu. Đã làm.
 - App tự gọi lại sẽ dùng mất lượt 500, QC không thấy lỗi. Engine đã ghi từng lượt, USP-07 hiện nhật ký trong panel. Hướng dẫn QC đặt số lượt 500 nhiều hơn số lần app tự gọi lại.
 - Mỗi màn hình gọi nhiều API. App khai báo nhiều endpoint và nhiều kịch bản, các endpoint đọc chung một fixture nên xóa ở màn hình này thì mất ở màn hình khác. Đã làm.
 - Trong lúc app tải dữ liệu mới, đề xuất ở trạng thái `applying` và không từ chối hay đề xuất chồng được. Màn hình không gọi API đó thì báo `applied_unused` thay vì `applied`, để QC không tưởng công cụ hỏng. Đã làm.

@@ -177,6 +177,19 @@ test('thiếu worker thì dừng app, không gọi API thật', async ({ page, c
   expect((await (await request.get('/__test/counter')).json()).apiRequests).toBe(0)
 })
 
+test('worker không bao giờ sẵn sàng thì báo lỗi, không để trang trắng', async ({
+  page,
+  context,
+  request,
+}) => {
+  await context.route('**/mockServiceWorker.js', () => {})
+  await page.goto('/')
+  await expect(page.getByRole('alert')).toContainText('Service worker chưa sẵn sàng', {
+    timeout: 15_000,
+  })
+  expect((await (await request.get('/__test/counter')).json()).apiRequests).toBe(0)
+})
+
 test('file mẫu của plan: Claude đề xuất, xóa lỗi 500 rồi 204, chạy lại từ đầu', async ({
   page,
   request,
