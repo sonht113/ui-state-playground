@@ -22,3 +22,7 @@ Dành **8–12 giờ FE** để trả lời một câu hỏi trước khi xây p
 ## Kịch bản hồi quy sau PoC
 
 Với [delete-retry.v1.json](docs/delete-retry.v1.json), danh sách ban đầu có ID 7 và 42. Xóa ID 42 lần đầu nhận HTTP 500 và vẫn thấy hai người. Thử lại nhận 204, tải lại chỉ còn ID 7. Dev nhập cùng file trên trình duyệt sạch để kiểm tra trước và sau khi sửa UI, kể cả khi đã ngắt MCP.
+
+## Giấy phép
+
+[MIT](LICENSE).

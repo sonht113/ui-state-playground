@@ -21,8 +21,7 @@ Muốn ghép với Claude, đổi khai báo MCP server sang `example/node_module
 
 - [ ] Công ty đồng ý công khai package.
 - [ ] Đã tạo organization `ui-state-playground` trên npm.
-- [ ] Đã chọn giấy phép. Hiện là `UNLICENSED`, nghĩa là người khác tải được nhưng không được cấp quyền sử dụng.
-- [ ] `@ui-state-playground/mcp` gộp sẵn code của các thư viện khác, nên phải kèm thông báo giấy phép của chúng.
+- [x] Giấy phép MIT. Khi build, giấy phép của các thư viện gộp sẵn được ghi vào `dist/THIRD-PARTY-LICENSES.txt`.
 
 Sau đó, từ `master` sạch:
 

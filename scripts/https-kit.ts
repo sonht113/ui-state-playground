@@ -40,7 +40,9 @@ const commit = execFileSync('git', ['describe', '--always', '--dirty', '--exclud
   encoding: 'utf8',
 }).trim()
 mkdirSync(join(out, 'qc'))
-copyFileSync(join(root, 'packages/playground-mcp/dist/cli.js'), join(out, 'qc/playground-mcp.mjs'))
+const mcp = join(root, 'packages/playground-mcp/dist')
+copyFileSync(join(mcp, 'cli.js'), join(out, 'qc/playground-mcp.mjs'))
+copyFileSync(join(mcp, 'THIRD-PARTY-LICENSES.txt'), join(out, 'qc/THIRD-PARTY-LICENSES.txt'))
 writeFileSync(
   join(out, 'qc/huong-dan.md'),
   readFileSync(join(root, 'docs/qc-https.md'), 'utf8')
