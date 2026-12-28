@@ -1,15 +1,23 @@
 import {
   assertEndpoints,
-  type Endpoints,
+  type Endpoint,
   type FixtureRow,
   pathSegments,
   type Scenario,
 } from '@team/playground-contracts'
 
+export type ApiEndpoint = Endpoint & {
+  /**
+   * Builds the body from the current fixture rows, the way the real API would.
+   * Without it the rows are sent as they are. Return undefined to answer 404.
+   */
+  respond?(rows: FixtureRow[], request: { url: URL; params: Record<string, string> }): unknown
+}
+
 export type Api = {
   /** The only origin this engine answers for, for example `https://api.test`. */
   origin: string
-  endpoints: Endpoints
+  endpoints: Record<string, ApiEndpoint>
 }
 
 export type MockRequest = { method: string; url: string; signal?: AbortSignal }
@@ -18,8 +26,6 @@ export type MockReply = {
   status: number
   /** Left out when the response has no content. */
   body?: unknown
-  /** Set when `body` holds fixture rows, so the app can wrap them the way its API does. */
-  fixture?: string
 }
 
 /** Holds no URL, params or data, so it is safe to show and share. */
@@ -44,8 +50,7 @@ function createMatcher({ origin, endpoints }: Api) {
     // `/users/me` is tried before `/users/:id`.
     .sort((a, b) => rank(a.segments).localeCompare(rank(b.segments), 'en'))
 
-  return (method: string, address: string) => {
-    const url = new URL(address)
+  return (method: string, url: URL) => {
     if (url.origin !== origin) return null
     const actual = pathSegments(url.pathname)
     for (const { alias, segments, ...endpoint } of list) {
@@ -115,7 +120,8 @@ export function createEngine(api: Api, scenario: Scenario) {
   let session = startSession()
 
   /** Rejects when the request is cancelled or the scenario is reset while it waits. */
-  async function handle({ method, url, signal }: MockRequest): Promise<MockReply> {
+  async function handle({ method, url: address, signal }: MockRequest): Promise<MockReply> {
+    const url = new URL(address)
     // Kept for the whole request, so one that outlives a reset cannot touch the new session.
     const { turns, fixtures, log, ended } = session
     const write = (entry: Omit<LogEntry, 'at'>) => {
@@ -159,16 +165,25 @@ export function createEngine(api: Api, scenario: Scenario) {
         rows.filter((row) => row.id !== remove.id),
       )
     }
-    write({ endpoint: alias, turn, status, outcome: 'answered' })
+    const answer = (reply: MockReply) => {
+      write({ endpoint: alias, turn, status: reply.status, outcome: 'answered' })
+      return reply
+    }
     // Copied, so the caller cannot change the data of later responses.
     if (fixture !== undefined) {
-      return { status, body: structuredClone(fixtures.get(fixture)), fixture }
+      const rows = structuredClone(fixtures.get(fixture) ?? [])
+      const respond = api.endpoints[alias]?.respond
+      const content = respond ? respond(rows, { url, params: Object.fromEntries(params) }) : rows
+      if (content === undefined) return answer({ status: 404, body: { code: 'NOT_FOUND' } })
+      return answer({ status, body: content })
     }
-    return body === undefined ? { status } : { status, body: structuredClone(body) }
+    return answer(body === undefined ? { status } : { status, body: structuredClone(body) })
   }
 
   return {
     handle,
+    countRows: () =>
+      Object.fromEntries([...session.fixtures].map(([name, rows]) => [name, rows.length])),
     getLog: (): readonly LogEntry[] => [...session.log],
     /** Back to the first turn with the original rows. Waiting requests are cancelled. */
     reset() {

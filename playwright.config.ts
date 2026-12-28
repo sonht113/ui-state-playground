@@ -23,7 +23,7 @@ const servers = [DEMO, PILOT].flatMap(({ app, bridgePort, onUrl, offUrl }) => {
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  // Files run in parallel. Tests inside a file share one bridge port and stay in order.
+  // Files run in parallel. Tests inside a file share their ports and stay in order.
   workers: 2,
   forbidOnly: !!process.env.CI,
   use: { channel: 'chrome', trace: 'retain-on-failure' },

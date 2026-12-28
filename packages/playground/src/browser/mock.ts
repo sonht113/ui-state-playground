@@ -1,23 +1,19 @@
-import type { Preset } from '@team/playground-contracts'
 import { HttpResponse, http, type JsonBodyType } from 'msw'
 import { setupWorker } from 'msw/browser'
-import type { PlaygroundConfig, Row } from '../index.ts'
-
-export type MockState = {
-  preset: Preset
-  /** How many times the app has been given the endpoint's data. */
-  served: number
-}
+import type { Session } from '../session.ts'
 
 const WORKER_URL = '/mockServiceWorker.js'
+const RELOADED_KEY = 'playground:reloaded'
+
+const isMockWorker = (worker: ServiceWorker | null | undefined) =>
+  !!worker && new URL(worker.scriptURL).pathname === WORKER_URL
 
 // Registering over the app's own worker would silently replace it.
 async function assertNoOtherWorker() {
-  const registration = await navigator.serviceWorker.getRegistration('/')
+  // The registration that applies to this page, which may be narrower than `/`.
+  const registration = await navigator.serviceWorker.getRegistration()
   const workers = [registration?.installing, registration?.waiting, registration?.active]
-  const other = workers.find(
-    (worker) => worker && new URL(worker.scriptURL).pathname !== WORKER_URL,
-  )
+  const other = workers.find((worker) => worker && !isMockWorker(worker))
   if (other) {
     throw new Error(
       `App đã có service worker khác (${new URL(other.scriptURL).pathname}). Tắt nó trong bản test rồi tải lại trang.`,
@@ -25,28 +21,93 @@ async function assertNoOtherWorker() {
   }
 }
 
-export async function startMock<T extends Row>(
-  { apiPrefix, endpoint }: PlaygroundConfig<T>,
-  mock: MockState,
-) {
+/**
+ * Keeps this page under the mock worker. Without it, a worker the app registers later
+ * would take over and requests would reach the real API.
+ */
+function keepControl(onBlocked: (scriptPath: string) => void) {
+  const container = navigator.serviceWorker
+  const register = container.register.bind(container)
+
+  container.register = async (scriptURL, options) => {
+    const script = new URL(scriptURL, document.baseURI)
+    const scope = new URL(options?.scope ?? new URL('./', script), document.baseURI)
+    // Workers for other paths, such as push notifications, do not affect this page.
+    if (!location.href.startsWith(scope.href)) return register(scriptURL, options)
+    onBlocked(script.pathname)
+    throw new Error(`Playground không cho đăng ký ${script.pathname} khi đang giả lập API.`)
+  }
+
+  // Another tab can still replace the worker. Starting again reports it and stops the app.
+  const onChange = () => {
+    if (!isMockWorker(container.controller)) location.reload()
+  }
+  // A page restored from the back/forward cache may be unknown to a restarted worker.
+  const onShow = (event: PageTransitionEvent) => {
+    if (event.persisted) location.reload()
+  }
+  container.addEventListener('controllerchange', onChange)
+  window.addEventListener('pageshow', onShow)
+  return () => {
+    Reflect.deleteProperty(container, 'register')
+    container.removeEventListener('controllerchange', onChange)
+    window.removeEventListener('pageshow', onShow)
+  }
+}
+
+export async function startMock(options: {
+  /** Every request under this address is answered here, never by the server. */
+  baseUrl: string
+  handle: Session['handle']
+  onWorkerBlocked: (scriptPath: string) => void
+}) {
+  // Missing on pages opened over plain HTTP, except localhost.
+  if (!('serviceWorker' in navigator)) {
+    throw new Error('Trình duyệt không cho dùng service worker. Mở app bằng HTTPS hoặc localhost.')
+  }
   await assertNoOtherWorker()
+
   const worker = setupWorker(
-    http.get(endpoint.path, ({ request }) => {
-      mock.served++
-      const rows = endpoint.presets[mock.preset]
-      const body = endpoint.respond ? endpoint.respond(rows, new URL(request.url)) : rows
-      return HttpResponse.json(body as JsonBodyType)
+    http.all(`${options.baseUrl}*`, async ({ request }) => {
+      try {
+        const { status, body } = await options.handle({ method: request.method, url: request.url })
+        return body === undefined
+          ? new HttpResponse(null, { status })
+          : HttpResponse.json(body as JsonBodyType, { status })
+      } catch (error) {
+        // The scenario was changed while this request waited.
+        if (error instanceof DOMException) return HttpResponse.error()
+        throw error
+      }
     }),
-    // Anything else under the API prefix is blocked instead of reaching the server.
-    http.all(`${apiPrefix}*`, () => HttpResponse.json({ code: 'MOCK_UNHANDLED' }, { status: 501 })),
   )
-  await worker.start({
-    serviceWorker: { url: WORKER_URL },
-    quiet: true,
-    onUnhandledFrame: 'bypass',
-  })
-  // A hard reload leaves the page uncontrolled, and its requests would reach the real API.
+  try {
+    await worker.start({
+      serviceWorker: { url: WORKER_URL },
+      quiet: true,
+      onUnhandledFrame: 'bypass',
+    })
+  } catch (cause) {
+    throw new Error(`Không chạy được ${WORKER_URL}. Kiểm tra bản build test có file này.`, {
+      cause,
+    })
+  }
+
   if (!navigator.serviceWorker.controller) {
-    throw new Error('Service worker chưa kiểm soát trang. Hãy tải lại trang bình thường.')
+    // A hard reload leaves the page uncontrolled. A normal one fixes it.
+    if (sessionStorage.getItem(RELOADED_KEY)) {
+      sessionStorage.removeItem(RELOADED_KEY)
+      throw new Error('Service worker chưa kiểm soát trang. Hãy tải lại trang bình thường.')
+    }
+    sessionStorage.setItem(RELOADED_KEY, '1')
+    location.reload()
+    await new Promise(() => {})
+  }
+  sessionStorage.removeItem(RELOADED_KEY)
+
+  const release = keepControl(options.onWorkerBlocked)
+  return async () => {
+    release()
+    await worker.stop()
   }
 }

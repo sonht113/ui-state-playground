@@ -32,9 +32,11 @@ const Rule = z.strictObject({
   afterLast: z.enum(['repeatLast', 'block']),
 })
 
+export const ScenarioId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
+
 const ScenarioShape = z.strictObject({
   version: z.literal(1),
-  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
+  id: ScenarioId,
   name: z.string().trim().min(1).max(120),
   fixtures: z.record(
     z.string().regex(/^[a-z][a-zA-Z0-9]{0,63}$/),

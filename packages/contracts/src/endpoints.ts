@@ -1,4 +1,7 @@
-export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+import { z } from 'zod'
+
+export const Method = z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+export type Method = z.infer<typeof Method>
 
 /** Declared by the app. Scenario files may only refer to these by alias. */
 export type Endpoint = {

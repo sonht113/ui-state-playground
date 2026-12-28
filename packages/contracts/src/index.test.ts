@@ -3,7 +3,7 @@ import { ServerMessage, TabMessage } from './index.ts'
 
 const requestId = '6f1f0d3e-8c1b-4b7e-9d53-0c7a4d1b2e3f'
 
-test('accepts a known preset', () => {
+test('accepts a scenario id', () => {
   const message = { type: 'propose', requestId, preset: 'empty' }
   expect(ServerMessage.parse(message)).toEqual(message)
 })
@@ -17,6 +17,6 @@ test.each([
 })
 
 test('rejects row data in a state reply', () => {
-  const state = { preset: 'normal', rowCount: 2, proposal: null, users: [{ id: 7 }] }
+  const state = { preset: 'normal', rows: { users: 2 }, proposal: null, users: [{ id: 7 }] }
   expect(TabMessage.safeParse({ type: 'state', requestId, state }).success).toBe(false)
 })

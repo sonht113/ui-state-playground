@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import { type Preset, type ServerMessage, TabMessage } from '@team/playground-contracts'
+import { type ServerMessage, TabMessage } from '@team/playground-contracts'
 import { type WebSocket, WebSocketServer } from 'ws'
 
 const CODE_TTL_MS = 120_000
@@ -23,7 +23,7 @@ type Waiting = {
   resolve: (reply: Reply) => void
   reject: (error: BridgeError) => void
 }
-type Query = { type: 'get_registry' } | { type: 'get_state' } | { type: 'propose'; preset: Preset }
+type Query = { type: 'get_registry' } | { type: 'get_state' } | { type: 'propose'; preset: string }
 
 const REPLY_TYPE = { get_registry: 'registry', get_state: 'state', propose: 'proposed' } as const
 
@@ -55,7 +55,7 @@ export class Bridge {
     this.#origins = origins
     this.#port = port
     this.#host = `127.0.0.1:${port}`
-    const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 })
+    const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 })
     this.#http.on('upgrade', (req, socket, head) => {
       const allowed =
         req.headers.host === this.#host &&
