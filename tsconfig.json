@@ -20,5 +20,5 @@
     }
   },
   "include": ["apps", "packages", "tests", "*.config.ts"],
-  "exclude": ["**/dist", "**/dist-test", "**/node_modules"]
+  "exclude": ["**/dist", "**/dist-test", "**/dist-e2e", "**/node_modules"]
 }

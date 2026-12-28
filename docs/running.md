@@ -1,6 +1,8 @@
 # Chạy demo với Claude
 
-Claude đề xuất một kịch bản API giả, người dùng duyệt trong tab, chỉ tab đó đổi dữ liệu. Không có Claude vẫn chọn được kịch bản trong khung Playground. Các ca cần thử nằm trong [hướng dẫn PoC](mcp-poc.md).
+Claude đề xuất một kịch bản API giả, người dùng duyệt trong tab, chỉ tab đó đổi dữ liệu. Không có Claude vẫn chọn được kịch bản trong panel.
+
+Panel là nút nổi **MOCK ĐANG BẬT** ở góc dưới màn hình. Bấm để mở, **Esc** hoặc **Thu gọn** để đóng, **Sang trái** / **Sang phải** khi nó che mất nút cần bấm. **Nhật ký gọi API** ghi từng lượt, mới nhất ở trên, nên app tự gọi lại vẫn thấy được lượt lỗi. Các ca cần thử nằm trong [hướng dẫn PoC](mcp-poc.md).
 
 ## Cài đặt
 
@@ -47,10 +49,12 @@ Mỗi lúc chỉ một client giữ được cổng 4319. Đóng Claude Code tr�
 
 1. Mở `http://localhost:5173/?real`. Bộ đếm request thật phải tăng. Bấm **Đặt lại server test**.
 2. Mở `http://localhost:5173` ở hai tab A và B. Cả hai thấy 2 người.
-3. Ở tab A bấm **Mở trang mã ghép**, nhập mã vào tab A rồi bấm **Kết nối**.
+3. Ở tab A mở panel, bấm **Mở trang mã ghép**, nhập mã vào tab A rồi bấm **Kết nối**.
 4. Hỏi Claude: “Liệt kê các API đã đăng ký của tab đang kết nối và cho biết preset hiện tại.”
 5. Yêu cầu: “Đổi danh sách thành viên sang rỗng. Sau khi tôi xác nhận trong tab, hãy kiểm tra lại trạng thái.” Lần đầu bấm **Từ chối**, lần sau bấm **Xác nhận**.
 6. Tab A còn 0 người. Tải lại danh sách ở tab B vẫn thấy 2 người. Bộ đếm vẫn là 0.
+
+So sánh UI trước và sau khi sửa: chọn kịch bản **Xóa thất bại một lần rồi thành công**, bật **Dùng bản UI bị lỗi** ở cuối trang rồi xóa Lan Hương, dòng mất ngay dù nhật ký ghi 500. Tắt tùy chọn, bấm **Chạy lại** và xóa lại, dòng chỉ mất sau khi **Thử lại** được 204.
 
 Ghi kết quả vào [biên bản](mcp-poc.md#biên-bản-và-quyết-định).
 
@@ -58,7 +62,7 @@ Ghi kết quả vào [biên bản](mcp-poc.md#biên-bản-và-quyết-định).
 
 `pnpm pilot` mở app "Quản lý thành viên" ở `http://localhost:5174`, có tìm kiếm, phân trang, trang chi tiết, cache và tự gọi lại. Ghép với Claude giống demo. Phần **Tùy chọn thử nghiệm** cuối trang bật được bản xóa bị lỗi, tự gọi lại khi xóa, service worker riêng và tắt mock.
 
-Khi bật mock, mọi trang có dữ liệu giả. Chọn kịch bản trong khung **MOCK ĐANG BẬT**, hoặc nhờ Claude:
+Khi bật mock, mọi trang có dữ liệu giả. Chọn kịch bản trong panel, hoặc nhờ Claude:
 
 - **Bình thường**, **Danh sách rỗng**, **Tải chậm 3 giây**, **Không có quyền xóa**.
 - **Xóa Lan Hương lỗi một lần rồi thành công**: vào **Thành viên**, bấm **Xóa** ở dòng Lan Hương sẽ lỗi 500 và dòng vẫn còn, bấm **Thử lại** thì mất. **Chạy lại** đưa về ban đầu.
@@ -77,7 +81,8 @@ Sửa code pilot và xem ngay: để `pnpm pilot` chạy, mở thêm `VITE_PLAYG
 ## Giới hạn
 
 - Trang mã ghép chỉ mở được trên máy đang chạy server, nhưng chương trình khác trên cùng máy vẫn đọc được mã.
-- Tải lại tab làm mất phiên ghép và quay về kịch bản đầu tiên.
-- API không có trong kịch bản bị chặn và báo 501, không tới server. Ở demo, **Xóa** chỉ chạy với kịch bản xóa.
+- Tải lại tab làm mất phiên ghép. Kịch bản đang chọn được giữ, nhưng dữ liệu và bộ đếm lượt chạy lại từ đầu.
+- API không có trong kịch bản bị chặn và báo 501, không tới server.
 - Mock không chặn WebSocket, và link mở tab mới có `rel="noreferrer"` vẫn đi tới server thật.
-- Chưa sửa hay nhập được file JSON trong tab, chưa có panel đầy đủ hay bộ cài `.mcpb`.
+- Hộp thoại của app mở kiểu modal sẽ khóa cả panel cho đến khi đóng.
+- Chưa sửa hay nhập được file JSON trong tab, chưa có bộ cài `.mcpb`.

@@ -27,6 +27,9 @@ main,
   margin: 24px auto;
   padding: 0 24px;
 }
+main {
+  overflow-x: auto;
+}
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

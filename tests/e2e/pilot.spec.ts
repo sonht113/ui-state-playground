@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
-import { callTool, connectClient, pair, readPairingCode } from './helpers.ts'
+import { callTool, connectClient, pair, readPairingCode, startWithPanelOpen } from './helpers.ts'
 import { PILOT } from './targets.ts'
 
 const { onUrl: ON, offUrl: OFF } = PILOT
@@ -28,7 +28,8 @@ async function failDeletes(page: Page, ...statuses: number[]) {
   return seen
 }
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ context, request }) => {
+  await startWithPanelOpen(context)
   await request.post(`${ON}/__test/reset`)
   await request.post(`${OFF}/__test/reset`)
 })
@@ -204,6 +205,8 @@ test.describe('có Playground', () => {
 
     await choose(page, 'Xóa Lan Hương lỗi một lần rồi thành công')
     await page.getByRole('link', { name: 'Thành viên' }).click()
+    // The panel is long enough here to cover the delete buttons.
+    await page.getByRole('button', { name: 'Sang trái' }).click()
     await page.getByRole('button', { name: 'Xóa Lan Hương' }).click()
     await expect(page.getByRole('alert')).toContainText('HTTP 500')
     await expect(row(page, 'Lan Hương')).toBeVisible()
@@ -356,8 +359,8 @@ test.describe('có Playground', () => {
       )
       .toBe(1)
     // On start the pilot removes its own worker, because this tab has that option off.
-    await expect(page.getByTestId('preset')).toHaveText('normal')
-    await expect(page.getByTestId('total')).toHaveText('2 thành viên')
+    await expect(page.getByTestId('preset')).toHaveText('slow')
+    await expect(page.getByTestId('total')).toHaveText('2 thành viên', { timeout: 10_000 })
     await expect(page.getByLabel('Playground')).toHaveCount(1)
     expect(await realRequests(request, ON)).toBe(0)
   })

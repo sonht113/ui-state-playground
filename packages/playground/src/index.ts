@@ -1,11 +1,9 @@
 import { DEFAULT_BRIDGE_PORT } from '@team/playground-contracts'
-import { createElement } from 'react'
-import { createRoot } from 'react-dom/client'
 import { createStore } from 'zustand/vanilla'
 import { createBridge } from './bridge/bridge.ts'
 import { startMock } from './browser/mock.ts'
 import type { ApiEndpoint } from './engine/engine.ts'
-import { Panel } from './react/Panel.tsx'
+import { mountPanel } from './react/mount.ts'
 import { createSession } from './session.ts'
 
 export type { ApiEndpoint } from './engine/engine.ts'
@@ -19,7 +17,7 @@ export type PlaygroundConfig = {
     /** Scenarios may only refer to these, by alias. */
     endpoints: Record<string, ApiEndpoint>
   }
-  /** Scenario v1 objects, checked on start. The first one runs first. */
+  /** Scenario v1 objects, checked on start. The first one runs in a new tab. */
   scenarios: readonly unknown[]
   /** Drops cached data and reloads it. Called each time a scenario starts. */
   refresh: () => Promise<unknown>
@@ -34,6 +32,9 @@ export type Playground = {
   dispose(): Promise<void>
 }
 
+// Kept per tab, so a reload starts the scenario that was chosen here.
+const SCENARIO_KEY = 'playground:scenario'
+
 let running = false
 
 /**
@@ -44,7 +45,8 @@ export async function startPlayground(config: PlaygroundConfig): Promise<Playgro
   if (running) throw new Error('Playground đang chạy. Gọi dispose() trước khi chạy lại.')
   running = true
   try {
-    const session = createSession(config, location.origin)
+    const session = createSession(config, location.origin, sessionStorage.getItem(SCENARIO_KEY))
+    session.store.subscribe(({ scenario }) => sessionStorage.setItem(SCENARIO_KEY, scenario.id))
     const blockedWorker = createStore<string | null>(() => null)
     const stopMock = await startMock({
       baseUrl: `${config.api.origin ?? location.origin}${config.api.prefix}`,
@@ -54,16 +56,12 @@ export async function startPlayground(config: PlaygroundConfig): Promise<Playgro
 
     const bridgePort = config.bridgePort ?? DEFAULT_BRIDGE_PORT
     const bridge = createBridge(session, bridgePort)
-    const container = document.createElement('div')
-    document.body.append(container)
-    const root = createRoot(container)
-    root.render(createElement(Panel, { session, bridge, bridgePort, blockedWorker }))
+    const unmount = mountPanel({ session, bridge, bridgePort, blockedWorker })
 
     return {
       async dispose() {
         bridge.disconnect()
-        root.unmount()
-        container.remove()
+        unmount()
         session.stop()
         await stopMock()
         running = false

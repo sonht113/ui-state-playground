@@ -5,10 +5,15 @@ import {
   type Scenario,
 } from '@team/playground-contracts'
 import { createStore } from 'zustand/vanilla'
-import { type Api, createEngine, type MockRequest } from './engine/engine.ts'
+import { type Api, createEngine, type LogEntry, type MockRequest } from './engine/engine.ts'
 import type { PlaygroundConfig } from './index.ts'
 
-type SessionState = { scenario: Scenario; applying: boolean }
+type SessionState = {
+  scenario: Scenario
+  applying: boolean
+  /** Requests since the scenario was started. */
+  log: readonly LogEntry[]
+}
 
 /** How a scenario change ended. See `TabState` for what each one means. */
 export type ApplyResult = 'applied' | 'applied_unused' | 'replaced' | 'failed'
@@ -33,8 +38,15 @@ function readScenarios({ api, scenarios }: PlaygroundConfig): [Scenario, ...Scen
   return [first, ...rest]
 }
 
-/** Holds the running scenario. Knows nothing about MSW, React or MCP. */
-export function createSession(config: PlaygroundConfig, pageOrigin: string) {
+/**
+ * Holds the running scenario. Knows nothing about MSW, React or MCP.
+ * Starts with `startId` when that scenario still exists, otherwise with the first one.
+ */
+export function createSession(
+  config: PlaygroundConfig,
+  pageOrigin: string,
+  startId?: string | null,
+) {
   const { prefix, endpoints, origin = pageOrigin } = config.api
   assertEndpoints(endpoints)
   for (const [alias, { path }] of Object.entries(endpoints)) {
@@ -43,9 +55,18 @@ export function createSession(config: PlaygroundConfig, pageOrigin: string) {
   const api: Api = { origin, endpoints }
   const scenarios = readScenarios(config)
 
-  let engine = createEngine(api, scenarios[0])
+  const initial = scenarios.find(({ id }) => id === startId) ?? scenarios[0]
+  const store = createStore<SessionState>(() => ({ scenario: initial, applying: false, log: [] }))
+
+  const start = (scenario: Scenario) => {
+    const created = createEngine(api, scenario, () => {
+      // Requests cancelled by a change belong to the scenario that was left.
+      if (created === engine) store.setState({ log: created.getLog() })
+    })
+    return created
+  }
+  let engine = start(initial)
   let run = new AbortController()
-  const store = createStore<SessionState>(() => ({ scenario: scenarios[0], applying: false }))
 
   const registry: Registry = {
     endpoints: Object.entries(endpoints).map(([alias, { method }]) => ({ alias, method })),
@@ -62,9 +83,9 @@ export function createSession(config: PlaygroundConfig, pageOrigin: string) {
     const { signal } = run
     // Requests still waiting on the old scenario fail now instead of answering late.
     engine.reset()
-    const current = createEngine(api, scenario)
+    const current = start(scenario)
     engine = current
-    store.setState({ scenario, applying: true })
+    store.setState({ scenario, applying: true, log: [] })
 
     const replaced = new Promise<'replaced'>((resolve) =>
       signal.addEventListener('abort', () => resolve('replaced'), { once: true }),
