@@ -1,0 +1,39 @@
+# Started by hand from the Actions tab. Sends the packages to npm, where they wait until a
+# maintainer approves them with two-factor authentication. See docs/release.md.
+name: Publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/ci.yml
+
+  # Apart from the checks, so no installed library can reach the permission to publish.
+  stage:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    strategy:
+      # When one fails, "Re-run failed jobs" sends only that one again.
+      fail-fast: false
+      matrix:
+        package: [core, mcp]
+    steps:
+      # npm needs 11.15 or later for this. Node 26 comes with it.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      # The same files that were installed and tested in the job above.
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+      # The tag must be here: npm does not see the one in package.json and would use latest.
+      - run: npm stage publish ./${{ matrix.package }}.tgz --tag beta --access public

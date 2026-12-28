@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+  workflow_call:
   push:
     branches: [master]
 
@@ -32,6 +33,11 @@ jobs:
       - run: google-chrome --version
       - run: pnpm test:e2e
       - run: pnpm test:example
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: dist-packages/
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
