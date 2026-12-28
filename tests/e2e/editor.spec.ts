@@ -140,6 +140,7 @@ test('dữ liệu: trùng ID bị chặn, HTML trong tên chỉ là chữ', asyn
   await expect(page.locator('option:checked', { hasText: name })).toHaveCount(1)
   await page.getByRole('button', { name: 'Thu gọn' }).click()
   await expect(page.getByRole('button', { name: 'MOCK ĐANG BẬT' })).toContainText(name)
+  await expect(page.locator('main img')).toHaveCount(0)
   expect(await page.evaluate(() => 'hacked' in window)).toBe(false)
 })
 
@@ -195,13 +196,13 @@ test('tạo 50 người: đúng 10 không avatar và 3 tên dài, cùng seed ra 
   expect(outside).toEqual([])
 })
 
-test('kịch bản thứ sáu: tên tiếng Nhật dài, cuộn được trong khung', async ({ page }) => {
+test('kịch bản thứ sáu: 50 người, mở được trang của người có tên dài', async ({ page }) => {
   await page.goto(`${ON}/users`)
   await page.getByRole('button', { name: 'MOCK ĐANG BẬT' }).click()
   await page.getByLabel('Kịch bản').selectOption('Tên tiếng Nhật dài')
   await expect(page.getByTestId('total')).toHaveText('50 thành viên')
   await page.getByRole('row').nth(3).getByRole('link').click()
-  expect((await page.getByRole('heading', { level: 1 }).innerText()).length).toBeGreaterThan(39)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/.{40,}/)
 })
 
 test('hai lần xóa cùng lúc dùng hai lượt riêng', async ({ page, context }) => {
