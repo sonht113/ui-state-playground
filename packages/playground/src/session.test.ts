@@ -113,45 +113,16 @@ test('publishes the log of the running scenario only', async () => {
   ])
 })
 
-test('an edited scenario becomes a draft, the original stays', async () => {
-  const session = start()
-  const [first] = session.presets
-  const draft = { ...first, ...scenario('first-edited', { status: 200, delayMs: 0, body: 'new' }) }
-  expect(session.draftId(first)).toBe('first-edited')
-  await session.applyDraft(draft as typeof first)
-  expect(await get(session)).toMatchObject({ body: 'new' })
-  expect(session.registry().presets.map(({ id }) => id)).toEqual([
-    'first',
-    'second',
-    'first-edited',
-  ])
+test('runs the copy this tab remembers, also when the list changes', async () => {
+  const [draft] = start({ scenarios: [scenario('mine')] }).presets
+  const session = start({}, { scenarioId: 'second', running: draft })
+  expect(await get(session)).toMatchObject({ body: 'mine' })
+  session.setDrafts([{ ...draft, name: 'Changed elsewhere' }])
+  expect(session.registry().presets.at(-1)).toEqual({ id: 'mine', name: 'Changed elsewhere' })
+  expect(session.store.getState().scenario).toBe(draft)
 
-  // Editing the draft keeps its id. Editing the original again makes another one.
-  expect(session.draftId(draft as typeof first)).toBe('first-edited')
-  expect(session.draftId(first)).toBe('first-edited-2')
-  await session.applyDraft({ ...draft, name: 'Renamed' } as typeof first)
-  expect(session.store.getState().drafts.map(({ name }) => name)).toEqual(['Renamed'])
-
-  expect(() => session.applyDraft(first)).toThrow('không ghi đè')
-  await session.apply('first')
-  expect(await get(session)).toMatchObject({ body: 'first' })
-})
-
-test('restores saved drafts, but only the ones that still fit the app', async () => {
-  const good = scenario('mine')
-  const saved = (drafts: unknown) => ({ scenarioId: 'mine', drafts: JSON.stringify(drafts) })
-  const kept = start({}, saved([good]))
-  expect(await get(kept)).toMatchObject({ body: 'mine' })
-  expect(kept.store.getState().note).toBeNull()
-
-  const bad = { ...scenario('old'), rules: [{ ...good.rules[0], endpoint: 'users.gone' }] }
-  const partly = start({}, saved([bad, good, scenario('first')]))
-  expect(partly.store.getState()).toMatchObject({
-    drafts: [{ id: 'mine' }],
-    scenario: { id: 'mine' },
-  })
-  expect(partly.store.getState().note).toContain('bị bỏ')
-
-  const broken = start({}, { scenarioId: 'mine', drafts: '{' })
-  expect(broken.store.getState()).toMatchObject({ drafts: [], scenario: { id: 'first' } })
+  // A new name does not start the turns again.
+  session.rename('Renamed')
+  expect(session.store.getState()).toMatchObject({ scenario: { name: 'Renamed' }, applying: false })
+  expect(session.store.getState().log).toHaveLength(1)
 })

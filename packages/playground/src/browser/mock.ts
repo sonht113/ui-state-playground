@@ -22,15 +22,22 @@ async function assertNoOtherWorker() {
   }
 }
 
-/**
- * Reloads without letting the page send anything else. The reload can take a second to
- * begin, and until then requests would reach the real API.
- */
-function reloadSafely() {
+const RELOAD_AFTER_MS = 3000
+let leaving = false
+
+/** From here on nothing the page sends can reach the real API. */
+function stopSending() {
   document.documentElement.inert = true
   window.fetch = () => new Promise(() => {})
   XMLHttpRequest.prototype.send = () => {}
   navigator.sendBeacon = () => false
+}
+
+/** The reload can take a second to begin, so the page is silenced first. */
+function reloadSafely() {
+  if (leaving) return
+  leaving = true
+  stopSending()
   location.reload()
 }
 
@@ -38,7 +45,10 @@ function reloadSafely() {
  * Keeps this page under the mock worker. Without it, a worker the app registers later
  * would take over and requests would reach the real API.
  */
-function keepControl(onBlocked: (scriptPath: string) => void) {
+function keepControl(
+  registration: ServiceWorkerRegistration | undefined,
+  onBlocked: (scriptPath: string) => void,
+) {
   const container = navigator.serviceWorker
   const register = container.register.bind(container)
 
@@ -55,14 +65,27 @@ function keepControl(onBlocked: (scriptPath: string) => void) {
   const onChange = () => {
     if (!isMockWorker(container.controller)) reloadSafely()
   }
+  // The page hears about a new controller only after requests have begun to pass it, so it goes
+  // silent as soon as the other worker is being installed. Chrome often hangs when the page
+  // reloads while the workers change places, so that waits for `onChange`.
+  const onUpdate = () => {
+    const next = registration?.installing ?? registration?.waiting
+    if (!next || isMockWorker(next)) return
+    stopSending()
+    // The other worker may fail to install, or wait for all tabs to close.
+    setTimeout(reloadSafely, RELOAD_AFTER_MS)
+  }
   // A page restored from the back/forward cache may be unknown to a restarted worker.
   const onShow = (event: PageTransitionEvent) => {
     if (event.persisted) reloadSafely()
   }
+  registration?.addEventListener('updatefound', onUpdate)
+  onUpdate()
   container.addEventListener('controllerchange', onChange)
   window.addEventListener('pageshow', onShow)
   return () => {
     Reflect.deleteProperty(container, 'register')
+    registration?.removeEventListener('updatefound', onUpdate)
     container.removeEventListener('controllerchange', onChange)
     window.removeEventListener('pageshow', onShow)
   }
@@ -130,7 +153,8 @@ export async function startMock(options: {
   }
   sessionStorage.removeItem(RELOADED_KEY)
 
-  const release = keepControl(options.onWorkerBlocked)
+  const registration = await navigator.serviceWorker.getRegistration()
+  const release = keepControl(registration, options.onWorkerBlocked)
   return async () => {
     release()
     await worker.stop()

@@ -3,6 +3,9 @@ import { callTool, connectClient, pair, readPairingCode, startWithPanelOpen } fr
 import { EDITOR } from './targets.ts'
 
 const { onUrl: ON } = EDITOR
+// Every test has its own browser context, and only one of them uses the bridge.
+test.describe.configure({ mode: 'parallel' })
+
 const editor = (page: Page) => page.getByRole('region', { name: 'Sửa kịch bản' })
 const apply = (page: Page) => page.getByRole('button', { name: 'Áp dụng' })
 const rule = (page: Page, summary: string) =>
@@ -98,26 +101,24 @@ test('báo lỗi tại ô, không áp dụng được, kịch bản đang chạy
   await expect(log(page).getByRole('row', { name: 'users.delete 1 500' })).toBeVisible()
 })
 
-test('hết chỗ lưu thì vẫn chạy bản nháp và báo sẽ mất khi tải lại', async ({ page, context }) => {
+test('tab không nhớ nổi kịch bản lớn thì báo trước, thư viện vẫn còn', async ({
+  page,
+  context,
+}) => {
   await open(page, context, 'normal')
-  await apply(page).click()
-  await expect(page.getByTestId('preset')).toHaveText('normal-edited')
   await page.evaluate(() => {
     const { setItem } = Storage.prototype
     Storage.prototype.setItem = function (key, value) {
-      if (key === 'playground:drafts') throw new DOMException('full', 'QuotaExceededError')
+      if (key === 'playground:running') throw new DOMException('full', 'QuotaExceededError')
       setItem.call(this, key, value)
     }
   })
-  await page.getByRole('button', { name: 'Sửa', exact: true }).click()
-  await page.getByLabel('Tên kịch bản').fill('Bản mới')
   await apply(page).click()
-  await expect(page.locator('option:checked', { hasText: 'Bản mới' })).toHaveCount(1)
-  await expect(page.getByText('Bản nháp quá lớn để giữ lại')).toBeVisible()
-  // Not the older version under the same id.
+  await expect(page.getByTestId('preset')).toHaveText('normal-edited')
+  await expect(page.getByText('Kịch bản quá lớn để tab nhớ')).toBeVisible()
   await page.reload()
   await expect(page.getByTestId('preset')).toHaveText('normal')
-  await expect(page.locator('option', { hasText: /đã sửa|Bản mới/ })).toHaveCount(0)
+  await expect(page.locator('option', { hasText: '(đã sửa)' })).toHaveCount(1)
 })
 
 test('dữ liệu: trùng ID bị chặn, HTML trong tên chỉ là chữ', async ({ page, context }) => {

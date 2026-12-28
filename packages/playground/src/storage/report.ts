@@ -1,0 +1,69 @@
+import type { Scenario } from '@team/playground-contracts'
+import type { LogEntry } from '../engine/engine.ts'
+import { fileName } from './file.ts'
+
+/** What the tester fills in or checks. */
+export type Report = {
+  build: string
+  screen: string
+  steps: string
+  actual: string
+  expected: string
+}
+
+export const REPORT_FIELDS = {
+  build: 'Bản build',
+  screen: 'Màn hình',
+  steps: 'Các bước',
+  actual: 'Kết quả thực tế',
+  expected: 'Kết quả mong đợi',
+} as const satisfies Record<keyof Report, string>
+
+const MAX_LOG = 20
+
+/** The tester continues from step 3. */
+const firstSteps = (scenario: Scenario) => `1. Mở đúng bản build và màn hình ở trên.
+2. Trong panel Playground bấm "Nhập file", chọn ${fileName(scenario)} rồi chạy.
+3. `
+
+export const newReport = (scenario: Scenario, build: string, screen: string): Report => ({
+  build,
+  screen,
+  steps: firstSteps(scenario),
+  actual: '',
+  expected: '',
+})
+
+export const missingFields = (report: Report, scenario: Scenario) =>
+  (Object.keys(REPORT_FIELDS) as (keyof Report)[]).filter((name) => {
+    const text = report[name].trim()
+    return !text || (name === 'steps' && text === firstSteps(scenario).trim())
+  })
+
+/** Plain text, because a Backlog project uses either Markdown or its own notation. */
+export function toReportText(report: Report, scenario: Scenario, log: readonly LogEntry[]) {
+  const { build, screen, steps, actual, expected } = report
+  const shown = log.slice(-MAX_LOG)
+  const calls = shown.map(({ endpoint, turn, status, outcome }) => {
+    const result = outcome === 'cancelled' ? 'đã hủy' : status
+    return `- ${endpoint ?? 'API chưa khai báo'}${turn ? `, lượt ${turn}` : ''}: ${result}`
+  })
+  if (log.length > shown.length) calls.unshift(`(bỏ ${log.length - shown.length} lần gọi đầu)`)
+  return `${REPORT_FIELDS.build}: ${build.trim()}
+${REPORT_FIELDS.screen}: ${screen.trim()}
+Kịch bản: ${scenario.name} (${scenario.id})
+File đính kèm: ${fileName(scenario)}
+
+${REPORT_FIELDS.steps}:
+${steps.trim()}
+
+${REPORT_FIELDS.actual}:
+${actual.trim()}
+
+${REPORT_FIELDS.expected}:
+${expected.trim()}
+
+API giả đã trả về:
+${calls.join('\n') || '- chưa có lần gọi nào'}
+`
+}

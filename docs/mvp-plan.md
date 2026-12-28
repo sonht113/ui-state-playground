@@ -184,7 +184,10 @@ Giờ FE gồm code, test và tự review. Mỗi PR có hai ticket. Xem phụ th
 - Trong lúc app tải dữ liệu mới, đề xuất ở trạng thái `applying` và không từ chối hay đề xuất chồng được. Màn hình không gọi API đó thì báo `applied_unused` thay vì `applied`, để QC không tưởng công cụ hỏng. Đã làm.
 - Panel mở có thể che đúng nút cần bấm trong app. Có nút chuyển panel sang trái hoặc phải, và thu gọn. Kịch bản đang chọn được giữ khi tải lại trang, bộ đếm lượt chạy lại từ đầu. Đã làm.
 - Mỗi app có cấu trúc người dùng riêng. Playground chỉ sinh người giả, app khai báo `people` gồm tên fixture và hàm đổi sang cấu trúc của mình. App không khai báo thì phần tạo dữ liệu không hiện. Preset thứ sáu nằm ở `apps/pilot`, vì demo nhỏ không có avatar. Đã làm.
-- Sửa kịch bản có sẵn luôn tạo bản nháp mới, không ghi đè. Bản nháp giữ trong tab khi tải lại và mất khi đóng tab, cho tới khi PR 06 thêm thư viện lưu lâu dài. Đã làm.
+- Sửa kịch bản có sẵn luôn tạo bản nháp mới, không ghi đè. Bấm Áp dụng là lưu vào thư viện của trình duyệt. Đã làm.
+- Các tab dùng chung thư viện, nhưng mỗi tab chạy bản riêng của mình nên không lẫn dữ liệu hay lượt. Hai tab cùng sửa một kịch bản, hoặc file nhập trùng mã, thì giữ cả hai bản, trừ khi người dùng chọn thay. Đã làm.
+- Bản nháp Backlog chỉ sao chép được khi đã điền đủ các bước, kết quả thực tế và mong đợi. Bản build do app khai báo `build`. Địa chỉ màn hình bỏ phần tìm kiếm. Đã làm.
+- Tab khác cài worker lạ thì trình duyệt báo muộn vài mili giây, đủ để lọt request thật. Playground ngừng gửi ngay khi worker đó bắt đầu cài, chờ đổi xong mới tải lại. Đo 40 lần không lọt lần nào. Đã làm.
 
 Nghiệm thu bằng một lần khởi động sạch và một request tới server giả. Chọn một môi trường pilot sớm, vì QC có thể không chạy được localhost. Nếu cần URL dùng chung, chỉ dùng bản test cô lập có HTTPS và cấu hình riêng, kiểm tra tách biệt với production trước khi triển khai.
 
@@ -218,8 +221,8 @@ Nghiệm thu bằng kịch bản 50 user, đúng 10 avatar null và 3 tên dài.
 
 ### PR 06 · Chia sẻ qua Backlog · 10 giờ
 
-- [ ] USP-11 · 5h · Dexie cho lưu, đổi tên, nhân bản, xóa và tải lại scenario. Lưu phiên bản schema, xử lý trùng ID và chế độ lưu tạm. Không ghi đè dữ liệu khi import lỗi hoặc hết quota.
-- [ ] USP-12 · 5h · Export và import JSON, xem trước thay đổi, tạo bản nháp Backlog gồm build, preset, bước thao tác, actual và expected được QC kiểm tra. Hai browser context độc lập chạy cùng file và cùng chuỗi phản hồi. Tắt MCP và thử lại cùng file.
+- [x] USP-11 · 5h · Dexie cho lưu, đổi tên, nhân bản, xóa và tải lại scenario. Lưu phiên bản schema, xử lý trùng ID và chế độ lưu tạm. Không ghi đè dữ liệu khi import lỗi hoặc hết quota.
+- [x] USP-12 · 5h · Export và import JSON, xem trước thay đổi, tạo bản nháp Backlog gồm build, preset, bước thao tác, actual và expected được QC kiểm tra. Hai browser context độc lập chạy cùng file và cùng chuỗi phản hồi. Tắt MCP và thử lại cùng file.
 
 **Mốc B · 68 giờ.** Chạy thử với một QC và một dev. Dev nhận duy nhất file, bản nháp và build phù hợp. Đo thời gian tới lúc thấy bug. Đây là mốc kiểm tra luồng chia sẻ thủ công trước khi mở rộng MCP.
 

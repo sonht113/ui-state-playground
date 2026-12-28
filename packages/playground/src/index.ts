@@ -1,4 +1,4 @@
-import { DEFAULT_BRIDGE_PORT } from '@team/playground-contracts'
+import { DEFAULT_BRIDGE_PORT, parseScenario, type Scenario } from '@team/playground-contracts'
 import { createStore } from 'zustand/vanilla'
 import { createBridge } from './bridge/bridge.ts'
 import { startMock } from './browser/mock.ts'
@@ -6,6 +6,7 @@ import type { ApiEndpoint } from './engine/engine.ts'
 import type { PeopleConfig } from './fixtures/people.ts'
 import { mountPanel } from './react/mount.ts'
 import { createSession } from './session.ts'
+import { createLibrary } from './storage/library.ts'
 
 export type { ApiEndpoint } from './engine/engine.ts'
 export type { PeopleConfig, Person } from './fixtures/people.ts'
@@ -25,6 +26,8 @@ export type PlaygroundConfig = {
   refresh: () => Promise<unknown>
   /** Adds made-up people to the editor. Left out when no fixture holds people. */
   people?: PeopleConfig
+  /** Names this build in bug reports, for example a commit. */
+  build?: string
   bridgePort?: number
 }
 
@@ -36,30 +39,71 @@ export type Playground = {
   dispose(): Promise<void>
 }
 
-// Kept per tab, so a reload starts the scenario that was chosen or edited here.
+// Kept per tab, so a reload starts the scenario that ran here, whatever other tabs do.
 const SCENARIO_KEY = 'playground:scenario'
-const DRAFTS_KEY = 'playground:drafts'
+const RUNNING_KEY = 'playground:running'
+const UNSAVED_KEY = 'playground:drafts'
 
-function restoreSession(config: PlaygroundConfig) {
+/** Reads a list of scenarios. The app may have changed since, so they are checked again. */
+function recall(key: string, { api, scenarios }: PlaygroundConfig) {
+  let items: unknown
+  try {
+    items = JSON.parse(sessionStorage.getItem(key) ?? '[]')
+  } catch {
+    items = null
+  }
+  if (!Array.isArray(items)) return { found: [], lost: true }
+  const presetIds = scenarios.map((preset) => (preset as Partial<Scenario> | null)?.id)
+  const found = items.flatMap((input) => {
+    const result = parseScenario(input, api.endpoints)
+    return result.ok && !presetIds.includes(result.scenario.id) ? [result.scenario] : []
+  })
+  return { found, lost: found.length < items.length }
+}
+
+/** Replaces what is stored under the key. An older version must not come back later. */
+function remember(key: string, items: readonly Scenario[]): boolean {
+  try {
+    if (items.length) sessionStorage.setItem(key, JSON.stringify(items))
+    else sessionStorage.removeItem(key)
+    return true
+  } catch {
+    sessionStorage.removeItem(key)
+    return false
+  }
+}
+
+function restore(config: PlaygroundConfig) {
+  const { found: unsaved, lost } = recall(UNSAVED_KEY, config)
   const session = createSession(config, location.origin, {
     scenarioId: sessionStorage.getItem(SCENARIO_KEY),
-    drafts: sessionStorage.getItem(DRAFTS_KEY),
+    running: recall(RUNNING_KEY, config).found[0],
   })
-  let saved = session.store.getState().drafts
-  session.store.subscribe(({ scenario, drafts }) => {
-    sessionStorage.setItem(SCENARIO_KEY, scenario.id)
-    if (drafts === saved) return
-    saved = drafts
-    try {
-      sessionStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts))
-    } catch {
-      // The older version must not come back in place of the new one.
-      sessionStorage.removeItem(DRAFTS_KEY)
-      const note = 'Bản nháp quá lớn để giữ lại. Tải lại trang sẽ mất các bản nháp.'
-      session.store.setState({ note })
+
+  let running: Scenario | null = null
+  const rememberRunning = () => {
+    const { scenario } = session.store.getState()
+    if (scenario === running) return
+    running = scenario
+    const isPreset = session.isPreset(scenario.id)
+    if (isPreset) sessionStorage.setItem(SCENARIO_KEY, scenario.id)
+    if (!remember(RUNNING_KEY, isPreset ? [] : [scenario])) {
+      const note = 'Kịch bản quá lớn để tab nhớ. Tải lại trang thì phải chọn lại.'
+      library.store.setState({ note })
     }
+  }
+  const library = createLibrary(session, config.api.endpoints, {
+    unsaved,
+    note: lost ? 'Có kịch bản chưa lưu không còn hợp với app này nên đã bị bỏ.' : null,
   })
-  return session
+  session.store.subscribe(rememberRunning)
+
+  library.store.subscribe(({ unsaved }, before) => {
+    if (unsaved === before.unsaved || remember(UNSAVED_KEY, unsaved)) return
+    const note = 'Kịch bản chưa lưu quá lớn để tab nhớ. Tải file về trước khi tải lại trang.'
+    library.store.setState({ note })
+  })
+  return { session, library }
 }
 
 let running = false
@@ -72,7 +116,7 @@ export async function startPlayground(config: PlaygroundConfig): Promise<Playgro
   if (running) throw new Error('Playground đang chạy. Gọi dispose() trước khi chạy lại.')
   running = true
   try {
-    const session = restoreSession(config)
+    const { session, library } = restore(config)
     const blockedWorker = createStore<string | null>(() => null)
     const stopMock = await startMock({
       baseUrl: `${config.api.origin ?? location.origin}${config.api.prefix}`,
@@ -84,10 +128,12 @@ export async function startPlayground(config: PlaygroundConfig): Promise<Playgro
     const bridge = createBridge(session, bridgePort)
     const unmount = mountPanel({
       session,
+      library,
       bridge,
       bridgePort,
       blockedWorker,
       people: config.people,
+      build: config.build ?? '',
     })
 
     return {
@@ -95,6 +141,7 @@ export async function startPlayground(config: PlaygroundConfig): Promise<Playgro
         bridge.disconnect()
         unmount()
         session.stop()
+        library.close()
         await stopMock()
         running = false
       },

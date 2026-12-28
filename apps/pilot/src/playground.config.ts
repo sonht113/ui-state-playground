@@ -53,5 +53,6 @@ export const config: PlaygroundConfig = {
   // Reset rather than refetch, so cached pages of the old scenario are dropped too.
   refresh: () => queryClient.resetQueries(undefined, { throwOnError: true }),
   people: { fixture: 'users', toRow: toUser },
+  build: import.meta.env.VITE_BUILD,
   bridgePort: port ? Number(port) : undefined,
 }
