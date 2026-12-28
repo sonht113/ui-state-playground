@@ -1,0 +1,26 @@
+{
+  "name": "site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "demo": "VITE_PLAYGROUND=1 vite build demo",
+    "dev": "pnpm run demo && vitepress dev",
+    "build": "pnpm run demo && vitepress build",
+    "preview": "vitepress preview"
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^6.0.1",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@ui-state-playground/core": "workspace:*",
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "^8.4.6",
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.43"
+  }
+}

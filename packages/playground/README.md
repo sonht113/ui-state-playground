@@ -85,7 +85,7 @@ workerUrl: `${import.meta.env.BASE_URL}mockServiceWorker.js`,
 
 Cài thêm [`@ui-state-playground/mcp`](https://www.npmjs.com/package/@ui-state-playground/mcp). Claude chỉ đề xuất, người dùng duyệt trong tab thì mới áp dụng.
 
-Project mẫu và hướng dẫn đầy đủ: https://github.com/sonht113/ui-state-playground
+Hướng dẫn đầy đủ và demo chạy thử: https://sonht113.github.io/ui-state-playground/
 
 ## Giấy phép
 

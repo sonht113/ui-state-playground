@@ -1,0 +1,51 @@
+# Xử lý sự cố
+
+## Không thấy nút Dữ liệu giả
+
+- App phải được chạy với `VITE_PLAYGROUND=1`. Đổi biến này thì phải khởi động lại Vite.
+- `playground()` phải có trong `plugins` của `vite.config.ts`.
+- Mở app bằng `localhost` hoặc HTTPS. Địa chỉ như `http://192.168.1.5:5173` không dùng được service worker.
+
+## Đổi kịch bản nhưng màn hình không đổi
+
+Hàm `refresh` chưa tải lại dữ liệu của màn hình đó. Với React Query, dùng `resetQueries` thay cho `invalidateQueries`, vì `invalidateQueries` có thể vẫn hiện dữ liệu cũ trong lúc tải.
+
+Cũng có thể màn hình đang mở không gọi API nào của kịch bản. Xem mục **Nhật ký**: không có dòng nào nghĩa là app chưa gọi.
+
+## API trả về 501
+
+Request nằm dưới `prefix` nhưng kịch bản không có câu trả lời. Mục **Nhật ký** nói rõ lý do, xem [bảng kết quả](./panel#xem-app-da-goi-gi).
+
+## Chọn lỗi 500 mà app không hiện lỗi
+
+App tự gọi lại và lượt sau đã thành công. Xem **Nhật ký** để thấy lượt 500. Muốn giữ lỗi trên màn hình, dùng **Tạo nhanh → Lỗi server 500**, kịch bản này lỗi mọi lần.
+
+## Không chạy được mockServiceWorker.js
+
+- App nằm dưới đường dẫn con: đặt [`workerUrl`](./cau-hinh#workerurl).
+- Bản đặt lên server phải build với `VITE_PLAYGROUND=1`. File `mockServiceWorker.js` phải mở được bằng trình duyệt.
+
+## App đã có service worker khác
+
+Playground dừng lại và nêu tên worker đó, vì hai worker không dùng chung một trang được. Tắt worker của app trong bản test rồi tải lại trang.
+
+## Service worker chưa sẵn sàng
+
+Đóng các tab khác của app rồi tải lại trang. Nếu vẫn bị, đóng hẳn trình duyệt và mở lại.
+
+## Không ghép được với Claude
+
+| Panel báo                         | Cần làm gì                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Mã sai, đã dùng hoặc hết hạn      | Mở lại trang mã ghép, lấy mã mới. Mã dùng một lần, trong 2 phút                                              |
+| Không kết nối được MCP server     | Kiểm tra Claude đang mở, và `PLAYGROUND_ORIGINS` khớp địa chỉ app. Cho phép trình duyệt truy cập mạng cục bộ |
+| Claude đang ghép với một tab khác | Bấm **Ngắt kết nối** ở tab kia trước                                                                         |
+| Mất kết nối vì Claude đã đóng     | Mở lại Claude rồi ghép bằng mã mới                                                                           |
+
+Trang mã ghép không mở được thường là do MCP server chưa chạy. Khởi động lại Claude sau khi khai báo.
+
+Trang web có CSP, tức quy định trang được nối tới đâu, thì `connect-src` của bản test cần thêm `ws://127.0.0.1:4319`.
+
+## Vẫn chưa được
+
+[Mở một issue trên GitHub](https://github.com/sonht113/ui-state-playground/issues) kèm thông báo lỗi, trình duyệt và phiên bản Vite. Đừng dán dữ liệu thật của công ty vào đó.

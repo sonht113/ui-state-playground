@@ -1,0 +1,47 @@
+# Dùng panel
+
+Nút **Dữ liệu giả** ở góc dưới cho biết app đang dùng dữ liệu giả và kịch bản nào đang chạy. Bấm để mở panel.
+
+Panel che mất nút cần bấm? Dùng nút mũi tên ngang để chuyển sang góc kia, hoặc bấm <kbd>Esc</kbd> để thu gọn.
+
+## Đổi kịch bản
+
+Bấm một kịch bản, app đổi theo ngay. Nhãn bên phải cho biết kịch bản đó làm gì:
+
+| Nhãn         | Ý nghĩa                               |
+| ------------ | ------------------------------------- |
+| `3 dòng`     | Có dữ liệu                            |
+| `rỗng`       | Danh sách không có dòng nào           |
+| `chờ 3 giây` | Có API trả lời chậm                   |
+| `500 → 204`  | Lượt đầu lỗi 500, lượt sau thành công |
+
+**Chạy lại** đưa dữ liệu và số lượt về ban đầu. Dùng nó sau mỗi lần thử.
+
+## Tạo nhanh trạng thái mới
+
+Phần **Tạo nhanh** ở cuối danh sách tạo kịch bản mới từ kịch bản đang chạy: danh sách rỗng, chậm 3 giây, lỗi 500, lỗi rồi thử lại được, không có quyền. Bấm một lần là lưu và chạy luôn.
+
+## Sửa kịch bản
+
+Bấm **Sửa** trong kịch bản đang chạy. Kịch bản có sẵn trong app không bị ghi đè, bạn luôn sửa trên một bản sao.
+
+![Màn hình sửa kịch bản, phần dữ liệu hiện dạng bảng](/images/editor.png)
+
+- **API trả về gì**: mở từng API rồi bấm chọn nhanh **Thành công**, **Lỗi 500**, **Không có quyền 403**, **Không tìm thấy 404**, **Chậm 3 giây**. Cần chi tiết hơn thì sửa từng ô. **Thêm lượt** để lần gọi sau trả về khác lần đầu.
+- **Dữ liệu**: sửa thẳng trong bảng, thêm hoặc xóa dòng. Chuyển sang **JSON** khi cần sửa phần lồng nhau.
+- Ô sai báo lỗi ngay bên dưới. App chỉ đổi khi bạn bấm **Áp dụng**.
+
+Kịch bản đã lưu dùng được ở mọi tab của cùng địa chỉ, tối đa 100 cái. Dữ liệu nằm trong trình duyệt của bạn, không gửi đi đâu.
+
+Nút **⋯** có thêm **Nhân bản**, và với kịch bản của bạn thì có **Đổi tên**, **Xóa**.
+
+## Xem app đã gọi gì
+
+Mục **Nhật ký** ghi từng lượt gọi API, mới nhất ở trên: gọi API nào, lượt thứ mấy, nhận mã gì. Bấm dòng **Vừa gọi** ở đáy panel cũng tới đây.
+
+| Kết quả                  | Cần làm gì                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| `501, ngoài kịch bản`    | API đã khai báo nhưng kịch bản không có rule khớp. Bấm **Sửa** rồi **Thêm API** |
+| `501, đã hết lượt`       | Rule đặt `block` và app gọi thêm một lần                                        |
+| `501, API chưa khai báo` | Thêm API vào `endpoints` trong config                                           |
+| `đã hủy`                 | App bỏ request, hoặc bạn đổi kịch bản khi nó đang chờ                           |

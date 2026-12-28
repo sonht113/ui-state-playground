@@ -37,6 +37,8 @@ claude mcp add playground --env PLAYGROUND_ORIGINS=http://localhost:5173 -- npx 
 2. Nhập mã vào panel và bấm **Kết nối**. Mã dùng một lần, đừng gửi cho Claude.
 3. Hỏi Claude: “Liệt kê các API và kịch bản của tab đang kết nối.”
 
+Hướng dẫn đầy đủ: https://sonht113.github.io/ui-state-playground/guide/claude
+
 Server chỉ nghe ở `127.0.0.1`. Mỗi lúc chỉ một client giữ được cổng.
 
 ## Giấy phép
