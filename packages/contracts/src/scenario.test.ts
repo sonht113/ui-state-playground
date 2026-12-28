@@ -1,0 +1,151 @@
+import { readFileSync } from 'node:fs'
+import { expect, test } from 'vitest'
+import { assertEndpoints, type Endpoints } from './endpoints.ts'
+import { parseScenario, parseScenarioFile } from './scenario.ts'
+
+const endpoints: Endpoints = {
+  'users.list': { method: 'GET', path: '/api/users' },
+  'users.delete': { method: 'DELETE', path: '/api/users/:id' },
+}
+const sampleText = readFileSync('docs/delete-retry.v1.json', 'utf8')
+
+// biome-ignore lint/suspicious/noExplicitAny: tests break the sample in ways its type forbids.
+type Loose = any
+function errorsOf(change: (scenario: Loose) => void) {
+  const scenario = JSON.parse(sampleText)
+  change(scenario)
+  const result = parseScenario(scenario, endpoints)
+  return result.ok ? [] : result.errors
+}
+const pathsOf = (change: (scenario: Loose) => void) => errorsOf(change).map(({ path }) => path)
+
+test('accepts the sample file unchanged', () => {
+  expect(parseScenarioFile(sampleText, endpoints)).toEqual({
+    ok: true,
+    scenario: JSON.parse(sampleText),
+  })
+  expect(parseScenarioFile(`\uFEFF${sampleText}`, endpoints).ok).toBe(true)
+})
+
+test('the plan shows the same sample', () => {
+  const plan = readFileSync('docs/mvp-plan.md', 'utf8')
+  const block = /```json\n(\{\s+"version": 1[\s\S]*?)```/.exec(plan)?.[1] ?? ''
+  expect(JSON.parse(block)).toEqual(JSON.parse(sampleText))
+})
+
+test.each<[string, string, (scenario: Loose) => void]>([
+  ['unknown version', 'version', (s) => (s.version = 2)],
+  ['missing name', 'name', (s) => delete s.name],
+  ['extra field', 'rules[0].url', (s) => (s.rules[0].url = 'https://evil.example')],
+  ['unknown endpoint', 'rules[0].endpoint', (s) => (s.rules[0].endpoint = 'orders.list')],
+  ['inherited name', 'rules[0].endpoint', (s) => (s.rules[0].endpoint = 'constructor')],
+  ['unknown param', 'rules[1].params.slug', (s) => (s.rules[1].params.slug = 'x')],
+  ['duplicate rule', 'rules[2]', (s) => s.rules.push(s.rules[1])],
+  ['overlapping rule', 'rules[2]', (s) => s.rules.push({ ...s.rules[0] })],
+  ['body on 204', 'rules[1].responses[1].body', (s) => (s.rules[1].responses[1].body = {})],
+  [
+    'fixture on 204',
+    'rules[1].responses[1].fixture',
+    (s) => (s.rules[1].responses[1].fixture = 'users'),
+  ],
+  ['body and fixture', 'rules[0].responses[0].fixture', (s) => (s.rules[0].responses[0].body = [])],
+  [
+    'missing fixture',
+    'rules[0].responses[0].fixture',
+    (s) => (s.rules[0].responses[0].fixture = 'teams'),
+  ],
+  [
+    'inherited fixture',
+    'rules[0].responses[0].fixture',
+    (s) => (s.rules[0].responses[0].fixture = 'toString'),
+  ],
+  [
+    'remove from missing fixture',
+    'rules[1].responses[1].remove.fixture',
+    (s) => (s.rules[1].responses[1].remove.fixture = 'teams'),
+  ],
+  [
+    'remove unknown id',
+    'rules[1].responses[1].remove.id',
+    (s) => (s.rules[1].responses[1].remove.id = 9),
+  ],
+  [
+    'remove another row',
+    'rules[1].responses[1].remove.id',
+    (s) => (s.rules[1].responses[1].remove.id = 7),
+  ],
+  ['remove without params', 'rules[1].responses[1].remove.id', (s) => delete s.rules[1].params],
+  [
+    'remove on a failure',
+    'rules[1].responses[0].remove',
+    (s) => (s.rules[1].responses[0].remove = { fixture: 'users', id: 42 }),
+  ],
+  ['row without id', 'fixtures.users[0].id', (s) => delete s.fixtures.users[0].id],
+  ['same id', 'fixtures.users[2].id', (s) => s.fixtures.users.push({ id: 42 })],
+  ['same id as text', 'fixtures.users[2].id', (s) => s.fixtures.users.push({ id: '42' })],
+  [
+    'long delay',
+    'rules[0].responses[0].delayMs',
+    (s) => (s.rules[0].responses[0].delayMs = 10_001),
+  ],
+  ['bad status', 'rules[0].responses[0].status', (s) => (s.rules[0].responses[0].status = 99)],
+  ['no responses', 'rules[0].responses', (s) => (s.rules[0].responses = [])],
+  [
+    'too many responses',
+    'rules[0].responses',
+    (s) => (s.rules[0].responses = Array(11).fill({ status: 200 })),
+  ],
+  ['too many rules', 'rules', (s) => (s.rules = Array(51).fill(s.rules[0]))],
+  [
+    'too many rows',
+    'fixtures.users',
+    (s) => (s.fixtures.users = Array.from({ length: 1001 }, (_, id) => ({ id }))),
+  ],
+])('rejects %s at %s', (_name, path, change) => {
+  expect(pathsOf(change)).toEqual([path])
+})
+
+test('accepts the same endpoint with different params', () => {
+  const change = (s: Loose) =>
+    s.rules.push({ ...s.rules[1], params: { id: '7' }, responses: [{ status: 403 }] })
+  expect(errorsOf(change)).toEqual([])
+})
+
+test('reports every field in plain Vietnamese', () => {
+  expect(
+    errorsOf((s) => {
+      delete s.id
+      s.rules[0].responses[0].delayMs = -1
+      s.rules[1].afterLast = 'loop'
+    }),
+  ).toEqual([
+    { path: 'id', message: 'Thiếu trường bắt buộc.' },
+    { path: 'rules[0].responses[0].delayMs', message: 'Phải từ 0.' },
+    { path: 'rules[1].afterLast', message: 'Chỉ nhận: repeatLast, block.' },
+  ])
+})
+
+test('rejects unreadable, oversized and deeply nested files without throwing', () => {
+  const messageOf = (text: string) => {
+    const result = parseScenarioFile(text, endpoints)
+    return result.ok ? null : result.errors[0]?.message
+  }
+  expect(messageOf('{')).toBe('File không phải JSON hợp lệ.')
+  expect(messageOf('null')).toBe('Phải là một object.')
+  // Three bytes per character, so counting characters would let it through.
+  expect(messageOf(`"${'ệ'.repeat(400_000)}"`)).toBe('File lớn hơn 1 MiB.')
+  const deep = `${'['.repeat(200_000)}${']'.repeat(200_000)}`
+  expect(messageOf(sampleText.replace('{ "code": "DELETE_FAILED" }', deep))).toBe(
+    'Dữ liệu lồng nhau quá sâu.',
+  )
+})
+
+test.each<[string, Endpoints]>([
+  ['không hợp lệ', { 'Users list': { method: 'GET', path: '/api/users' } }],
+  ['không hợp lệ', { users: { method: 'GET', path: '/api/*' } }],
+  ['không hợp lệ', { users: { method: 'GET', path: '/api/users?q=1' } }],
+  ['không hợp lệ', { users: { method: 'GET', path: '/api/:id/:id' } }],
+  ['trùng', { a: { method: 'GET', path: '/api/:id' }, b: { method: 'GET', path: '/api/:key' } }],
+])('rejects an endpoint list: %s %j', (message, list) => {
+  expect(() => assertEndpoints(list)).toThrow(message)
+})
