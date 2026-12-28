@@ -1,6 +1,7 @@
 import type { ApiEndpoint, PlaygroundConfig } from '@team/playground'
 import { pageOfUsers, type User } from '../shared/users.ts'
 import { queryClient } from './api.ts'
+import { toUser } from './people.ts'
 import { scenarios } from './scenarios.ts'
 
 const port = import.meta.env.VITE_BRIDGE_PORT
@@ -51,5 +52,6 @@ export const config: PlaygroundConfig = {
   scenarios,
   // Reset rather than refetch, so cached pages of the old scenario are dropped too.
   refresh: () => queryClient.resetQueries(undefined, { throwOnError: true }),
+  people: { fixture: 'users', toRow: toUser },
   bridgePort: port ? Number(port) : undefined,
 }

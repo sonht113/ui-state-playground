@@ -3,10 +3,12 @@ import { createStore } from 'zustand/vanilla'
 import { createBridge } from './bridge/bridge.ts'
 import { startMock } from './browser/mock.ts'
 import type { ApiEndpoint } from './engine/engine.ts'
+import type { PeopleConfig } from './fixtures/people.ts'
 import { mountPanel } from './react/mount.ts'
 import { createSession } from './session.ts'
 
 export type { ApiEndpoint } from './engine/engine.ts'
+export type { PeopleConfig, Person } from './fixtures/people.ts'
 
 export type PlaygroundConfig = {
   api: {
@@ -21,6 +23,8 @@ export type PlaygroundConfig = {
   scenarios: readonly unknown[]
   /** Drops cached data and reloads it. Called each time a scenario starts. */
   refresh: () => Promise<unknown>
+  /** Adds made-up people to the editor. Left out when no fixture holds people. */
+  people?: PeopleConfig
   bridgePort?: number
 }
 
@@ -32,8 +36,31 @@ export type Playground = {
   dispose(): Promise<void>
 }
 
-// Kept per tab, so a reload starts the scenario that was chosen here.
+// Kept per tab, so a reload starts the scenario that was chosen or edited here.
 const SCENARIO_KEY = 'playground:scenario'
+const DRAFTS_KEY = 'playground:drafts'
+
+function restoreSession(config: PlaygroundConfig) {
+  const session = createSession(config, location.origin, {
+    scenarioId: sessionStorage.getItem(SCENARIO_KEY),
+    drafts: sessionStorage.getItem(DRAFTS_KEY),
+  })
+  let saved = session.store.getState().drafts
+  session.store.subscribe(({ scenario, drafts }) => {
+    sessionStorage.setItem(SCENARIO_KEY, scenario.id)
+    if (drafts === saved) return
+    saved = drafts
+    try {
+      sessionStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts))
+    } catch {
+      // The older version must not come back in place of the new one.
+      sessionStorage.removeItem(DRAFTS_KEY)
+      const note = 'Bản nháp quá lớn để giữ lại. Tải lại trang sẽ mất các bản nháp.'
+      session.store.setState({ note })
+    }
+  })
+  return session
+}
 
 let running = false
 
@@ -45,8 +72,7 @@ export async function startPlayground(config: PlaygroundConfig): Promise<Playgro
   if (running) throw new Error('Playground đang chạy. Gọi dispose() trước khi chạy lại.')
   running = true
   try {
-    const session = createSession(config, location.origin, sessionStorage.getItem(SCENARIO_KEY))
-    session.store.subscribe(({ scenario }) => sessionStorage.setItem(SCENARIO_KEY, scenario.id))
+    const session = restoreSession(config)
     const blockedWorker = createStore<string | null>(() => null)
     const stopMock = await startMock({
       baseUrl: `${config.api.origin ?? location.origin}${config.api.prefix}`,
@@ -56,7 +82,13 @@ export async function startPlayground(config: PlaygroundConfig): Promise<Playgro
 
     const bridgePort = config.bridgePort ?? DEFAULT_BRIDGE_PORT
     const bridge = createBridge(session, bridgePort)
-    const unmount = mountPanel({ session, bridge, bridgePort, blockedWorker })
+    const unmount = mountPanel({
+      session,
+      bridge,
+      bridgePort,
+      blockedWorker,
+      people: config.people,
+    })
 
     return {
       async dispose() {

@@ -394,7 +394,7 @@ test('build không có cờ thì không chứa mock hay bridge', () => {
   for (const file of files) {
     expect(file.name).not.toBe('mockServiceWorker.js')
     expect(readFileSync(join(file.parentPath, file.name), 'utf8')).not.toMatch(
-      /4319|mockServiceWorker|Lan Hương/,
+      /4319|mockServiceWorker|Lan Hương|Tạo người dùng giả|田/,
     )
   }
 })

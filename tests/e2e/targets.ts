@@ -26,3 +26,9 @@ export const PANEL = {
   bridgePort: 4332,
   onUrl: 'http://localhost:5189',
 } satisfies Target
+
+export const EDITOR = {
+  app: 'pilot',
+  bridgePort: 4333,
+  onUrl: 'http://localhost:5190',
+} satisfies Target

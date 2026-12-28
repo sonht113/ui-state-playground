@@ -1,9 +1,27 @@
 import type { User } from '../shared/users.ts'
+// Made by the generator and kept as plain data. people.test.ts checks that they still match.
+import japaneseUsers from './japanese-users.json'
 
 // Synthetic people only.
 const users: User[] = [
-  { id: 7, name: 'Minh Anh', role: 'admin', email: 'mock7@test.example', active: true },
-  { id: 42, name: 'Lan Hương', role: 'member', email: 'mock42@test.example', active: true },
+  {
+    id: 7,
+    name: 'Minh Anh',
+    role: 'admin',
+    email: 'mock7@test.example',
+    active: true,
+    avatar: null,
+    joinedAt: '2025-03-07T00:00:00.000Z',
+  },
+  {
+    id: 42,
+    name: 'Lan Hương',
+    role: 'member',
+    email: 'mock42@test.example',
+    active: true,
+    avatar: null,
+    joinedAt: '2025-06-12T00:00:00.000Z',
+  },
 ]
 
 // Every screen reads the same rows, so a deleted user disappears from all of them.
@@ -62,5 +80,12 @@ export const scenarios = [
       ...reads(),
       deletes(42, { status: 500, delayMs: 300, body: { code: 'DELETE_FAILED' } }),
     ],
+  },
+  {
+    version: 1,
+    id: 'japanese-long-names',
+    name: 'Tên tiếng Nhật dài',
+    fixtures: { users: japaneseUsers },
+    rules: [...reads(), deletes(42)],
   },
 ]

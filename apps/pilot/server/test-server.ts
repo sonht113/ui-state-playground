@@ -15,6 +15,8 @@ const seed = (): User[] =>
       role: roleOf(id),
       email: `user${id}@test.example`,
       active: id % 5 !== 0,
+      avatar: null,
+      joinedAt: new Date(Date.UTC(2025, 0, id)).toISOString(),
     }
   })
 let users = seed()

@@ -1,4 +1,5 @@
 import type { Scenario, TabState } from '@team/playground-contracts'
+import { describeTarget, describeTurns } from './describe.ts'
 
 type Status = NonNullable<TabState['proposal']>['status']
 
@@ -54,13 +55,10 @@ function Preview({ scenario }: { scenario: Scenario }) {
         </li>
       ))}
       {scenario.rules.map(({ endpoint, params, responses, afterLast }) => {
-        const target = [endpoint, ...Object.entries(params ?? {}).map((pair) => pair.join('='))]
+        const target = describeTarget(endpoint, params)
         return (
-          <li key={target.join(' ')}>
-            <code>{target.join(' ')}</code>:{' '}
-            {responses
-              .map(({ status, delayMs }) => (delayMs ? `${status} sau ${delayMs} ms` : status))
-              .join(' → ')}
+          <li key={target}>
+            <code>{target}</code>: {describeTurns(responses)}
             {afterLast === 'block' && ', hết lượt thì chặn'}
           </li>
         )

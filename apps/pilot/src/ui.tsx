@@ -1,5 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import type { User } from '../shared/users.ts'
 import { HttpError } from './api.ts'
 
 export const describe = (error: Error) =>
@@ -26,4 +27,14 @@ export function Result<T>({
     )
   }
   return children(query.data)
+}
+
+/** Next to the name, so it is hidden from screen readers. */
+export function Avatar({ user: { name, avatar } }: { user: User }) {
+  if (avatar) return <img className="avatar" src={avatar} alt="" />
+  return (
+    <span className="avatar" aria-hidden="true">
+      {[...name][0]}
+    </span>
+  )
 }

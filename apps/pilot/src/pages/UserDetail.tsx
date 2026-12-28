@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import type { User } from '../../shared/users.ts'
 import { request } from '../api.ts'
-import { Result } from '../ui.tsx'
+import { Avatar, Result } from '../ui.tsx'
+
+const date = new Intl.DateTimeFormat('vi', { dateStyle: 'medium', timeZone: 'UTC' })
 
 export function UserDetail() {
   const { id } = useParams()
@@ -19,7 +21,10 @@ export function UserDetail() {
       <Result query={query}>
         {(user) => (
           <>
-            <h1>{user.name}</h1>
+            <h1>
+              <Avatar user={user} />
+              {user.name}
+            </h1>
             <dl>
               <dt>Mã</dt>
               <dd>{user.id}</dd>
@@ -27,6 +32,8 @@ export function UserDetail() {
               <dd>{user.role}</dd>
               <dt>Email</dt>
               <dd>{user.email}</dd>
+              <dt>Tham gia</dt>
+              <dd>{date.format(new Date(user.joinedAt))}</dd>
               <dt>Trạng thái</dt>
               <dd>{user.active ? 'Đang hoạt động' : 'Tạm khóa'}</dd>
             </dl>

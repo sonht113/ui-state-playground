@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test'
-import { DEMO, PANEL, PILOT } from './tests/e2e/targets.ts'
+import { DEMO, EDITOR, PANEL, PILOT } from './tests/e2e/targets.ts'
 
 // Gives every server entry the same type.
 const env = (values: Record<string, string>) => values
@@ -9,7 +9,7 @@ const portOf = (url: string) => new URL(url).port
 
 // Own ports and build folders, so a demo or Claude session in use is left alone.
 // Run `pnpm build` first.
-const withPlayground = [DEMO, PILOT, PANEL].map(({ app, bridgePort, onUrl }) => {
+const withPlayground = [DEMO, PILOT, PANEL, EDITOR].map(({ app, bridgePort, onUrl }) => {
   const dist = `dist-e2e/${bridgePort}`
   return {
     command: `pnpm --filter ${app} exec vite build --outDir ${dist} && ${serve(app)}`,

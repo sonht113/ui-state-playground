@@ -28,12 +28,14 @@ test('dùng hoàn toàn bằng bàn phím, đóng thì trả focus về nút n�
   expect(await focused(page)).toBe('Sang phải')
   await page.keyboard.press('Tab')
 
-  // Select, run again, log, pairing link, code, connect.
+  // Select, run again, edit, log, pairing link, code, connect.
   await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
   expect(await focused(page)).toBe('Chạy lại')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('region', { name: 'Nhật ký gọi API' })).toContainText('users.list')
+  await page.keyboard.press('Tab')
+  expect(await focused(page)).toBe('Sửa')
   await page.keyboard.press('Tab')
   expect(await focused(page)).toBe('Nhật ký gọi API')
   await page.keyboard.press('Escape')

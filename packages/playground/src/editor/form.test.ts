@@ -1,0 +1,197 @@
+import { type Endpoints, parseScenario, type Scenario } from '@team/playground-contracts'
+import { expect, test } from 'vitest'
+import sample from '../../../../docs/delete-retry.v1.json'
+import { checkForm, editFixture, newResponse, type ScenarioForm, toForm } from './form.ts'
+
+const endpoints: Endpoints = {
+  'users.list': { method: 'GET', path: '/api/users' },
+  'users.delete': { method: 'DELETE', path: '/api/users/:id' },
+}
+const parsed = parseScenario(sample, endpoints)
+if (!parsed.ok) throw new Error('bad sample')
+const { scenario } = parsed
+
+/** The sample with one change: `list` is GET, `deletes` answers 500 and then 204. */
+function edited(change: (parts: ReturnType<typeof partsOf>) => void) {
+  const form = toForm(scenario, 'draft')
+  change(partsOf(form))
+  return checkForm(form, endpoints)
+}
+function partsOf(form: ScenarioForm) {
+  const [list, deletes] = form.rules
+  const [failure, success] = deletes?.responses ?? []
+  const [page] = list?.responses ?? []
+  const { users } = form.fixtures
+  if (!list || !deletes || !failure || !success || !page || !users) throw new Error('bad sample')
+  return { form, list, deletes, page, failure, success, users }
+}
+const errorsOf = (change: Parameters<typeof edited>[0]) => {
+  const result = edited(change)
+  return result.ok ? {} : Object.fromEntries(result.errors.map((e) => [e.path, e.message]))
+}
+
+test('a form that was not touched gives the same scenario', () => {
+  expect(edited(() => {})).toEqual({ ok: true, scenario: { ...scenario, id: 'draft' } })
+})
+
+test('keeps falsy bodies, string ids and rules without params', () => {
+  const rows = [{ id: 'a' }, { id: 7 }]
+  const other: Scenario = {
+    ...scenario,
+    fixtures: { users: rows },
+    rules: [
+      {
+        endpoint: 'users.list',
+        responses: [null, 0, false, ''].map((body) => ({ status: 200, delayMs: 5, body })),
+        afterLast: 'block',
+      },
+      ...rows.map(({ id }) => ({
+        endpoint: 'users.delete',
+        params: { id: String(id) },
+        responses: [{ status: 204, delayMs: 0, remove: { fixture: 'users', id } }],
+        afterLast: 'block' as const,
+      })),
+    ],
+  }
+  expect(checkForm(toForm(other, other.id), endpoints)).toEqual({ ok: true, scenario: other })
+})
+
+test('the row to remove follows the param', () => {
+  const result = edited(({ deletes }) => {
+    deletes.params = { id: ' 7 ' }
+  })
+  expect(result).toMatchObject({
+    ok: true,
+    scenario: {
+      rules: [
+        {},
+        { params: { id: '7' }, responses: [{}, { remove: { fixture: 'users', id: 7 } }] },
+      ],
+    },
+  })
+})
+
+test.each<[string, Parameters<typeof edited>[0], Record<string, string>]>([
+  [
+    'numbers',
+    ({ page, failure }) => {
+      page.status = ''
+      failure.status = '5xx'
+      failure.delayMs = '10001'
+    },
+    {
+      'rules[0].responses[0].status': 'Thiếu trường bắt buộc.',
+      'rules[1].responses[0].status': 'Phải là số.',
+      'rules[1].responses[0].delayMs': 'Phải không quá 10000.',
+    },
+  ],
+  [
+    'body syntax',
+    ({ failure }) => {
+      failure.body = '{\n  "code": }'
+    },
+    { 'rules[1].responses[0].body': 'JSON sai ở dòng 2, cột 11.' },
+  ],
+  [
+    'an empty body',
+    ({ failure }) => {
+      failure.body = ' '
+    },
+    { 'rules[1].responses[0].body': 'Chưa nhập JSON.' },
+  ],
+  [
+    'a body on 204',
+    ({ success }) => {
+      success.content = 'body'
+    },
+    { 'rules[1].responses[1].body': 'Phản hồi 204 không được có nội dung.' },
+  ],
+  [
+    'removing with another status',
+    ({ success }) => {
+      success.status = '200'
+    },
+    { 'rules[1].responses[1].remove': 'Chỉ dùng được với phản hồi 204 của endpoint DELETE.' },
+  ],
+  [
+    'removing without a param',
+    ({ deletes }) => {
+      deletes.params = {}
+    },
+    {
+      'rules[1].responses[1].remove.id': 'Điền id của API này trước, để biết xóa dòng nào.',
+    },
+  ],
+  [
+    'removing a row that is gone',
+    ({ form, users }) => {
+      form.fixtures.users = editFixture('[{ "id": 7 }]', users)
+    },
+    { 'rules[1].responses[1].remove.id': 'Fixture "users" không có ID này.' },
+  ],
+  [
+    'a duplicate id',
+    ({ form, users }) => {
+      form.fixtures.users = editFixture('[{ "id": 42 }, { "id": 42 }]', users)
+    },
+    { 'fixtures.users[1].id': 'ID 42 bị trùng.' },
+  ],
+  [
+    'data that is not a list',
+    ({ form, users }) => {
+      form.fixtures.users = editFixture('{}', users)
+    },
+    { 'fixtures.users': 'Phải là một danh sách.' },
+  ],
+  [
+    'half-typed data, without errors about its rows',
+    ({ form, users }) => {
+      form.fixtures.users = editFixture('[{ "id": 42 }', users)
+    },
+    { 'fixtures.users': 'JSON thiếu phần cuối.' },
+  ],
+  [
+    'too much data',
+    ({ failure }) => {
+      failure.body = JSON.stringify('x'.repeat(1024 * 1024))
+    },
+    { '': 'File lớn hơn 1 MiB.' },
+  ],
+  [
+    'data nested too deep',
+    ({ failure }) => {
+      failure.body = '['.repeat(100_000) + ']'.repeat(100_000)
+    },
+    { '': 'Dữ liệu lồng nhau quá sâu.' },
+  ],
+  [
+    'nothing left',
+    ({ form }) => {
+      form.name = ' '
+      form.rules = []
+    },
+    { name: 'Phải dài ít nhất 1 ký tự.', rules: 'Phải có ít nhất 1 phần tử.' },
+  ],
+])('points at the field: %s', (_, change, expected) => {
+  expect(errorsOf(change)).toEqual(expected)
+})
+
+test('a new turn is valid as it is', () => {
+  const result = edited(({ list }) => list.responses.push(newResponse()))
+  expect(result.ok).toBe(true)
+})
+
+test.each([
+  ['[1, 2,]', 'dòng 1, cột 7'],
+  ['{\n  a: 1\n}', 'dòng 2, cột 3'],
+  ['{\n  "a": 1\n  "b": 2\n}', 'dòng 3, cột 3'],
+  ['[1] x', 'dòng 1, cột 5'],
+  ["['a']", 'dòng 1, cột 2'],
+  [`[\n${'  { "id": 1 },\n'.repeat(2000)}  { "id": x }\n]`, 'dòng 2002, cột 11'],
+  ['["a', 'thiếu phần cuối'],
+])('says where JSON is wrong: %#', (text, place) => {
+  const errors = errorsOf(({ failure }) => {
+    failure.body = text
+  })
+  expect(errors['rules[1].responses[0].body']).toContain(place)
+})

@@ -66,7 +66,7 @@ export function createBridge(session: Session, bridgePort: number) {
           error = ERRORS[message.reason]
           break
         case 'get_registry':
-          reply({ type: 'registry', requestId: message.requestId, registry: session.registry })
+          reply({ type: 'registry', requestId: message.requestId, registry: session.registry() })
           break
         case 'get_state': {
           const state = {
@@ -80,7 +80,7 @@ export function createBridge(session: Session, bridgePort: number) {
         case 'propose': {
           const status = store.getState().proposal?.status
           let result: 'pending' | 'busy' | 'unknown_preset' = 'pending'
-          if (!session.scenarios.some(({ id }) => id === message.preset)) result = 'unknown_preset'
+          if (!session.find(message.preset)) result = 'unknown_preset'
           else if (status === 'pending' || status === 'applying') result = 'busy'
           else {
             store.setState({ proposal: { preset: message.preset, status: 'pending' } })

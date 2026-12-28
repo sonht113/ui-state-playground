@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { PAGE_SIZE, type UserPage } from '../../shared/users.ts'
 import { request, USERS_LIST, useDeleteUser } from '../api.ts'
-import { describe, Result } from '../ui.tsx'
+import { Avatar, describe, Result } from '../ui.tsx'
 
 export function Users() {
   const [params, setParams] = useSearchParams()
@@ -76,6 +76,7 @@ export function Users() {
                   {items.map((user) => (
                     <tr key={user.id}>
                       <td>
+                        <Avatar user={user} />
                         <Link to={`/users/${user.id}`}>{user.name}</Link>
                       </td>
                       <td>{user.role}</td>

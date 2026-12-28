@@ -96,3 +96,14 @@ dd {
   display: block;
   margin: 8px 0;
 }
+.avatar {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  margin-right: 8px;
+  line-height: 28px;
+  text-align: center;
+  vertical-align: middle;
+  background: #e2e8f0;
+  border-radius: 50%;
+}
