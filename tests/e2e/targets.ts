@@ -1,4 +1,4 @@
-// Each spec file has its own ports, so they can run at the same time.
+// Spec files that pair with Claude have their own ports, so they can run at the same time.
 export type Target = {
   app: string
   bridgePort: number
@@ -6,29 +6,29 @@ export type Target = {
   onUrl: string
 }
 
-export const DEMO = {
+/** Build with Playground for one bridge port, inside the folder of the app. */
+export const distOf = (bridgePort: number) => `dist-e2e/${bridgePort}`
+
+export const DEMO: Target = {
   app: 'demo-react',
   bridgePort: 4329,
   onUrl: 'http://localhost:5183',
-  /** Normal build, without Playground. */
-  offUrl: 'http://localhost:5184',
-} satisfies Target & { offUrl: string }
+}
 
-export const PILOT = {
+export const PILOT: Target = {
   app: 'pilot',
   bridgePort: 4330,
   onUrl: 'http://localhost:5185',
-  offUrl: 'http://localhost:5186',
-} satisfies Target & { offUrl: string }
+}
 
-export const PANEL = {
+export const PANEL: Target = {
   app: 'pilot',
   bridgePort: 4332,
   onUrl: 'http://localhost:5189',
-} satisfies Target
+}
 
-export const EDITOR = {
+export const EDITOR: Target = {
   app: 'pilot',
   bridgePort: 4333,
   onUrl: 'http://localhost:5190',
-} satisfies Target
+}
