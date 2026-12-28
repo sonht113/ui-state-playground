@@ -1,6 +1,6 @@
 # PR 00 · Thử MCP trên máy dev và máy QC
 
-**POC-01 đã có code và test tự động ngày 28/12/2026. POC-02 đã thử Claude Code trên máy dev. Chưa thử Claude Desktop và HTTPS trên máy QC.** Xem [cách chạy](../poc/README.md). Dành 8–12 giờ FE, lấy 10 giờ làm mốc dự kiến. Hai ticket đầu tiên là POC-01 và POC-02. Kết quả cần bàn giao là demo nhỏ, hướng dẫn chạy lại, biên bản thử và quyết định có tiếp tục hay không. Xem [kế hoạch sau PoC](mvp-plan.md).
+**POC-01 đã có code và test tự động ngày 28/12/2026. POC-02 đã thử localhost trên máy dev và máy QC. Chưa thử HTTPS trên máy QC (P05).** Xem [cách chạy](running.md). Dành 8–12 giờ FE, lấy 10 giờ làm mốc dự kiến. Hai ticket đầu tiên là POC-01 và POC-02. Kết quả cần bàn giao là demo nhỏ, hướng dẫn chạy lại, biên bản thử và quyết định có tiếp tục hay không. Xem [kế hoạch sau PoC](mvp-plan.md).
 
 ## Cần chứng minh điều gì?
 
@@ -63,11 +63,11 @@ Ghi ngày, commit, người thử, hệ điều hành, phiên bản client/brows
 | Môi trường | Ca cần ghi | Kết quả | Thời gian, số dòng A/B, request thật, lỗi hoặc bằng chứng |
 |---|---|---|---|
 | Dev · Claude Code · local | P02–P04 | Đạt các bước thử tay. Còn thiếu một bước P03 | 28/12/2026, dev tự thử và báo đạt. macOS 27.2.1, Firefox 162.0, Claude Code 2.1.358, Node 26.13.1. Commit 00cdd89. Từ chối: tab đã ghép (A) vẫn 2 dòng. Duyệt: A về 0, tab còn lại (B) vẫn 2. Bộ đếm request thật đọc sau buổi thử bằng 0. Chưa có xác nhận thử tay cho bước ngắt kết nối rồi đọc lại (P03). Bước này, dùng lại mã và Origin lạ (P04) mới đạt trong test tự động trên Chrome. Không ghi thời gian, chưa có ảnh chụp. |
-| QC · Claude Desktop · local | P01, P03–P04 | Chưa chạy | — |
-| QC · Claude Desktop · HTTPS | P05, gồm P03–P04 | Chưa chạy | — |
+| QC · Claude Desktop · local | P01, P03–P04 | Đạt các bước thử tay | 28/12/2026, QC thử và dev báo lại là đạt, gồm cả ngắt kết nối rồi Claude báo disconnected. macOS bản gần đây, chưa ghi số phiên bản macOS, trình duyệt và Claude Desktop. Dùng lại mã và Origin lạ (P04) mới đạt trong test tự động. Chưa có ảnh chụp. |
+| QC · Claude Desktop · HTTPS | P05, gồm P03–P04 | Chưa chạy | Chưa thử trên máy QC. Ngày 28/12/2026 dev giả lập trang HTTPS công khai trên Chrome 159 với client MCP giả lập. Khi chưa cấp quyền mạng cục bộ, Chrome chặn với lỗi ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS. Khi đã cấp quyền, ghép và đổi 2 dòng về 0 được, request thật bằng 0. |
 
 - **Tiếp tục** khi P01–P05 đều đạt và có bằng chứng. Chuyển sang PR 01, xác minh tích hợp app thật rồi mới mở rộng panel và bộ tool.
 - **Chỉ thử local** khi P01–P04 đạt nhưng P05 bị chặn do môi trường. Ghi rõ người phụ trách, nguyên nhân, phương án được phép và lịch thử lại. Có thể làm phần lõi local sau khi ghi quyết định thu hẹp. Chưa triển khai cho QC trên HTTPS hay bắt đầu PR 07a.
 - **Dừng mở rộng** nếu sai tab, lộ dữ liệu, lọt request thật, bỏ qua xác nhận hoặc client không chạy được. Sửa và chạy lại các ca liên quan. Nếu hết 12 giờ, ghi phần còn thiếu và ước tính lại trước khi tiếp tục. Không tự chuyển sang remote MCP.
 
-**Quyết định hiện tại** — Chưa đánh giá, còn chờ hai lượt trên máy QC. Khi kết thúc PR 00, ghi quyết định, lý do, người phụ trách và ngày kiểm tra lại vào biên bản cùng PR.
+**Quyết định hiện tại** — Tiếp tục phần lõi local từ PR 01 đến PR 06, ghi ngày 28/12/2026. Lý do: hai lượt localhost trên máy dev và máy QC được báo đạt, P05 chưa chạy vì chưa có URL HTTPS test. Bắt buộc P05 đạt trên máy QC trước PR 07a. Cần bổ sung người phụ trách và ngày thử P05.
