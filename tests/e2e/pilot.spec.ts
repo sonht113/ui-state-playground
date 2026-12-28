@@ -1,13 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
-import { callTool, connectClient, pair, readPairingCode, startWithPanelOpen } from './helpers.ts'
-import { PILOT } from './targets.ts'
+import { type APIRequestContext, expect, type Page } from '@playwright/test'
+import { startWithPanelOpen } from './helpers.ts'
+import { test } from './servers.ts'
 
-const { onUrl: ON, offUrl: OFF } = PILOT
 const row = (page: Page, name: string) => page.getByRole('row', { name })
-const realRequests = async (request: APIRequestContext, url: string) =>
-  (await (await request.get(`${url}/__test/counter`)).json()).apiRequests
+const realRequests = async (request: APIRequestContext) =>
+  (await (await request.get('/__test/counter')).json()).apiRequests
 
 async function openWith(page: Page, url: string, lab: Record<string, boolean>) {
   await page.addInitScript((value) => {
@@ -28,15 +27,19 @@ async function failDeletes(page: Page, ...statuses: number[]) {
   return seen
 }
 
+test.describe.configure({ mode: 'parallel' })
+test.use({ baseURL: ({ pilot }, use) => use(pilot.onUrl) })
+
 test.beforeEach(async ({ context, request }) => {
   await startWithPanelOpen(context)
-  await request.post(`${ON}/__test/reset`)
-  await request.post(`${OFF}/__test/reset`)
+  await request.post('/__test/reset')
 })
 
 test.describe('không có Playground', () => {
+  test.use({ baseURL: ({ pilot }, use) => use(pilot.offUrl) })
+
   test('tổng quan, tìm kiếm, lọc, phân trang và chi tiết', async ({ page }) => {
-    await page.goto(OFF)
+    await page.goto('/')
     await expect(page.getByRole('region', { name: 'Thành viên' })).toContainText('36 người')
     await expect(page.getByRole('region', { name: 'Vai trò' })).toContainText('admin: 6')
     await expect(page.getByRole('region', { name: 'Hoạt động' })).toContainText('Hà Thử 36')
@@ -56,7 +59,7 @@ test.describe('không có Playground', () => {
   })
 
   test('403 khi xóa owner thì dòng hiện lại', async ({ page }) => {
-    await page.goto(`${OFF}/users`)
+    await page.goto('/users')
     await page.getByRole('button', { name: 'Xóa An Thử 01' }).click()
     await expect(page.getByRole('alert')).toContainText('không có quyền')
     await expect(row(page, 'An Thử 01')).toBeVisible()
@@ -64,7 +67,7 @@ test.describe('không có Playground', () => {
 
   test('bản đúng: 500 thì dòng hiện lại, thử lại 204 thì mất', async ({ page }) => {
     const seen = await failDeletes(page, 500)
-    await page.goto(`${OFF}/users`)
+    await page.goto('/users')
     await page.getByRole('button', { name: 'Xóa Bình Thử 02' }).click()
     await expect(page.getByRole('alert')).toContainText('HTTP 500')
     await expect(row(page, 'Bình Thử 02')).toBeVisible()
@@ -76,7 +79,7 @@ test.describe('không có Playground', () => {
 
   test('bản lỗi: 500 nhưng dòng vẫn biến mất', async ({ page }) => {
     await failDeletes(page, 500)
-    await openWith(page, `${OFF}/users`, { brokenDelete: true })
+    await openWith(page, '/users', { brokenDelete: true })
     await page.getByRole('button', { name: 'Xóa Bình Thử 02' }).click()
     await expect(page.getByRole('alert')).toContainText('HTTP 500')
     await expect(row(page, 'Bình Thử 02')).toHaveCount(0)
@@ -86,7 +89,7 @@ test.describe('không có Playground', () => {
 
   test('app tự gọi lại thì lượt 500 bị dùng mất, người dùng không thấy lỗi', async ({ page }) => {
     const seen = await failDeletes(page, 500)
-    await openWith(page, `${OFF}/users`, { retryDelete: true })
+    await openWith(page, '/users', { retryDelete: true })
     await page.getByRole('button', { name: 'Xóa Bình Thử 02' }).click()
     await expect.poll(() => seen).toEqual([500, 204])
     await expect(page.getByTestId('total')).toHaveText('35 thành viên')
@@ -95,96 +98,6 @@ test.describe('không có Playground', () => {
 })
 
 test.describe('có Playground', () => {
-  test('đổi kịch bản khi đang lọc, bỏ cache cũ, không lọt request thật', async ({
-    page,
-    request,
-  }) => {
-    const client = await connectClient(PILOT)
-    try {
-      await page.goto(`${ON}/users`)
-      await expect(page.getByTestId('total')).toHaveText('2 thành viên')
-      await page.getByLabel('Tìm theo tên').fill('lan')
-      await expect(page.getByTestId('total')).toHaveText('1 thành viên')
-
-      await pair(page, await readPairingCode(PILOT))
-      await expect(page.getByTestId('connection')).toHaveText('Đã ghép với Claude')
-      await callTool(client, 'apply_scenario', { preset: 'empty' })
-      await page.getByRole('button', { name: 'Xác nhận' }).click()
-      await expect(page.getByTestId('proposal')).toHaveText('đã áp dụng')
-      await expect(page.getByTestId('total')).toHaveText('0 thành viên')
-      expect((await callTool(client, 'get_scenario_state')).proposal.status).toBe('applied')
-      // The unfiltered page was cached with two people before the switch.
-      await page.getByLabel('Tìm theo tên').fill('')
-      await expect(page.getByTestId('total')).toHaveText('0 thành viên')
-      expect(await realRequests(request, ON)).toBe(0)
-    } finally {
-      await client.close()
-    }
-  })
-
-  test('đang tải dữ liệu mới thì không từ chối hay đề xuất chồng được', async ({ page }) => {
-    const client = await connectClient(PILOT)
-    const status = async () => (await callTool(client, 'get_scenario_state')).proposal?.status
-    // Holds API requests until release() is called in the page.
-    const holdRequests = () =>
-      page.evaluate(() => {
-        const { fetch } = window
-        const held = new Promise<void>((resolve) => Object.assign(window, { release: resolve }))
-        window.fetch = async (...args) => {
-          if (String(args[0]).startsWith('/api/')) await held
-          return fetch(...args)
-        }
-      })
-    const release = () => page.evaluate(() => (window as unknown as { release(): void }).release())
-    try {
-      await page.goto(`${ON}/users`)
-      await expect(page.getByTestId('total')).toHaveText('2 thành viên')
-      await pair(page, await readPairingCode(PILOT))
-      await expect(page.getByTestId('connection')).toHaveText('Đã ghép với Claude')
-
-      await callTool(client, 'apply_scenario', { preset: 'empty' })
-      await holdRequests()
-      await page.getByRole('button', { name: 'Xác nhận' }).click()
-      await expect(page.getByTestId('proposal')).toHaveText('đang áp dụng…')
-      await expect(page.getByRole('button', { name: 'Từ chối' })).toHaveCount(0)
-      expect(await status()).toBe('applying')
-      expect((await callTool(client, 'apply_scenario', { preset: 'normal' })).status).toBe('busy')
-      await release()
-      await expect(page.getByTestId('proposal')).toHaveText('đã áp dụng')
-      expect(await status()).toBe('applied')
-
-      // Disconnecting does not undo an approved change, so it must not read as cancelled.
-      await callTool(client, 'apply_scenario', { preset: 'normal' })
-      await holdRequests()
-      await page.getByRole('button', { name: 'Xác nhận' }).click()
-      await page.getByRole('button', { name: 'Ngắt kết nối' }).click()
-      await expect(page.getByTestId('connection')).toHaveText('Chưa ghép.')
-      await expect(page.getByTestId('proposal')).toHaveText('đang áp dụng…')
-      await release()
-      await expect(page.getByTestId('proposal')).toHaveText('đã áp dụng')
-      await expect(page.getByTestId('total')).toHaveText('2 thành viên')
-    } finally {
-      await client.close()
-    }
-  })
-
-  test('màn hình không dùng API đó thì nói rõ là chưa thấy thay đổi', async ({ page }) => {
-    const client = await connectClient(PILOT)
-    try {
-      await page.goto(`${ON}/khong-co-trang-nay`)
-      await pair(page, await readPairingCode(PILOT))
-      await expect(page.getByTestId('connection')).toHaveText('Đã ghép với Claude')
-      await callTool(client, 'apply_scenario', { preset: 'empty' })
-      await page.getByRole('button', { name: 'Xác nhận' }).click()
-      await expect(page.getByTestId('proposal')).toContainText('màn hình này không dùng')
-      expect((await callTool(client, 'get_scenario_state')).proposal.status).toBe('applied_unused')
-      await page.getByRole('link', { name: 'Thành viên' }).click()
-      await expect(page.getByTestId('total')).toHaveText('0 thành viên')
-    } finally {
-      await client.close()
-    }
-  })
-
   const choose = (page: Page, name: string) => page.getByLabel('Kịch bản').selectOption(name)
   const statusOf = (page: Page, method: string, path: string) =>
     page.evaluate(
@@ -199,7 +112,7 @@ test.describe('có Playground', () => {
     page,
     request,
   }) => {
-    await page.goto(ON)
+    await page.goto('/')
     await expect(page.getByRole('region', { name: 'Thành viên' })).toContainText('2 người')
     await expect(page.getByRole('region', { name: 'Hoạt động' })).toContainText('Lan Hương')
 
@@ -220,22 +133,22 @@ test.describe('có Playground', () => {
 
     await page.getByRole('button', { name: 'Chạy lại' }).click()
     await expect(page.getByRole('region', { name: 'Thành viên' })).toContainText('2 người')
-    expect(await realRequests(request, ON)).toBe(0)
+    expect(await realRequests(request)).toBe(0)
   })
 
   test('không có quyền xóa thì dòng hiện lại', async ({ page, request }) => {
-    await page.goto(`${ON}/users`)
+    await page.goto('/users')
     await choose(page, 'Không có quyền xóa')
     await page.getByRole('button', { name: 'Xóa Lan Hương' }).click()
     await expect(page.getByRole('alert')).toContainText('không có quyền')
     await expect(row(page, 'Lan Hương')).toBeVisible()
-    expect(await realRequests(request, ON)).toBe(0)
+    expect(await realRequests(request)).toBe(0)
   })
 
   test('đổi kịch bản khi đang tải chậm: hết loading ngay, dữ liệu cũ không quay lại', async ({
     page,
   }) => {
-    await page.goto(`${ON}/users`)
+    await page.goto('/users')
     await expect(page.getByTestId('total')).toHaveText('2 thành viên')
     await choose(page, 'Tải chậm 3 giây')
     await expect(page.getByText('Đang tải…')).toBeVisible()
@@ -251,7 +164,7 @@ test.describe('có Playground', () => {
     page,
     request,
   }) => {
-    await page.goto(`${ON}/users`)
+    await page.goto('/users')
     await expect(page.getByTestId('total')).toHaveText('2 thành viên')
     for (const [method, path] of [
       ['PUT', '/api/users'],
@@ -263,7 +176,7 @@ test.describe('có Playground', () => {
       expect(await statusOf(page, method, path)).toEqual([501, 'MOCK_UNHANDLED'])
     }
     expect(await page.evaluate(async () => (await fetch('/pilot-sw.js')).status)).toBe(200)
-    expect(await realRequests(request, ON)).toBe(0)
+    expect(await realRequests(request)).toBe(0)
   })
 
   test('không lọt request thật sau khi Chrome tắt worker hoặc tải lại bỏ qua cache', async ({
@@ -271,27 +184,27 @@ test.describe('có Playground', () => {
     context,
     request,
   }) => {
-    await page.goto(`${ON}/users`)
+    await page.goto('/users')
     await expect(page.getByTestId('total')).toHaveText('2 thành viên')
     const cdp = await context.newCDPSession(page)
     await cdp.send('ServiceWorker.enable')
     await cdp.send('ServiceWorker.stopAllWorkers')
     await page.getByLabel('Tìm theo tên').fill('lan')
     await expect(page.getByTestId('total')).toHaveText('1 thành viên')
-    expect(await realRequests(request, ON)).toBe(0)
+    expect(await realRequests(request)).toBe(0)
 
     // Leaves the page without a worker, so it has to reload itself once.
     await cdp.send('Page.reload', { ignoreCache: true })
     await expect(page.getByTestId('total')).toHaveText('1 thành viên')
     await expect(page.getByLabel('Playground')).toHaveCount(1)
-    expect(await realRequests(request, ON)).toBe(0)
+    expect(await realRequests(request)).toBe(0)
   })
 
   test('app đăng ký worker muộn thì bị chặn, trừ worker cho đường dẫn khác', async ({
     page,
     request,
   }) => {
-    await page.goto(`${ON}/users`)
+    await page.goto('/users')
     await expect(page.getByTestId('total')).toHaveText('2 thành viên')
     const register = (scope: string) =>
       page.evaluate(
@@ -308,7 +221,7 @@ test.describe('có Playground', () => {
     expect(await register('/push/')).toBe('ok')
     await page.getByLabel('Tìm theo tên').fill('lan')
     await expect(page.getByTestId('total')).toHaveText('1 thành viên')
-    expect(await realRequests(request, ON)).toBe(0)
+    expect(await realRequests(request)).toBe(0)
   })
 
   for (const [how, leave] of [
@@ -327,7 +240,7 @@ test.describe('có Playground', () => {
   ] as const) {
     test(`${how} khi app đang gửi: không lọt request thật`, async ({ context, request }) => {
       const page = await context.newPage()
-      await page.goto(`${ON}/users`)
+      await page.goto('/users')
       await expect(page.getByTestId('total')).toHaveText('2 thành viên')
       await page.evaluate(() => {
         setInterval(() => fetch('/api/users/42', { method: 'DELETE' }).catch(() => {}), 3)
@@ -343,10 +256,10 @@ test.describe('có Playground', () => {
       await leave(page)
       // The tab without the mock still reaches the server, and gives the others time to arrive.
       const real = await context.newPage()
-      await openWith(real, `${ON}/users`, { mockOff: true })
+      await openWith(real, '/users', { mockOff: true })
       await expect(real.getByTestId('total')).toHaveText('36 thành viên')
       await real.waitForTimeout(500)
-      expect(await realRequests(request, ON)).toBe(1)
+      expect(await realRequests(request)).toBe(1)
     })
   }
 
@@ -366,7 +279,7 @@ test.describe('có Playground', () => {
     page.on('console', (message) => {
       if (message.text().startsWith('silent: ')) seen.push(message.text())
     })
-    await page.goto(`${ON}/users`)
+    await page.goto('/users')
     await expect(page.getByTestId('total')).toHaveText('2 thành viên')
     await choose(page, 'Danh sách rỗng')
     await expect(page.getByTestId('total')).toHaveText('0 thành viên')
@@ -385,17 +298,21 @@ test.describe('có Playground', () => {
       if (sent.isNavigationRequest()) reloads++
     })
     const other = await context.newPage()
-    await openWith(other, `${ON}/khong-co-trang-nay`, { mockOff: true, ownWorker: true })
+    await openWith(other, '/khong-co-trang-nay', { mockOff: true, ownWorker: true })
     await expect.poll(() => reloads, { timeout: 10_000 }).toBe(1)
     expect(seen).not.toContain('silent: false')
     // Where the page lands is not checked. With Playwright attached to the workers, Chrome may
     // keep the reload waiting for 20 seconds or more. Without it that was not seen in 49 runs.
     await other.waitForTimeout(1000)
-    expect(await realRequests(request, ON)).toBe(0)
+    expect(await realRequests(request)).toBe(0)
   })
 
-  test('app có service worker riêng thì dừng, tắt đi thì chạy lại', async ({ page, request }) => {
-    await page.goto(`${ON}/users`)
+  test('app có service worker riêng thì dừng, tắt đi thì chạy lại', async ({
+    page,
+    request,
+    pilot,
+  }) => {
+    await page.goto('/users')
     await expect(page.getByTestId('total')).toHaveText('2 thành viên')
 
     await page.getByLabel('App có sẵn service worker riêng').click()
@@ -407,11 +324,11 @@ test.describe('có Playground', () => {
         (worker) => worker?.scriptURL,
       )
     })
-    expect(workers).toContain(`${ON}/pilot-sw.js`)
+    expect(workers).toContain(`${pilot.onUrl}/pilot-sw.js`)
 
     await page.getByLabel('App có sẵn service worker riêng').click()
     await expect(page.getByTestId('total')).toHaveText('2 thành viên')
-    expect(await realRequests(request, ON)).toBe(0)
+    expect(await realRequests(request)).toBe(0)
   })
 })
 

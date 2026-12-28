@@ -28,7 +28,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm exec playwright install chrome
+      # The runner image comes with Chrome. Installing it again only took time.
+      - run: google-chrome --version
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()

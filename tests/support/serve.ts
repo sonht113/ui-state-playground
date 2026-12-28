@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { extname, join, normalize } from 'node:path'
 
 const TYPES: Record<string, string> = {
@@ -10,19 +11,20 @@ const TYPES: Record<string, string> = {
 
 type ApiResponse = { status: number; body?: unknown }
 
+export type FakeApi = {
+  api: (req: IncomingMessage, url: URL) => ApiResponse
+  reset: () => void
+}
+
 /**
  * Serves a build and stands in for the real API. Every request that reaches /api/
  * is counted here, outside the browser, so the count does not depend on the mock.
+ * Port 0 picks a free one.
  */
-export function serve(options: {
-  dist: string
-  port: number
-  api: (req: IncomingMessage, url: URL) => ApiResponse
-  reset: () => void
-}) {
+export async function serve(options: FakeApi & { dist: string; port: number }) {
   let apiRequests = 0
 
-  createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     const json = ({ status, body }: ApiResponse) =>
       res
@@ -54,5 +56,16 @@ export function serve(options: {
     } catch {
       res.writeHead(404).end()
     }
-  }).listen(options.port, '127.0.0.1', () => console.log(`http://localhost:${options.port}`))
+  })
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(options.port, '127.0.0.1', resolve)
+  })
+  return {
+    url: `http://localhost:${(server.address() as AddressInfo).port}`,
+    close: () => {
+      server.closeAllConnections()
+      server.close()
+    },
+  }
 }
