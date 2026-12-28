@@ -16,6 +16,6 @@ export const config: PlaygroundConfig = {
       empty: [],
     },
   },
-  refresh: async () => (await loadUsers()).length,
+  refresh: loadUsers,
   bridgePort: port ? Number(port) : undefined,
 }

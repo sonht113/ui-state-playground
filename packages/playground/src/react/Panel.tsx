@@ -5,7 +5,10 @@ import type { PlaygroundConfig } from '../index.ts'
 
 const STATUS = {
   pending: 'đang chờ bạn quyết định',
+  applying: 'đang áp dụng…',
   applied: 'đã áp dụng',
+  applied_unused:
+    'đã đổi, nhưng màn hình này không dùng dữ liệu đó. Mở màn hình có dùng để xem kết quả.',
   rejected: 'đã từ chối',
   expired: 'đã hết hạn',
   cancelled: 'đã hủy do mất kết nối',

@@ -171,8 +171,17 @@ Giờ FE gồm code, test và tự review. Mỗi PR có hai ticket. Xem phụ th
 
 ### PR 01 · Xác minh app và dựng bộ khung · 10 giờ
 
-- [ ] USP-01 · 4h · Dựa vào biên bản PR 00, chốt màn hình thật cùng QC. Kiểm tra fetch từ browser, cache, retry, worker và origin trên app thật. Ghi endpoint đã ẩn thông tin nhạy cảm và quyết định tiếp tục hoặc đổi màn hình.
+- [ ] USP-01 · 4h · Dựa vào biên bản PR 00, chốt màn hình thật cùng QC. Kiểm tra fetch từ browser, cache, retry, worker và origin trên app thật. Ghi endpoint đã ẩn thông tin nhạy cảm và quyết định tiếp tục hoặc đổi màn hình. Chưa có app thật thì dùng apps/pilot cho PR 02–07. Ticket vẫn mở và phải xong trước PR 08.
 - [x] USP-02 · 6h · Đưa demo PoC vào workspace, tạo package ESM và CI. Bổ sung thao tác xóa vào demo React + Vite. Giữ bộ đếm server độc lập. Build sạch có JS và declarations, demo vẫn chạy khi tắt Playground.
+
+**Phát hiện từ app pilot, 28/12/2026.** `apps/pilot` do team tự viết nên không chứng minh app công ty chạy được. Các điểm cần giữ khi làm PR 02–03:
+
+- API thật bọc danh sách trong `{ items, total }` và có tìm kiếm, phân trang. App khai báo hàm `respond` để dựng body từ fixture. JSON v1 vẫn chỉ chứa mảng. Đã làm.
+- Tab có thể đang lọc nên không xác nhận bằng cách đếm số dòng. `refresh` phải bỏ cache cũ và báo lỗi khi app không nhận được phản hồi. Đã làm.
+- App có service worker riêng thì Playground dừng và nêu tên worker, không ghi đè. Chưa phát hiện worker được đăng ký sau khi app đã chạy, xử lý ở USP-06.
+- App tự gọi lại sẽ dùng mất lượt 500, QC không thấy lỗi. USP-04 cần ghi từng lượt để nhật ký cho thấy điều này. Hướng dẫn QC đặt số lượt 500 nhiều hơn số lần app tự gọi lại.
+- Mỗi màn hình gọi nhiều API. Hiện chỉ `users.list` có dữ liệu giả, các API khác bị chặn và báo 501. USP-03 cần registry nhiều endpoint thay cho alias cố định.
+- Trong lúc app tải dữ liệu mới, đề xuất ở trạng thái `applying` và không từ chối hay đề xuất chồng được. Màn hình không gọi API đó thì báo `applied_unused` thay vì `applied`, để QC không tưởng công cụ hỏng. Đã làm.
 
 Nghiệm thu bằng một lần khởi động sạch và một request tới server giả. Chọn một môi trường pilot sớm, vì QC có thể không chạy được localhost. Nếu cần URL dùng chung, chỉ dùng bản test cô lập có HTTPS và cấu hình riêng, kiểm tra tách biệt với production trước khi triển khai.
 

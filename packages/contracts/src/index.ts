@@ -11,7 +11,17 @@ export const TabState = z.strictObject({
   proposal: z
     .strictObject({
       preset: Preset,
-      status: z.enum(['pending', 'applied', 'rejected', 'expired', 'cancelled', 'failed']),
+      status: z.enum([
+        'pending',
+        'applying',
+        'applied',
+        // The preset changed, but the open screen did not request the endpoint.
+        'applied_unused',
+        'rejected',
+        'expired',
+        'cancelled',
+        'failed',
+      ]),
     })
     .nullable(),
 })
@@ -32,7 +42,7 @@ export const TabMessage = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('pair'), code: z.string().max(32) }),
   z.strictObject({ type: z.literal('registry'), requestId, registry: Registry }),
   z.strictObject({ type: z.literal('state'), requestId, state: TabState }),
-  // accepted: false means another proposal is still waiting for the user.
+  // accepted: false means another proposal is still waiting for the user or being applied.
   z.strictObject({ type: z.literal('proposed'), requestId, accepted: z.boolean() }),
 ])
 export type TabMessage = z.infer<typeof TabMessage>

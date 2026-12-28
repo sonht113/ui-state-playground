@@ -9,3 +9,7 @@ catalog:
   react-dom: ^19.3.1
   tsdown: 0.23.13
   zod: ^4.6.7
+
+minimumReleaseAgeExclude:
+  - "@tanstack/query-core@5.109.0"
+  - "@tanstack/react-query@5.109.0"

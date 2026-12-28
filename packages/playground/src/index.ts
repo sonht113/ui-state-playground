@@ -7,16 +7,18 @@ import { Panel } from './react/Panel.tsx'
 
 export type Row = { id: number; name: string }
 
-export type PlaygroundConfig = {
+export type PlaygroundConfig<T extends Row = Row> = {
   /** Requests under this path are mocked or blocked, for example `/api/`. */
   apiPrefix: `/${string}/`
   endpoint: {
     alias: 'users.list'
     path: `/${string}`
-    presets: Record<Preset, Row[]>
+    presets: Record<Preset, T[]>
+    /** Builds the response body when the API does not return a plain array. */
+    respond?(rows: T[], url: URL): unknown
   }
-  /** Reloads the app's data and returns the number of rows it received. */
-  refresh: () => Promise<number>
+  /** Drops cached data and reloads it. Rejects when the app did not get a response. */
+  refresh: () => Promise<void>
   bridgePort?: number
 }
 
@@ -24,9 +26,9 @@ export type PlaygroundConfig = {
  * Call before importing anything that sends API requests. Rejects when the mock
  * cannot start, in which case the app must not be mounted.
  */
-export async function startPlayground(config: PlaygroundConfig): Promise<void> {
+export async function startPlayground<T extends Row>(config: PlaygroundConfig<T>): Promise<void> {
   const bridgePort = config.bridgePort ?? DEFAULT_BRIDGE_PORT
-  const mock: MockState = { preset: 'normal' }
+  const mock: MockState = { preset: 'normal', served: 0 }
   await startMock(config, mock)
 
   const container = document.createElement('div')

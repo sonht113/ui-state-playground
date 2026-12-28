@@ -1,56 +1,24 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { join } from 'node:path'
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { expect, type Page, test } from '@playwright/test'
 import { WebSocket } from 'ws'
-import { BRIDGE_PORT, OFF_URL, ON_URL } from './ports.ts'
+import { callTool, connectClient, pair, readPairingCode } from './helpers.ts'
+import { DEMO } from './targets.ts'
 
+const { bridgePort: BRIDGE_PORT, onUrl: ON_URL, offUrl: OFF_URL } = DEMO
 const BRIDGE = `http://127.0.0.1:${BRIDGE_PORT}`
 const ORIGIN = ON_URL
 let client: Client
 
-async function startClient() {
-  const next = new Client({ name: 'poc-test', version: '0' })
-  await next.connect(
-    new StdioClientTransport({
-      command: 'node',
-      args: ['packages/playground-mcp/dist/cli.js'],
-      env: {
-        PATH: process.env.PATH ?? '',
-        PLAYGROUND_ORIGINS: ON_URL,
-        PLAYGROUND_PORT: String(BRIDGE_PORT),
-      },
-      stderr: 'ignore',
-    }),
-  )
-  return next
-}
+test.use({ baseURL: ON_URL })
 
-async function call(name: string, args: Record<string, unknown> = {}, from = client) {
-  const result = await from.callTool({ name, arguments: args })
-  const text = (result.content as { text: string }[])[0]?.text ?? ''
-  try {
-    return JSON.parse(text)
-  } catch {
-    return { raw: text, isError: result.isError }
-  }
-}
-
-async function readCode() {
-  const html = await (await fetch(`${BRIDGE}/pair`)).text()
-  const code = /id="code"[^>]*>([A-Z2-9]{8})</.exec(html)?.[1]
-  if (!code) throw new Error('No pairing code on the page')
-  return code
-}
-
+const startClient = () => connectClient(DEMO)
+const readCode = () => readPairingCode(DEMO)
+const call = (name: string, args: Record<string, unknown> = {}, from = client) =>
+  callTool(from, name, args)
 const rows = (page: Page) => page.locator('main li span')
-
-async function pair(page: Page, code: string) {
-  await page.getByLabel('Mã ghép').fill(code)
-  await page.getByRole('button', { name: 'Kết nối' }).click()
-}
 
 const socketResult = (options: { origin: string; host?: string }, message?: object) =>
   new Promise<string>((resolve) => {

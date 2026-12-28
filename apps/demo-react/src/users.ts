@@ -7,7 +7,7 @@ export const usersStore = createStore<UsersState>({ status: 'loading', users: []
 
 let latest = 0
 
-export async function loadUsers(): Promise<User[]> {
+export async function loadUsers(): Promise<void> {
   const turn = ++latest
   usersStore.set({ status: 'loading', users: usersStore.get().users })
   try {
@@ -15,7 +15,6 @@ export async function loadUsers(): Promise<User[]> {
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const users = (await response.json()) as User[]
     if (turn === latest) usersStore.set({ status: 'ready', users })
-    return users
   } catch (error) {
     if (turn === latest) usersStore.set({ status: 'error', users: [] })
     throw error

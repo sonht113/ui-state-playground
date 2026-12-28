@@ -7,7 +7,7 @@ import {
 } from '@team/playground-contracts'
 import { createStore } from 'zustand/vanilla'
 import type { MockState } from '../browser/mock.ts'
-import type { PlaygroundConfig } from '../index.ts'
+import type { PlaygroundConfig, Row } from '../index.ts'
 
 const PROPOSAL_TTL_MS = 120_000
 const ERRORS = {
@@ -24,7 +24,11 @@ type BridgeState = {
 
 export type Bridge = ReturnType<typeof createBridge>
 
-export function createBridge(config: PlaygroundConfig, mock: MockState, bridgePort: number) {
+export function createBridge<T extends Row>(
+  config: PlaygroundConfig<T>,
+  mock: MockState,
+  bridgePort: number,
+) {
   const { refresh } = config
   const { alias, presets } = config.endpoint
   const registry: Registry = [{ alias, method: 'GET', presets: Object.keys(presets) as Preset[] }]
@@ -85,7 +89,8 @@ export function createBridge(config: PlaygroundConfig, mock: MockState, bridgePo
           break
         }
         case 'propose': {
-          const accepted = store.getState().proposal?.status !== 'pending'
+          const status = store.getState().proposal?.status
+          const accepted = status !== 'pending' && status !== 'applying'
           if (accepted) {
             store.setState({ proposal: { preset: message.preset, status: 'pending' } })
             expiry = setTimeout(() => settle('expired'), PROPOSAL_TTL_MS)
@@ -107,15 +112,17 @@ export function createBridge(config: PlaygroundConfig, mock: MockState, bridgePo
     const { proposal } = store.getState()
     if (proposal?.status !== 'pending') return
     clearTimeout(expiry)
+    const applying = { ...proposal, status: 'applying' as const }
+    const servedBefore = mock.served
     mock.preset = proposal.preset
-    store.setState({ preset: proposal.preset })
-    try {
-      // Reported as applied only once the app has received the new data.
-      const rowCount = await refresh()
-      settle(rowCount === presets[proposal.preset].length ? 'applied' : 'failed')
-    } catch {
-      settle('failed')
-    }
+    store.setState({ preset: proposal.preset, proposal: applying })
+    // Reported as applied only once the app has received the new data.
+    const status = await refresh().then(
+      () => (mock.served > servedBefore ? 'applied' : 'applied_unused'),
+      () => 'failed' as const,
+    )
+    // Pairing again clears the proposal, so this result may no longer have a place.
+    if (store.getState().proposal === applying) settle(status)
   }
 
   return { store, connect, disconnect, approve, reject }

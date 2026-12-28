@@ -54,6 +54,12 @@ Mỗi lúc chỉ một client giữ được cổng 4319. Đóng Claude Code tr�
 
 Ghi kết quả vào [biên bản](mcp-poc.md#biên-bản-và-quyết-định).
 
+## App pilot
+
+`pnpm pilot` mở app "Quản lý thành viên" ở `http://localhost:5174`, có tìm kiếm, phân trang, trang chi tiết, cache và tự gọi lại. Ghép với Claude giống demo. Phần **Tùy chọn thử nghiệm** cuối trang bật được bản xóa bị lỗi, tự gọi lại khi xóa, service worker riêng và tắt mock.
+
+Khi bật mock, chỉ danh sách thành viên có dữ liệu. Trang tổng quan, chi tiết và nút **Xóa** báo lỗi 501 cho đến PR 02–03. Muốn dùng đầy đủ thì chọn **Tắt mock**.
+
 ## Đặt lên URL HTTPS test
 
 1. Chạy `pnpm demo` trên máy test, đặt HTTPS reverse proxy trỏ tới `127.0.0.1:5173` (đổi cổng bằng `PORT`). Demo phải nằm ở gốc của origin.

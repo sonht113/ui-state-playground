@@ -5,7 +5,7 @@ import { DEFAULT_BRIDGE_PORT, Preset } from '@team/playground-contracts'
 import { Bridge, BridgeError, parseOrigins } from './bridge.ts'
 
 const bridge = new Bridge(
-  parseOrigins(process.env.PLAYGROUND_ORIGINS ?? 'http://localhost:5173'),
+  parseOrigins(process.env.PLAYGROUND_ORIGINS ?? 'http://localhost:5173,http://localhost:5174'),
   Number(process.env.PLAYGROUND_PORT ?? DEFAULT_BRIDGE_PORT),
 )
 const server = new McpServer({ name: 'ui-state-playground', version: '0.0.0' })
@@ -52,7 +52,7 @@ server.registerTool(
       const answer = await bridge.ask({ type: 'propose', preset })
       return answer.type === 'proposed' && answer.accepted
         ? { status: 'pending', preset }
-        : { status: 'busy', message: 'Tab còn một đề xuất đang chờ người dùng quyết định.' }
+        : { status: 'busy', message: 'Tab còn một đề xuất đang chờ quyết định hoặc đang áp dụng.' }
     }),
 )
 
@@ -60,7 +60,7 @@ server.registerTool(
   'get_scenario_state',
   {
     description:
-      'Đọc trạng thái từ tab đang ghép: preset hiện tại, số dòng giả và kết quả đề xuất gần nhất.',
+      'Đọc trạng thái từ tab đang ghép: preset hiện tại, số dòng giả và kết quả đề xuất gần nhất. applied_unused nghĩa là đã đổi nhưng màn hình đang mở không gọi API này: hãy nhắc người dùng mở màn hình có dùng.',
     annotations: { readOnlyHint: true },
   },
   () =>
