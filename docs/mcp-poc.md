@@ -1,6 +1,6 @@
 # PR 00 · Thử MCP trên máy dev và máy QC
 
-**Chưa chạy.** Dành 8–12 giờ FE, lấy 10 giờ làm mốc dự kiến. Hai ticket đầu tiên là POC-01 và POC-02. Kết quả cần bàn giao là demo nhỏ, hướng dẫn chạy lại, biên bản thử và quyết định có tiếp tục hay không. Xem [kế hoạch sau PoC](mvp-plan.md).
+**POC-01 đã có code và test tự động ngày 28/12/2026. POC-02 đã thử Claude Code trên máy dev. Chưa thử Claude Desktop và HTTPS trên máy QC.** Xem [cách chạy](../poc/README.md). Dành 8–12 giờ FE, lấy 10 giờ làm mốc dự kiến. Hai ticket đầu tiên là POC-01 và POC-02. Kết quả cần bàn giao là demo nhỏ, hướng dẫn chạy lại, biên bản thử và quyết định có tiếp tục hay không. Xem [kế hoạch sau PoC](mvp-plan.md).
 
 ## Cần chứng minh điều gì?
 
@@ -21,7 +21,7 @@ Client khởi chạy server theo [giao thức stdio của MCP](https://modelcont
 ## Chuẩn bị trước buổi thử
 
 - Dev chọn một màn hình có REST từ browser cùng QC. Ghi nơi phát sinh fetch, cache, retry và worker hiện có. Nếu chỉ có Server Action hoặc Server Component, chọn màn hình client khác. Demo Vite chỉ xác minh đường kết nối.
-- QC xác minh quyền cài Claude Desktop, chạy MCP local, phiên bản trình duyệt và URL HTTPS test cô lập. Dùng bản demo cùng commit trên localhost và host test đã được phép. Không dùng URL production hoặc đưa server local ra Internet.
+- Máy QC cần Claude Desktop, quyền chạy MCP local và Node.js cùng phiên bản major với máy dev, vì PoC khởi chạy server bằng Node và mở demo trên localhost. Ngày 28/12/2026 đã được báo là máy QC cài được và HTTPS không bị chặn. Thông tin này chưa thay cho kết quả P05. QC ghi phiên bản trình duyệt và URL HTTPS test cô lập. Dùng bản demo cùng commit trên localhost và host test đã được phép. Không dùng URL production hoặc đưa server local ra Internet.
 - Ghi chính xác lệnh build, đường dẫn entry Node và cách khai báo server local cho hai client khi có code. Lần thử đầu dùng cấu hình thủ công được quản trị viên cho phép. Hoãn bộ cài .mcpb, panel đầy đủ, editor, sinh dữ liệu và backend dùng chung.
 - Kiểm tra [quyền Local Network Access của Chrome](https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access) và [CSP connect-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src) trên máy QC. Nếu bị chặn, ghi chính sách và lỗi đã lọc. Không tắt bảo vệ của browser hoặc mở rộng CSP toàn hệ thống.
 
@@ -62,7 +62,7 @@ Ghi ngày, commit, người thử, hệ điều hành, phiên bản client/brows
 
 | Môi trường | Ca cần ghi | Kết quả | Thời gian, số dòng A/B, request thật, lỗi hoặc bằng chứng |
 |---|---|---|---|
-| Dev · Claude Code · local | P02–P04 | Chưa chạy | — |
+| Dev · Claude Code · local | P02–P04 | Đạt các bước thử tay. Còn thiếu một bước P03 | 28/12/2026, dev tự thử và báo đạt. macOS 27.2.1, Firefox 162.0, Claude Code 2.1.358, Node 26.13.1. Commit 00cdd89. Từ chối: tab đã ghép (A) vẫn 2 dòng. Duyệt: A về 0, tab còn lại (B) vẫn 2. Bộ đếm request thật đọc sau buổi thử bằng 0. Chưa có xác nhận thử tay cho bước ngắt kết nối rồi đọc lại (P03). Bước này, dùng lại mã và Origin lạ (P04) mới đạt trong test tự động trên Chrome. Không ghi thời gian, chưa có ảnh chụp. |
 | QC · Claude Desktop · local | P01, P03–P04 | Chưa chạy | — |
 | QC · Claude Desktop · HTTPS | P05, gồm P03–P04 | Chưa chạy | — |
 
@@ -70,4 +70,4 @@ Ghi ngày, commit, người thử, hệ điều hành, phiên bản client/brows
 - **Chỉ thử local** khi P01–P04 đạt nhưng P05 bị chặn do môi trường. Ghi rõ người phụ trách, nguyên nhân, phương án được phép và lịch thử lại. Có thể làm phần lõi local sau khi ghi quyết định thu hẹp. Chưa triển khai cho QC trên HTTPS hay bắt đầu PR 07a.
 - **Dừng mở rộng** nếu sai tab, lộ dữ liệu, lọt request thật, bỏ qua xác nhận hoặc client không chạy được. Sửa và chạy lại các ca liên quan. Nếu hết 12 giờ, ghi phần còn thiếu và ước tính lại trước khi tiếp tục. Không tự chuyển sang remote MCP.
 
-**Quyết định hiện tại** — Chưa đánh giá. Khi kết thúc PR 00, ghi quyết định, lý do, người phụ trách và ngày kiểm tra lại vào biên bản cùng PR.
+**Quyết định hiện tại** — Chưa đánh giá, còn chờ hai lượt trên máy QC. Khi kết thúc PR 00, ghi quyết định, lý do, người phụ trách và ngày kiểm tra lại vào biên bản cùng PR.
