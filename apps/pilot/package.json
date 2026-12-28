@@ -1,0 +1,24 @@
+{
+  "name": "pilot",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "build:test": "VITE_PLAYGROUND=1 vite build --outDir dist-test",
+    "demo": "pnpm build:test && DIST=dist-test node server/test-server.ts"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.109.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "^8.5.5"
+  },
+  "devDependencies": {
+    "@team/playground": "workspace:*",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "^8.4.6"
+  }
+}

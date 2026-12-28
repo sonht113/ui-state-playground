@@ -1,0 +1,95 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1f2937;
+  background: #f8fafc;
+}
+body {
+  margin: 0;
+}
+header {
+  display: flex;
+  gap: 24px;
+  padding: 16px 24px;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+}
+header a {
+  color: #475569;
+  text-decoration: none;
+}
+header a.active {
+  color: #1d4ed8;
+  font-weight: 600;
+}
+main,
+.lab {
+  max-width: 880px;
+  margin: 24px auto;
+  padding: 0 24px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.cards section {
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+h2 {
+  margin: 0;
+  font-size: 16px;
+}
+ul {
+  padding-left: 20px;
+}
+.big {
+  font-size: 28px;
+}
+.muted {
+  color: #64748b;
+}
+.filters,
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 16px 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+th,
+td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+[role="alert"] {
+  padding: 12px;
+  color: #991b1b;
+  background: #fef2f2;
+  border-radius: 8px;
+}
+dl {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 8px;
+}
+dd {
+  margin: 0;
+}
+.lab {
+  padding-top: 16px;
+  border-top: 1px dashed #94a3b8;
+  font-size: 14px;
+}
+.lab label {
+  display: block;
+  margin: 8px 0;
+}

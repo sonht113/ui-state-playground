@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "paths": {
+      "@team/playground": ["./packages/playground/src/index.ts"],
+      "@team/playground-contracts": ["./packages/contracts/src/index.ts"]
+    }
+  },
+  "include": ["apps", "packages", "tests", "*.config.ts"],
+  "exclude": ["**/dist", "**/dist-test", "**/node_modules"]
+}
