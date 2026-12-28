@@ -1,4 +1,4 @@
-import type { FixtureRow } from '@team/playground-contracts'
+import type { FixtureRow } from '@ui-state-playground/contracts'
 import { useEffect, useRef, useState } from 'react'
 import {
   checkPeople,

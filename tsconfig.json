@@ -14,9 +14,9 @@
     "skipLibCheck": true,
     "types": ["node"],
     "paths": {
-      "@team/playground": ["./packages/playground/src/index.ts"],
-      "@team/playground/vite": ["./packages/playground/src/vite/plugin.ts"],
-      "@team/playground-contracts": ["./packages/contracts/src/index.ts"]
+      "@ui-state-playground/core": ["./packages/playground/src/index.ts"],
+      "@ui-state-playground/core/vite": ["./packages/playground/src/vite/plugin.ts"],
+      "@ui-state-playground/contracts": ["./packages/contracts/src/index.ts"]
     }
   },
   "include": ["apps", "packages", "scripts", "tests", "*.config.ts"],

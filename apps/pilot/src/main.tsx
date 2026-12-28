@@ -16,7 +16,7 @@ const root = createRoot(document.getElementById('root') as HTMLElement)
 try {
   await syncOwnWorker(lab.ownWorker)
   if (import.meta.env.VITE_PLAYGROUND === '1' && !lab.mockOff) {
-    const { startPlayground } = await import('@team/playground')
+    const { startPlayground } = await import('@ui-state-playground/core')
     const { config } = await import('./playground.config.ts')
     await startPlayground(config)
   }

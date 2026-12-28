@@ -45,7 +45,7 @@ pnpm demo         # mở http://localhost:5173
 
 Không cần tự chạy MCP server. Claude sẽ khởi chạy nó qua stdio.
 
-Kiểm tra code: `pnpm lint`, `pnpm typecheck`, `pnpm test`, và `pnpm test:e2e` sau `pnpm build`. E2E dùng cổng riêng nên không cần tắt demo hay Claude.
+Kiểm tra code: `pnpm lint`, `pnpm typecheck`, `pnpm test`, và `pnpm test:e2e` sau `pnpm build`. `pnpm test:example` kiểm tra package đã đóng gói, xem [đóng gói và phát hành](release.md). E2E dùng cổng riêng nên không cần tắt demo hay Claude.
 
 E2E chạy 4 luồng cùng lúc. Test không ghép với Claude thì lấy `test` từ `tests/e2e/servers.ts` và bật `mode: 'parallel'`: mỗi luồng có server và bộ đếm request riêng. Test có ghép với Claude nằm ở file riêng và chạy lần lượt, vì cổng kết nối được ghi cố định trong bản build.
 

@@ -1,4 +1,4 @@
-import type { Endpoints, Scenario, ScenarioError } from '@team/playground-contracts'
+import type { Endpoints, Scenario, ScenarioError } from '@ui-state-playground/contracts'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { Session } from '../session.ts'
 import { readScenarioFile } from '../storage/file.ts'

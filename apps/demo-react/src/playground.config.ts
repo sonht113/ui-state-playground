@@ -1,4 +1,4 @@
-import type { PlaygroundConfig } from '@team/playground'
+import type { PlaygroundConfig } from '@ui-state-playground/core'
 // The sample from the plan, unchanged.
 import deleteRetry from '../../../docs/delete-retry.v1.json'
 import { loadUsers } from './users.ts'

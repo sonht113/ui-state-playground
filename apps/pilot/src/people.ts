@@ -1,4 +1,4 @@
-import type { Person } from '@team/playground'
+import type { Person } from '@ui-state-playground/core'
 import type { User } from '../shared/users.ts'
 
 /** Turns a made-up person into a user of this app. */

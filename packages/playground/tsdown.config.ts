@@ -1,5 +1,6 @@
 import { defineConfig } from 'tsdown'
 
+// Packages in devDependencies end up inside the output. That includes the shared contracts.
 export default defineConfig([
   {
     entry: ['src/index.ts'],

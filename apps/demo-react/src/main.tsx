@@ -9,7 +9,7 @@ if (import.meta.env.VITE_PLAYGROUND === '1') {
   const real = new URLSearchParams(location.search).has('real')
   try {
     if (!real) {
-      const { startPlayground } = await import('@team/playground')
+      const { startPlayground } = await import('@ui-state-playground/core')
       const { config } = await import('./playground.config.ts')
       await startPlayground(config)
     }

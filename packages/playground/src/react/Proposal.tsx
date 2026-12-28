@@ -1,4 +1,4 @@
-import type { Scenario, TabState } from '@team/playground-contracts'
+import type { Scenario, TabState } from '@ui-state-playground/contracts'
 import { describeTarget, describeTurns } from './describe.ts'
 
 type Status = NonNullable<TabState['proposal']>['status']

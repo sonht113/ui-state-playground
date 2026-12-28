@@ -30,7 +30,7 @@ export async function callTool(client: Client, name: string, args: Record<string
   }
 }
 
-export async function readPairingCode({ bridgePort }: Target) {
+export async function readPairingCode({ bridgePort }: Pick<Target, 'bridgePort'>) {
   const html = await (await fetch(`http://127.0.0.1:${bridgePort}/pair`)).text()
   const code = /id="code"[^>]*>([A-Z2-9]{8})</.exec(html)?.[1]
   if (!code) throw new Error('No pairing code on the page')

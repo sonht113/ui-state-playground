@@ -1,5 +1,5 @@
 import type { Faker } from '@faker-js/faker'
-import { type FixtureRow, SCENARIO_LIMITS } from '@team/playground-contracts'
+import { type FixtureRow, SCENARIO_LIMITS } from '@ui-state-playground/contracts'
 
 /** One made-up person. The app turns it into a row of its own shape. */
 export type Person = {

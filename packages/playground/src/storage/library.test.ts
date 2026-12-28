@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import type { Scenario } from '@team/playground-contracts'
+import type { Scenario } from '@ui-state-playground/contracts'
 import { Dexie } from 'dexie'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createSession } from '../session.ts'

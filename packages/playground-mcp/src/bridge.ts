@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import { type ServerMessage, TabMessage } from '@team/playground-contracts'
+import { type ServerMessage, TabMessage } from '@ui-state-playground/contracts'
 import { type WebSocket, WebSocketServer } from 'ws'
 
 const CODE_TTL_MS = 120_000

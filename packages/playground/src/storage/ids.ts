@@ -1,4 +1,4 @@
-import type { Scenario } from '@team/playground-contracts'
+import type { Scenario } from '@ui-state-playground/contracts'
 
 const MAX_NAME = 120
 

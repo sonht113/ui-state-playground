@@ -1,4 +1,4 @@
-import type { ApiEndpoint, PlaygroundConfig } from '@team/playground'
+import type { ApiEndpoint, PlaygroundConfig } from '@ui-state-playground/core'
 import { pageOfUsers, type User } from '../shared/users.ts'
 import { queryClient } from './api.ts'
 import { toUser } from './people.ts'

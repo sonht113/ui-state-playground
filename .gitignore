@@ -3,6 +3,7 @@ dist/
 dist-test/
 dist-e2e/
 dist-https/
+dist-packages/
 .tmp-dev/
 test-results/
 playwright-report/

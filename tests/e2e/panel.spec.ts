@@ -141,7 +141,14 @@ test('app tự gọi lại thì nhật ký vẫn cho thấy lượt 500', async 
   await expect(log.getByRole('row', { name: 'users.delete 1 500' })).toBeVisible()
   await expect(log.getByRole('row', { name: 'users.delete 2 204' })).toBeVisible()
   // Paths, params and names stay out of the log.
-  await expect(log).not.toContainText(/\/api|42|Lan Hương/)
+  await expect(log).not.toContainText(/\/api|Lan Hương/)
+  // The id 42 is looked for in this column only: next to it, the time may contain 42 as well.
+  await expect(log.locator('td:nth-child(2)')).toHaveText([
+    'users.list',
+    'users.delete',
+    'users.delete',
+    'users.list',
+  ])
 })
 
 test('hai tab chạy kịch bản khác nhau, tải lại vẫn giữ và đếm lượt riêng', async ({ context }) => {

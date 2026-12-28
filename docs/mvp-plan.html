@@ -293,7 +293,7 @@ Tab đã ghép nối → xem trước → QC xác nhận → MSW → GET danh s�
 <details data-m="D" class="pr" id="pr08"><summary><span class="badge D">D</span><span class="prname"><small>PR 08</small>Cài đặt như một package thật</span><span class="hours">8 giờ</span><span class="prcount">0/2</span><i></i></summary><div class="inside">
 <article id="USP-15" data-effort="4"><label><input type="checkbox" data-kind="task" id="cb-USP-15" aria-label="USP-15 Khởi tạo worker dành cho dev bằng CLI"><span><small>USP-15 · 4 giờ</small><b>Khởi tạo worker dành cho dev bằng CLI</b></span></label><p>CLI init hỗ trợ Vite, có dry run, in hướng dẫn bootstrap, không ghi đè config. Chạy hai lần không nhân đôi. Dùng worker khớp phiên bản MSW và serve qua dev middleware khi chạy local. Với build test HTTPS, chỉ xuất worker khi bật cờ test. Không chép cố định vào public.</p><div class="meta"><span>Phụ thuộc <b>USP-06</b></span><span>Kiểm tra <b><a href="#case-T11">T11</a>, <a href="#case-T12">T12</a></b></span></div></article>
 <article id="USP-16" data-effort="4"><label><input type="checkbox" data-kind="task" id="cb-USP-16" aria-label="USP-16 Cài tarball độc lập và kiểm tra public API"><span><small>USP-16 · 4 giờ</small><b>Cài tarball độc lập và kiểm tra public API</b></span></label><p>Đóng gói bằng pnpm pack, cài tarball vào consumer sạch, kiểm tra exports, types, React peer, worker, cold start và cleanup. Viết riêng hướng dẫn tích hợp cho app pilot đã chọn ở PR 01.</p><div class="meta"><span>Phụ thuộc <b>USP-01, USP-12, USP-15, MCP-06</b></span><span>Kiểm tra <b><a href="#case-T01">T01</a>, <a href="#case-T11">T11</a>, <a href="#case-T12">T12</a></b></span></div></article>
-<div class="note"><p>Nghiệm thu bằng cài đặt từ tarball mà không dựa vào alias workspace. Nếu Next là app pilot, thử client boundary từ PR 01 và ghi rõ route, bundler, giới hạn. Chưa xác nhận Next nếu chỉ test app Vite.</p></div></div></details>
+<div class="note"><p>Nghiệm thu bằng cài đặt từ tarball mà không dựa vào alias workspace. Phần đóng gói và app sạch đã làm sớm ngày 28/12/2026, còn hướng dẫn cho app thật. Nếu Next là app pilot, thử client boundary từ PR 01 và ghi rõ route, bundler, giới hạn. Chưa xác nhận Next nếu chỉ test app Vite.</p></div></div></details>
 <details data-m="D" class="pr" id="pr09"><summary><span class="badge D">D</span><span class="prname"><small>PR 09</small>Kiểm thử hồi quy và production</span><span class="hours">8 giờ</span><span class="prcount">0/2</span><i></i></summary><div class="inside">
 <article id="USP-17" data-effort="4"><label><input type="checkbox" data-kind="task" id="cb-USP-17" aria-label="USP-17 Chạy ma trận hồi quy trên trình duyệt"><span><small>USP-17 · 4 giờ</small><b>Chạy ma trận hồi quy trên trình duyệt</b></span></label><p>Chạy Playwright và kiểm thử giao thức với client giả lập. Tách bằng chứng các lượt thủ công trên Claude và máy QC khỏi CI. Lưu kết quả theo từng ca với dữ liệu giả.</p><div class="meta"><span>Phụ thuộc <b>MCP-06, USP-16</b></span><span>Kiểm tra <b><a href="#case-T01">T01</a>–<a href="#case-T15">T15</a>, <a href="#case-M01">M01</a>–<a href="#case-M05">M05</a></b></span></div></article>
 <article id="USP-18" data-effort="4"><label><input type="checkbox" data-kind="task" id="cb-USP-18" aria-label="USP-18 Kiểm tra production và đo chi phí tích hợp"><span><small>USP-18 · 4 giờ</small><b>Kiểm tra production và đo chi phí tích hợp</b></span></label><p>Build và phục vụ app production. Kiểm tra output, source maps nếu có, worker, bridge, kết nối loopback, mã MCP/Node, network và DOM. Đo dung lượng build trước/sau, thời gian khởi động dev và hành vi khi storage lỗi. CI fail nếu artifact Playground lọt vào bản phát hành.</p><div class="meta"><span>Phụ thuộc <b>USP-16</b></span><span>Kiểm tra <b><a href="#case-T12">T12</a>, kiểm tra bundle</b></span></div></article>
@@ -304,7 +304,7 @@ Tab đã ghép nối → xem trước → QC xác nhận → MSW → GET danh s�
 <div class="note"><p><strong>Mốc D · 128 giờ.</strong> Nếu có lỗi làm request thật thoát ra ngoài hoặc làm thay đổi app khi tắt, dừng mở rộng pilot, ưu tiên sửa và chạy lại ma trận liên quan. Không gộp blocker lớn vào 4 giờ hoàn thiện tài liệu.</p></div></div></details></div>
 </section>
 <section id="design"><div class="eyebrow">05 / Thiết kế kỹ thuật</div><h2>Từ Claude đến tab đã ghép nối</h2>
-<p>Dùng pnpm workspace. Ba package dự kiến là <code>@team/playground</code> cho browser, <code>@team/playground-mcp</code> cho Node và <code>@team/playground-contracts</code> chứa schema dùng chung. Tên chỉ để minh họa. Không kéo mã Node, MCP SDK hay extension vào bundle React.</p>
+<p>Dùng pnpm workspace. Ba package dự kiến là <code>@ui-state-playground/core</code> cho browser, <code>@ui-state-playground/mcp</code> cho Node và <code>@ui-state-playground/contracts</code> chứa schema dùng chung. Package cuối chỉ dùng trong repo và được gộp vào hai package kia. Không kéo mã Node, MCP SDK hay extension vào bundle React.</p>
 <figure><figcaption>Workspace</figcaption><pre><code>apps/demo-react/                    Màn hình thành viên, server đếm request thật
 packages/contracts/                 Zod schema v1, registry, lệnh và kết quả bridge
 packages/playground-mcp/            MCP stdio, tools, quyền, phiên, WebSocket server
@@ -320,7 +320,8 @@ packages/playground/
   src/index.ts                      API khởi động
 scenarios/                          JSON kiểm thử có version
 tests/e2e/                          Playwright trên trình duyệt
-tests/consumer/                     App sạch cài tarball</code></pre></figure>
+example/                            App sạch cài tarball
+tests/example/                      Kiểm tra app đó ngoài repo</code></pre></figure>
 <ul><li>TypeScript strict, tsdown, pnpm, Biome, Vitest và Playwright. Khóa phiên bản sau khi thử cài với React và Node của team. React và ReactDOM là peer dependencies của phần giao diện. Không bundle thêm React.</li>
 <li>Core nhận cấu hình và request đã chuẩn hóa, trả quyết định mock hoặc chặn. Không đọc DOM, không dùng singleton. Dùng Zustand vanilla cho trạng thái phiên và panel. Mỗi phiên có bộ đếm độc lập.</li>
 <li>React mount bằng root riêng trong Shadow DOM, inject CSS đã build vào root. Chỉ dùng một số icon Lucide nếu cần. Không kế thừa theme app ngoài các biến có chủ đích.</li>
@@ -348,7 +349,7 @@ tests/consumer/                     App sạch cài tarball</code></pre></figure
 <p>App sở hữu danh sách endpoint, đường dẫn, origin và cách refresh. Package sở hữu vòng đời worker, panel và scenario. File người dùng import chỉ được tham chiếu endpoint đã đăng ký. API dưới đây dùng để review thiết kế.</p>
 <figure><figcaption>Tích hợp Vite</figcaption><pre><code>// Vite demo. Đây là file bootstrap đứng trước cả module gọi API.
 if (import.meta.env.DEV &amp;&amp; import.meta.env.VITE_PLAYGROUND === '1') {
-  const { startPlayground } = await import('@team/playground')
+  const { startPlayground } = await import('@ui-state-playground/core')
   const { config } = await import('./playground.config')
   const session = await startPlayground(config)
   import.meta.hot?.dispose(() =&gt; session.dispose())
@@ -437,7 +438,7 @@ pnpm typecheck
 pnpm test
 pnpm build
 pnpm test:e2e
-pnpm test:consumer
+pnpm test:example
 pnpm test:production</code></pre></figure>
 <p>CI chạy Chromium làm chuẩn cho pilot. Nếu team dùng trình duyệt khác, thêm smoke test trên trình duyệt đó trước khi tuyên bố hỗ trợ. Không dùng duy nhất kết quả unit test làm bằng chứng tích hợp.</p>
 </section>

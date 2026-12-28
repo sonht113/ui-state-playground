@@ -41,7 +41,7 @@ File chỉ tái tạo điều kiện mạng và dữ liệu giả. Cần ghi l�
 
 ## 2. Thiết kế tối thiểu
 
-Dùng pnpm workspace. Ba package dự kiến là `@team/playground` cho browser, `@team/playground-mcp` cho Node và `@team/playground-contracts` chứa schema dùng chung. Tên chỉ để minh họa. Không kéo mã Node, MCP SDK hay extension vào bundle React.
+Dùng pnpm workspace. Ba package dự kiến là `@ui-state-playground/core` cho browser, `@ui-state-playground/mcp` cho Node và `@ui-state-playground/contracts` chứa schema dùng chung. Package cuối chỉ dùng trong repo và được gộp vào hai package kia. Không kéo mã Node, MCP SDK hay extension vào bundle React.
 
 ```text
 apps/demo-react/                    Màn hình thành viên, server đếm request thật
@@ -59,7 +59,8 @@ packages/playground/
   src/index.ts                      API khởi động
 scenarios/                          JSON kiểm thử có version
 tests/e2e/                          Playwright trên trình duyệt
-tests/consumer/                     App sạch cài tarball
+example/                            App sạch cài tarball
+tests/example/                      Kiểm tra app đó ngoài repo
 ```
 
 - TypeScript strict, tsdown, pnpm, Biome, Vitest và Playwright. Khóa phiên bản sau khi thử cài với React và Node của team. React và ReactDOM là peer dependencies của phần giao diện. Không bundle thêm React.
@@ -99,7 +100,7 @@ App sở hữu danh sách endpoint, đường dẫn, origin và cách refresh. P
 ```ts
 // Vite demo. Đây là file bootstrap đứng trước cả module gọi API.
 if (import.meta.env.DEV && import.meta.env.VITE_PLAYGROUND === '1') {
-  const { startPlayground } = await import('@team/playground')
+  const { startPlayground } = await import('@ui-state-playground/core')
   const { config } = await import('./playground.config')
   const session = await startPlayground(config)
   import.meta.hot?.dispose(() => session.dispose())
@@ -253,7 +254,7 @@ Khởi động hai tab và hai client lần lượt. Khi có tranh chấp, yêu 
 - [ ] USP-15 · 4h · CLI init hỗ trợ Vite, có dry run, in hướng dẫn bootstrap, không ghi đè config. Chạy hai lần không nhân đôi. Dùng worker khớp phiên bản MSW và serve qua dev middleware khi chạy local. Với build test HTTPS, chỉ xuất worker khi bật cờ test. Không chép cố định vào public.
 - [ ] USP-16 · 4h · Đóng gói bằng pnpm pack, cài tarball vào consumer sạch, kiểm tra exports, types, React peer, worker, cold start và cleanup. Viết riêng hướng dẫn tích hợp cho app pilot đã chọn ở PR 01.
 
-Nghiệm thu bằng cài đặt từ tarball mà không dựa vào alias workspace. Nếu Next là app pilot, thử client boundary từ PR 01 và ghi rõ route, bundler, giới hạn. Chưa xác nhận Next nếu chỉ test app Vite.
+Nghiệm thu bằng cài đặt từ tarball mà không dựa vào alias workspace. Phần đóng gói và app sạch đã làm sớm ngày 28/12/2026, còn hướng dẫn cho app thật. Nếu Next là app pilot, thử client boundary từ PR 01 và ghi rõ route, bundler, giới hạn. Chưa xác nhận Next nếu chỉ test app Vite.
 
 ### PR 09 · Kiểm thử hồi quy và production · 8 giờ
 
@@ -315,7 +316,7 @@ pnpm typecheck
 pnpm test
 pnpm build
 pnpm test:e2e
-pnpm test:consumer
+pnpm test:example
 pnpm test:production
 ```
 

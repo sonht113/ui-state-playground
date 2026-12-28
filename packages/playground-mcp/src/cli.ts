@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { DEFAULT_BRIDGE_PORT, ScenarioId } from '@team/playground-contracts'
+import { DEFAULT_BRIDGE_PORT, ScenarioId } from '@ui-state-playground/contracts'
+import packageJson from '../package.json' with { type: 'json' }
 import { Bridge, BridgeError, parseOrigins } from './bridge.ts'
 
 const bridge = new Bridge(
   parseOrigins(process.env.PLAYGROUND_ORIGINS ?? 'http://localhost:5173,http://localhost:5174'),
   Number(process.env.PLAYGROUND_PORT ?? DEFAULT_BRIDGE_PORT),
 )
-const server = new McpServer({ name: 'ui-state-playground', version: '0.0.0' })
+const server = new McpServer({ name: 'ui-state-playground', version: packageJson.version })
 
 const HINT = {
   disconnected:

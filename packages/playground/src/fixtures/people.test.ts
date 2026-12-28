@@ -1,4 +1,4 @@
-import { SCENARIO_LIMITS } from '@team/playground-contracts'
+import { SCENARIO_LIMITS } from '@ui-state-playground/contracts'
 import { expect, test } from 'vitest'
 import { toUser } from '../../../../apps/pilot/src/people.ts'
 import { checkPeople, generatePeople, LONG_NAME, type PeopleOptions } from './people.ts'
