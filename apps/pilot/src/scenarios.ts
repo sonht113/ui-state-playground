@@ -1,0 +1,66 @@
+import type { User } from '../shared/users.ts'
+
+// Synthetic people only.
+const users: User[] = [
+  { id: 7, name: 'Minh Anh', role: 'admin', email: 'mock7@test.example', active: true },
+  { id: 42, name: 'Lan Hương', role: 'member', email: 'mock42@test.example', active: true },
+]
+
+// Every screen reads the same rows, so a deleted user disappears from all of them.
+const reads = (delayMs = 0) =>
+  ['users.list', 'users.detail', 'stats.total', 'stats.roles', 'activities.list'].map(
+    (endpoint) => ({
+      endpoint,
+      responses: [{ status: 200, delayMs, fixture: 'users' }],
+      afterLast: 'repeatLast',
+    }),
+  )
+
+const deletes = (id: number, ...failures: object[]) => ({
+  endpoint: 'users.delete',
+  params: { id: String(id) },
+  responses: [...failures, { status: 204, delayMs: 100, remove: { fixture: 'users', id } }],
+  afterLast: 'block',
+})
+
+export const scenarios = [
+  {
+    version: 1,
+    id: 'normal',
+    name: 'Bình thường',
+    fixtures: { users },
+    rules: [...reads(), deletes(7), deletes(42)],
+  },
+  { version: 1, id: 'empty', name: 'Danh sách rỗng', fixtures: { users: [] }, rules: reads() },
+  {
+    version: 1,
+    id: 'slow',
+    name: 'Tải chậm 3 giây',
+    fixtures: { users },
+    rules: reads(3000),
+  },
+  {
+    version: 1,
+    id: 'delete-forbidden',
+    name: 'Không có quyền xóa',
+    fixtures: { users },
+    rules: [
+      ...reads(),
+      {
+        endpoint: 'users.delete',
+        responses: [{ status: 403, body: { code: 'FORBIDDEN' } }],
+        afterLast: 'repeatLast',
+      },
+    ],
+  },
+  {
+    version: 1,
+    id: 'delete-retry',
+    name: 'Xóa Lan Hương lỗi một lần rồi thành công',
+    fixtures: { users },
+    rules: [
+      ...reads(),
+      deletes(42, { status: 500, delayMs: 300, body: { code: 'DELETE_FAILED' } }),
+    ],
+  },
+]

@@ -1,16 +1,11 @@
-import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { playground } from '@team/playground/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig } from 'vite'
 
-// The worker only exists in builds made with VITE_PLAYGROUND=1.
-const mockWorker = (): Plugin => ({
-  name: 'pilot-mock-worker',
-  apply: () => process.env.VITE_PLAYGROUND === '1',
-  generateBundle() {
-    const path = createRequire(import.meta.url).resolve('@team/playground/mockServiceWorker.js')
-    this.emitFile({ type: 'asset', fileName: 'mockServiceWorker.js', source: readFileSync(path) })
-  },
+// For `vite` on its own. The test server must be running to answer these.
+const testServer = process.env.TEST_SERVER ?? 'http://localhost:5174'
+
+export default defineConfig({
+  plugins: [react(), playground()],
+  server: { proxy: { '/api/': testServer, '/__test/': testServer } },
 })
-
-export default defineConfig({ plugins: [react(), mockWorker()] })

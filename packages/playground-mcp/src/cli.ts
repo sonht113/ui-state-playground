@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { DEFAULT_BRIDGE_PORT, Preset } from '@team/playground-contracts'
+import { DEFAULT_BRIDGE_PORT, ScenarioId } from '@team/playground-contracts'
 import { Bridge, BridgeError, parseOrigins } from './bridge.ts'
 
 const bridge = new Bridge(
@@ -17,6 +17,11 @@ const HINT = {
   timeout: 'Tab không trả lời. Gọi get_scenario_state để kiểm tra lại, không tự gửi lại đề xuất.',
 }
 
+const REFUSED = {
+  busy: 'Tab còn một đề xuất đang chờ quyết định hoặc đang áp dụng.',
+  unknown_preset: 'Tab không có kịch bản này. Gọi list_endpoints để lấy danh sách id.',
+}
+
 async function reply(run: () => Promise<object>) {
   try {
     return { content: [{ type: 'text' as const, text: JSON.stringify(await run()) }] }
@@ -30,13 +35,14 @@ async function reply(run: () => Promise<object>) {
 server.registerTool(
   'list_endpoints',
   {
-    description: 'Liệt kê API đã đăng ký của tab test đang ghép: alias, method và tên preset.',
+    description:
+      'Liệt kê API đã đăng ký (alias, method) và các kịch bản có sẵn (id, name) của tab test đang ghép.',
     annotations: { readOnlyHint: true },
   },
   () =>
     reply(async () => {
       const answer = await bridge.ask({ type: 'get_registry' })
-      return { endpoints: answer.type === 'registry' ? answer.registry : [] }
+      return answer.type === 'registry' ? answer.registry : {}
     }),
 )
 
@@ -44,15 +50,16 @@ server.registerTool(
   'apply_scenario',
   {
     description:
-      'Đề xuất đổi dữ liệu giả của users.list sang một preset. Chỉ tạo đề xuất: người dùng phải xác nhận trong tab. Sau đó gọi get_scenario_state để biết kết quả.',
-    inputSchema: { preset: Preset },
+      'Đề xuất chạy một kịch bản có sẵn từ đầu, dùng id lấy từ list_endpoints. Chỉ tạo đề xuất: người dùng phải xác nhận trong tab. Sau đó gọi get_scenario_state để biết kết quả.',
+    inputSchema: { preset: ScenarioId },
   },
   ({ preset }) =>
     reply(async () => {
       const answer = await bridge.ask({ type: 'propose', preset })
-      return answer.type === 'proposed' && answer.accepted
-        ? { status: 'pending', preset }
-        : { status: 'busy', message: 'Tab còn một đề xuất đang chờ quyết định hoặc đang áp dụng.' }
+      const result = answer.type === 'proposed' ? answer.result : 'busy'
+      return result === 'pending'
+        ? { status: result, preset }
+        : { status: result, message: REFUSED[result] }
     }),
 )
 
@@ -60,7 +67,7 @@ server.registerTool(
   'get_scenario_state',
   {
     description:
-      'Đọc trạng thái từ tab đang ghép: preset hiện tại, số dòng giả và kết quả đề xuất gần nhất. applied_unused nghĩa là đã đổi nhưng màn hình đang mở không gọi API này: hãy nhắc người dùng mở màn hình có dùng.',
+      'Đọc trạng thái từ tab đang ghép: preset hiện tại, số dòng giả còn lại và kết quả đề xuất gần nhất. applied_unused nghĩa là đã đổi nhưng màn hình đang mở không gọi API này: hãy nhắc người dùng mở màn hình có dùng.',
     annotations: { readOnlyHint: true },
   },
   () =>

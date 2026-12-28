@@ -1,25 +1,29 @@
 import { z } from 'zod'
 
+import { Method } from './endpoints.ts'
+import { ScenarioId } from './scenario.ts'
+
 export * from './endpoints.ts'
 export * from './scenario.ts'
 
 export const DEFAULT_BRIDGE_PORT = 4319
 
-export const Preset = z.enum(['normal', 'empty'])
-export type Preset = z.infer<typeof Preset>
-
 export const TabState = z.strictObject({
-  preset: Preset,
-  rowCount: z.number().int().min(0).max(1000),
+  /** Id of the running scenario. */
+  preset: ScenarioId,
+  /** Rows left in each fixture. */
+  rows: z.record(z.string(), z.int().min(0)),
   proposal: z
     .strictObject({
-      preset: Preset,
+      preset: ScenarioId,
       status: z.enum([
         'pending',
         'applying',
         'applied',
-        // The preset changed, but the open screen did not request the endpoint.
+        // The scenario changed, but the open screen did not request anything it answers.
         'applied_unused',
+        // Another scenario was chosen in the tab before this one finished loading.
+        'replaced',
         'rejected',
         'expired',
         'cancelled',
@@ -30,13 +34,11 @@ export const TabState = z.strictObject({
 })
 export type TabState = z.infer<typeof TabState>
 
-export const Registry = z.array(
-  z.strictObject({
-    alias: z.literal('users.list'),
-    method: z.literal('GET'),
-    presets: z.array(Preset),
-  }),
-)
+/** What Claude may know about the tab. Paths and origins are left out. */
+export const Registry = z.strictObject({
+  endpoints: z.array(z.strictObject({ alias: z.string(), method: Method })),
+  presets: z.array(z.strictObject({ id: ScenarioId, name: z.string() })),
+})
 export type Registry = z.infer<typeof Registry>
 
 const requestId = z.uuid()
@@ -45,8 +47,12 @@ export const TabMessage = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('pair'), code: z.string().max(32) }),
   z.strictObject({ type: z.literal('registry'), requestId, registry: Registry }),
   z.strictObject({ type: z.literal('state'), requestId, state: TabState }),
-  // accepted: false means another proposal is still waiting for the user or being applied.
-  z.strictObject({ type: z.literal('proposed'), requestId, accepted: z.boolean() }),
+  z.strictObject({
+    type: z.literal('proposed'),
+    requestId,
+    // busy: another proposal is still waiting for the user or being applied.
+    result: z.enum(['pending', 'busy', 'unknown_preset']),
+  }),
 ])
 export type TabMessage = z.infer<typeof TabMessage>
 
@@ -55,6 +61,6 @@ export const ServerMessage = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('pair_error'), reason: z.enum(['invalid_code', 'busy']) }),
   z.strictObject({ type: z.literal('get_registry'), requestId }),
   z.strictObject({ type: z.literal('get_state'), requestId }),
-  z.strictObject({ type: z.literal('propose'), requestId, preset: Preset }),
+  z.strictObject({ type: z.literal('propose'), requestId, preset: ScenarioId }),
 ])
 export type ServerMessage = z.infer<typeof ServerMessage>

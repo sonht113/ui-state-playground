@@ -170,7 +170,7 @@ test.describe('có Playground', () => {
   test('màn hình không dùng API đó thì nói rõ là chưa thấy thay đổi', async ({ page }) => {
     const client = await connectClient(PILOT)
     try {
-      await page.goto(ON)
+      await page.goto(`${ON}/khong-co-trang-nay`)
       await pair(page, await readPairingCode(PILOT))
       await expect(page.getByTestId('connection')).toHaveText('Đã ghép với Claude')
       await callTool(client, 'apply_scenario', { preset: 'empty' })
@@ -184,13 +184,181 @@ test.describe('có Playground', () => {
     }
   })
 
-  test('API chưa có kịch bản bị chặn, xóa lỗi thì dòng hiện lại', async ({ page, request }) => {
+  const choose = (page: Page, name: string) => page.getByLabel('Kịch bản').selectOption(name)
+  const statusOf = (page: Page, method: string, path: string) =>
+    page.evaluate(
+      async ([method, path]) => {
+        const response = await fetch(path as string, { method })
+        return [response.status, (await response.json()).code]
+      },
+      [method, path],
+    )
+
+  test('mọi màn hình dùng chung dữ liệu giả, xóa xong thì mất ở tất cả', async ({
+    page,
+    request,
+  }) => {
     await page.goto(ON)
-    await expect(page.getByRole('alert')).toHaveCount(3)
+    await expect(page.getByRole('region', { name: 'Thành viên' })).toContainText('2 người')
+    await expect(page.getByRole('region', { name: 'Hoạt động' })).toContainText('Lan Hương')
+
+    await choose(page, 'Xóa Lan Hương lỗi một lần rồi thành công')
     await page.getByRole('link', { name: 'Thành viên' }).click()
     await page.getByRole('button', { name: 'Xóa Lan Hương' }).click()
-    await expect(page.getByRole('alert')).toContainText('HTTP 501')
+    await expect(page.getByRole('alert')).toContainText('HTTP 500')
     await expect(row(page, 'Lan Hương')).toBeVisible()
+    await page.getByRole('button', { name: 'Thử lại' }).click()
+    await expect(page.getByTestId('total')).toHaveText('1 thành viên')
+
+    await page.getByRole('link', { name: 'Tổng quan' }).click()
+    await expect(page.getByRole('region', { name: 'Thành viên' })).toContainText('1 người')
+    await expect(page.getByRole('region', { name: 'Hoạt động' })).not.toContainText('Lan Hương')
+    expect(await statusOf(page, 'GET', '/api/users/42')).toEqual([404, 'NOT_FOUND'])
+
+    await page.getByRole('button', { name: 'Chạy lại' }).click()
+    await expect(page.getByRole('region', { name: 'Thành viên' })).toContainText('2 người')
+    expect(await realRequests(request, ON)).toBe(0)
+  })
+
+  test('không có quyền xóa thì dòng hiện lại', async ({ page, request }) => {
+    await page.goto(`${ON}/users`)
+    await choose(page, 'Không có quyền xóa')
+    await page.getByRole('button', { name: 'Xóa Lan Hương' }).click()
+    await expect(page.getByRole('alert')).toContainText('không có quyền')
+    await expect(row(page, 'Lan Hương')).toBeVisible()
+    expect(await realRequests(request, ON)).toBe(0)
+  })
+
+  test('đổi kịch bản khi đang tải chậm: hết loading ngay, dữ liệu cũ không quay lại', async ({
+    page,
+  }) => {
+    await page.goto(`${ON}/users`)
+    await expect(page.getByTestId('total')).toHaveText('2 thành viên')
+    await choose(page, 'Tải chậm 3 giây')
+    await expect(page.getByText('Đang tải…')).toBeVisible()
+    await choose(page, 'Danh sách rỗng')
+    await expect(page.getByTestId('total')).toHaveText('0 thành viên', { timeout: 1500 })
+    // Longer than the delay of the scenario that was left.
+    await page.waitForTimeout(3300)
+    await expect(page.getByTestId('total')).toHaveText('0 thành viên')
+    await expect(page.getByTestId('preset')).toHaveText('empty')
+  })
+
+  test('request ngoài kịch bản bị chặn, file ngoài /api/ vẫn tải được', async ({
+    page,
+    request,
+  }) => {
+    await page.goto(`${ON}/users`)
+    await expect(page.getByTestId('total')).toHaveText('2 thành viên')
+    for (const [method, path] of [
+      ['PUT', '/api/users'],
+      ['GET', '/api/usersss'],
+      ['GET', '/api/'],
+      ['POST', '/api/users/42'],
+      ['DELETE', '/api/users/999'],
+    ] as const) {
+      expect(await statusOf(page, method, path)).toEqual([501, 'MOCK_UNHANDLED'])
+    }
+    expect(await page.evaluate(async () => (await fetch('/pilot-sw.js')).status)).toBe(200)
+    expect(await realRequests(request, ON)).toBe(0)
+  })
+
+  test('không lọt request thật sau khi Chrome tắt worker hoặc tải lại bỏ qua cache', async ({
+    page,
+    context,
+    request,
+  }) => {
+    await page.goto(`${ON}/users`)
+    await expect(page.getByTestId('total')).toHaveText('2 thành viên')
+    const cdp = await context.newCDPSession(page)
+    await cdp.send('ServiceWorker.enable')
+    await cdp.send('ServiceWorker.stopAllWorkers')
+    await page.getByLabel('Tìm theo tên').fill('lan')
+    await expect(page.getByTestId('total')).toHaveText('1 thành viên')
+    expect(await realRequests(request, ON)).toBe(0)
+
+    // Leaves the page without a worker, so it has to reload itself once.
+    await cdp.send('Page.reload', { ignoreCache: true })
+    await expect(page.getByTestId('total')).toHaveText('1 thành viên')
+    await expect(page.getByLabel('Playground')).toHaveCount(1)
+    expect(await realRequests(request, ON)).toBe(0)
+  })
+
+  test('app đăng ký worker muộn thì bị chặn, trừ worker cho đường dẫn khác', async ({
+    page,
+    request,
+  }) => {
+    await page.goto(`${ON}/users`)
+    await expect(page.getByTestId('total')).toHaveText('2 thành viên')
+    const register = (scope: string) =>
+      page.evaluate(
+        (scope) =>
+          navigator.serviceWorker.register('/pilot-sw.js', { scope }).then(
+            () => 'ok',
+            (error) => String(error),
+          ),
+        scope,
+      )
+    expect(await register('/')).toContain('không cho đăng ký /pilot-sw.js')
+    await expect(page.getByLabel('Playground')).toContainText('Đã chặn app đăng ký')
+    // Does not cover this page, for example a push worker.
+    expect(await register('/push/')).toBe('ok')
+    await page.getByLabel('Tìm theo tên').fill('lan')
+    await expect(page.getByTestId('total')).toHaveText('1 thành viên')
+    expect(await realRequests(request, ON)).toBe(0)
+  })
+
+  test('tab khác thay worker: vẫn chặn khi worker mới còn chờ, thay xong thì tự tải lại', async ({
+    page,
+    context,
+    request,
+  }) => {
+    const cdp = await context.newCDPSession(page)
+    await cdp.send('ServiceWorker.enable')
+    await page.goto(`${ON}/users`)
+    await expect(page.getByTestId('total')).toHaveText('2 thành viên')
+
+    // Chrome keeps the new worker waiting while the mock worker is still answering.
+    await choose(page, 'Tải chậm 3 giây')
+    await expect(page.getByText('Đang tải…')).toBeVisible()
+    const other = await context.newPage()
+    await openWith(other, `${ON}/khong-co-trang-nay`, { mockOff: true, ownWorker: true })
+    const waiting = () =>
+      page.evaluate(
+        async () => (await navigator.serviceWorker.getRegistration())?.waiting?.scriptURL,
+      )
+    await expect.poll(waiting).toBe(`${ON}/pilot-sw.js`)
+    expect(await statusOf(page, 'PUT', '/api/users')).toEqual([501, 'MOCK_UNHANDLED'])
+
+    // The app keeps sending while the worker is replaced. The reload takes about a second to begin.
+    await page.evaluate(() => {
+      setInterval(() => {
+        fetch('/api/users', { method: 'PUT' }).catch(() => {})
+        const xhr = new XMLHttpRequest()
+        xhr.open('PUT', '/api/users')
+        xhr.send()
+      }, 50)
+    })
+    // How long the new worker waits is up to Chrome, so stop the old one to let it in.
+    let reloads = 0
+    page.on('request', (sent) => {
+      if (sent.isNavigationRequest()) reloads++
+    })
+    await expect
+      .poll(
+        async () => {
+          // Never while the page is loading again, which would break the files it is fetching.
+          const isWaiting = await waiting().catch(() => null)
+          if (isWaiting) await cdp.send('ServiceWorker.stopAllWorkers')
+          return reloads
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(1)
+    // On start the pilot removes its own worker, because this tab has that option off.
+    await expect(page.getByTestId('preset')).toHaveText('normal')
+    await expect(page.getByTestId('total')).toHaveText('2 thành viên')
+    await expect(page.getByLabel('Playground')).toHaveCount(1)
     expect(await realRequests(request, ON)).toBe(0)
   })
 

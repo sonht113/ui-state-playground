@@ -1,6 +1,6 @@
 # Chạy demo với Claude
 
-Claude đề xuất đổi `users.list`, người dùng duyệt trong tab, chỉ tab đó đổi dữ liệu. Các ca cần thử nằm trong [hướng dẫn PoC](mcp-poc.md).
+Claude đề xuất một kịch bản API giả, người dùng duyệt trong tab, chỉ tab đó đổi dữ liệu. Không có Claude vẫn chọn được kịch bản trong khung Playground. Các ca cần thử nằm trong [hướng dẫn PoC](mcp-poc.md).
 
 ## Cài đặt
 
@@ -58,7 +58,12 @@ Ghi kết quả vào [biên bản](mcp-poc.md#biên-bản-và-quyết-định).
 
 `pnpm pilot` mở app "Quản lý thành viên" ở `http://localhost:5174`, có tìm kiếm, phân trang, trang chi tiết, cache và tự gọi lại. Ghép với Claude giống demo. Phần **Tùy chọn thử nghiệm** cuối trang bật được bản xóa bị lỗi, tự gọi lại khi xóa, service worker riêng và tắt mock.
 
-Khi bật mock, chỉ danh sách thành viên có dữ liệu. Trang tổng quan, chi tiết và nút **Xóa** báo lỗi 501 cho đến PR 03. Muốn dùng đầy đủ thì chọn **Tắt mock**.
+Khi bật mock, mọi trang có dữ liệu giả. Chọn kịch bản trong khung **MOCK ĐANG BẬT**, hoặc nhờ Claude:
+
+- **Bình thường**, **Danh sách rỗng**, **Tải chậm 3 giây**, **Không có quyền xóa**.
+- **Xóa Lan Hương lỗi một lần rồi thành công**: vào **Thành viên**, bấm **Xóa** ở dòng Lan Hương sẽ lỗi 500 và dòng vẫn còn, bấm **Thử lại** thì mất. **Chạy lại** đưa về ban đầu.
+
+Sửa code pilot và xem ngay: để `pnpm pilot` chạy, mở thêm `VITE_PLAYGROUND=1 pnpm --filter pilot exec vite`. Muốn ghép với Claude ở bản này thì thêm cổng Vite in ra vào `PLAYGROUND_ORIGINS`.
 
 ## Đặt lên URL HTTPS test
 
@@ -72,6 +77,7 @@ Khi bật mock, chỉ danh sách thành viên có dữ liệu. Trang tổng quan
 ## Giới hạn
 
 - Trang mã ghép chỉ mở được trên máy đang chạy server, nhưng chương trình khác trên cùng máy vẫn đọc được mã.
-- Tải lại tab làm mất phiên ghép và đưa preset về `normal`.
-- Nút **Xóa** khi bật mock luôn báo lỗi vì DELETE chưa có kịch bản, request bị chặn chứ không tới server. Kịch bản 500 rồi 204 đã chạy được trong unit test, có trong tab từ PR 03.
-- Chưa có kịch bản JSON, panel đầy đủ hay bộ cài `.mcpb`.
+- Tải lại tab làm mất phiên ghép và quay về kịch bản đầu tiên.
+- API không có trong kịch bản bị chặn và báo 501, không tới server. Ở demo, **Xóa** chỉ chạy với kịch bản xóa.
+- Mock không chặn WebSocket, và link mở tab mới có `rel="noreferrer"` vẫn đi tới server thật.
+- Chưa sửa hay nhập được file JSON trong tab, chưa có panel đầy đủ hay bộ cài `.mcpb`.

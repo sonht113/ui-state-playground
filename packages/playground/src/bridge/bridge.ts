@@ -1,13 +1,6 @@
-import {
-  type Preset,
-  type Registry,
-  ServerMessage,
-  type TabMessage,
-  type TabState,
-} from '@team/playground-contracts'
+import { ServerMessage, type TabMessage, type TabState } from '@team/playground-contracts'
 import { createStore } from 'zustand/vanilla'
-import type { MockState } from '../browser/mock.ts'
-import type { PlaygroundConfig, Row } from '../index.ts'
+import type { Session } from '../session.ts'
 
 const PROPOSAL_TTL_MS = 120_000
 const ERRORS = {
@@ -18,24 +11,15 @@ const ERRORS = {
 type BridgeState = {
   connection: 'off' | 'connecting' | 'paired'
   error: string | null
-  preset: Preset
   proposal: TabState['proposal']
 }
 
 export type Bridge = ReturnType<typeof createBridge>
 
-export function createBridge<T extends Row>(
-  config: PlaygroundConfig<T>,
-  mock: MockState,
-  bridgePort: number,
-) {
-  const { refresh } = config
-  const { alias, presets } = config.endpoint
-  const registry: Registry = [{ alias, method: 'GET', presets: Object.keys(presets) as Preset[] }]
+export function createBridge(session: Session, bridgePort: number) {
   const store = createStore<BridgeState>(() => ({
     connection: 'off',
     error: null,
-    preset: mock.preset,
     proposal: null,
   }))
 
@@ -80,22 +64,27 @@ export function createBridge<T extends Row>(
           error = ERRORS[message.reason]
           break
         case 'get_registry':
-          reply({ type: 'registry', requestId: message.requestId, registry })
+          reply({ type: 'registry', requestId: message.requestId, registry: session.registry })
           break
         case 'get_state': {
-          const { preset, proposal } = store.getState()
-          const state = { preset, rowCount: presets[preset].length, proposal }
+          const state = {
+            preset: session.store.getState().scenario.id,
+            rows: session.countRows(),
+            proposal: store.getState().proposal,
+          }
           reply({ type: 'state', requestId: message.requestId, state })
           break
         }
         case 'propose': {
           const status = store.getState().proposal?.status
-          const accepted = status !== 'pending' && status !== 'applying'
-          if (accepted) {
+          let result: 'pending' | 'busy' | 'unknown_preset' = 'pending'
+          if (!session.scenarios.some(({ id }) => id === message.preset)) result = 'unknown_preset'
+          else if (status === 'pending' || status === 'applying') result = 'busy'
+          else {
             store.setState({ proposal: { preset: message.preset, status: 'pending' } })
             expiry = setTimeout(() => settle('expired'), PROPOSAL_TTL_MS)
           }
-          reply({ type: 'proposed', requestId: message.requestId, accepted })
+          reply({ type: 'proposed', requestId: message.requestId, result })
           break
         }
       }
@@ -113,14 +102,8 @@ export function createBridge<T extends Row>(
     if (proposal?.status !== 'pending') return
     clearTimeout(expiry)
     const applying = { ...proposal, status: 'applying' as const }
-    const servedBefore = mock.served
-    mock.preset = proposal.preset
-    store.setState({ preset: proposal.preset, proposal: applying })
-    // Reported as applied only once the app has received the new data.
-    const status = await refresh().then(
-      () => (mock.served > servedBefore ? 'applied' : 'applied_unused'),
-      () => 'failed' as const,
-    )
+    store.setState({ proposal: applying })
+    const status = await session.apply(proposal.preset)
     // Pairing again clears the proposal, so this result may no longer have a place.
     if (store.getState().proposal === applying) settle(status)
   }

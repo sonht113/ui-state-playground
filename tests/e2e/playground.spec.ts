@@ -75,8 +75,18 @@ test('từ chối rồi duyệt chỉ đổi tab đã ghép', async ({ context, 
   await expect(a.getByTestId('connection')).toHaveText('Đã ghép với Claude')
   const endpoints = await call('list_endpoints')
   expect(endpoints).toEqual({
-    endpoints: [{ alias: 'users.list', method: 'GET', presets: ['normal', 'empty'] }],
+    endpoints: [
+      { alias: 'users.list', method: 'GET' },
+      { alias: 'users.delete', method: 'DELETE' },
+    ],
+    presets: [
+      { id: 'normal', name: 'Bình thường' },
+      { id: 'empty', name: 'Danh sách rỗng' },
+      { id: 'users-delete-retry', name: 'Xóa thất bại một lần rồi thành công' },
+    ],
   })
+
+  expect((await call('apply_scenario', { preset: 'missing' })).status).toBe('unknown_preset')
 
   // Reject.
   expect(await call('apply_scenario', { preset: 'empty' })).toEqual({
@@ -89,7 +99,7 @@ test('từ chối rồi duyệt chỉ đổi tab đã ghép', async ({ context, 
   expect(await call('get_scenario_state')).toEqual({
     status: 'connected',
     preset: 'normal',
-    rowCount: 2,
+    rows: { users: 2 },
     proposal: { preset: 'empty', status: 'rejected' },
   })
   await expect(rows(a)).toHaveCount(2)
@@ -103,7 +113,7 @@ test('từ chối rồi duyệt chỉ đổi tab đã ghép', async ({ context, 
   expect(await call('get_scenario_state')).toEqual({
     status: 'connected',
     preset: 'empty',
-    rowCount: 0,
+    rows: { users: 0 },
     proposal: { preset: 'empty', status: 'applied' },
   })
   await b.getByRole('button', { name: 'Tải lại danh sách' }).click()
@@ -164,6 +174,51 @@ test('thiếu worker thì dừng app, không gọi API thật', async ({ page, c
   await context.route('**/mockServiceWorker.js', (route) => route.fulfill({ status: 404 }))
   await page.goto('/')
   await expect(page.getByRole('alert')).toContainText('app test đã dừng')
+  expect((await (await request.get('/__test/counter')).json()).apiRequests).toBe(0)
+})
+
+test('worker không bao giờ sẵn sàng thì báo lỗi, không để trang trắng', async ({
+  page,
+  context,
+  request,
+}) => {
+  await context.route('**/mockServiceWorker.js', () => {})
+  await page.goto('/')
+  await expect(page.getByRole('alert')).toContainText('Service worker chưa sẵn sàng', {
+    timeout: 15_000,
+  })
+  expect((await (await request.get('/__test/counter')).json()).apiRequests).toBe(0)
+})
+
+test('file mẫu của plan: Claude đề xuất, xóa lỗi 500 rồi 204, chạy lại từ đầu', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/')
+  await pair(page, await readCode())
+  await expect(page.getByTestId('connection')).toHaveText('Đã ghép với Claude')
+  await call('apply_scenario', { preset: 'users-delete-retry' })
+  const proposal = page.getByRole('region', { name: 'Đề xuất từ Claude' })
+  await expect(proposal).toContainText('users.delete id=42: 500 sau 300 ms → 204 sau 100 ms')
+  await page.getByRole('button', { name: 'Xác nhận' }).click()
+  await expect(page.getByTestId('proposal')).toHaveText('đã áp dụng')
+
+  const status = () =>
+    page.evaluate(async () => (await fetch('/api/users/42', { method: 'DELETE' })).status)
+  for (let run = 0; run < 3; run++) {
+    await page.getByRole('button', { name: 'Xóa Lan Hương' }).click()
+    await expect(page.getByRole('alert')).toContainText('Không xóa được Lan Hương')
+    await expect(rows(page)).toHaveText(['7 · Minh Anh', '42 · Lan Hương'])
+    expect((await call('get_scenario_state')).rows).toEqual({ users: 2 })
+
+    await page.getByRole('button', { name: 'Thử lại' }).click()
+    await expect(rows(page)).toHaveText(['7 · Minh Anh'])
+    expect((await call('get_scenario_state')).rows).toEqual({ users: 1 })
+    expect(await status()).toBe(501)
+
+    await page.getByRole('button', { name: 'Chạy lại' }).click()
+    await expect(rows(page)).toHaveText(['7 · Minh Anh', '42 · Lan Hương'])
+  }
   expect((await (await request.get('/__test/counter')).json()).apiRequests).toBe(0)
 })
 

@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { type Endpoints, parseScenario } from '@team/playground-contracts'
+import { parseScenario } from '@team/playground-contracts'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { createEngine } from './engine.ts'
+import { type ApiEndpoint, createEngine } from './engine.ts'
 
 const ORIGIN = 'https://app.test'
-const endpoints: Endpoints = {
+const endpoints: Record<string, ApiEndpoint> = {
   'users.list': { method: 'GET', path: '/api/users' },
   'users.detail': { method: 'GET', path: '/api/users/:id' },
   'users.me': { method: 'GET', path: '/api/users/me' },
@@ -13,10 +13,10 @@ const endpoints: Endpoints = {
 }
 const sample = JSON.parse(readFileSync('docs/delete-retry.v1.json', 'utf8'))
 
-function start(input: unknown = sample) {
+function start(input: unknown = sample, custom = endpoints) {
   const result = parseScenario(input, endpoints)
   if (!result.ok) throw new Error(JSON.stringify(result.errors))
-  const engine = createEngine({ origin: ORIGIN, endpoints }, result.scenario)
+  const engine = createEngine({ origin: ORIGIN, endpoints: custom }, result.scenario)
   const send = (method: string, path: string, signal?: AbortSignal) => {
     const reply = engine.handle({ method, url: new URL(path, ORIGIN).href, signal })
     // Some tests look at the failure only after advancing the clock.
@@ -166,9 +166,37 @@ test('serves several endpoints with their own turns', async () => {
   expect(await send('GET', '/api/users/me')).toEqual({ status: 403 })
 })
 
-test('ignores the query and names the fixture, so the app can page through it', async () => {
-  const { send } = start()
-  expect(await send('GET', '/api/users?q=lan&page=2')).toMatchObject({ fixture: 'users' })
+test('lets the app shape fixture rows, and answers 404 when none fits', async () => {
+  const { send, remove, getLog, countRows } = start(
+    withRules({
+      endpoint: 'users.detail',
+      responses: [{ status: 200, fixture: 'users' }],
+      afterLast: 'repeatLast',
+    }),
+    {
+      ...endpoints,
+      'users.list': {
+        method: 'GET',
+        path: '/api/users',
+        respond: (rows, { url }) => ({ total: rows.length, page: url.searchParams.get('page') }),
+      },
+      'users.detail': {
+        method: 'GET',
+        path: '/api/users/:id',
+        respond: (rows, { params }) => rows.find((row) => String(row.id) === params.id),
+      },
+    },
+  )
+  expect(await send('GET', '/api/users?page=2')).toEqual({
+    status: 200,
+    body: { total: 2, page: '2' },
+  })
+  expect((await send('GET', '/api/users/42')).body).toEqual({ id: 42, name: 'Lan Hương' })
+  await remove()
+  await remove()
+  expect(await send('GET', '/api/users/42')).toEqual({ status: 404, body: { code: 'NOT_FOUND' } })
+  expect(getLog().at(-1)).toMatchObject({ status: 404, outcome: 'answered' })
+  expect(countRows()).toEqual({ users: 1 })
 })
 
 test.each([

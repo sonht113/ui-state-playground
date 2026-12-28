@@ -107,9 +107,9 @@ if (import.meta.env.DEV && import.meta.env.VITE_PLAYGROUND === '1') {
 await import('./mount-app')
 ```
 
-- `config` khai báo API origin, prefix `/api/`, endpoint `users.list = GET /api/users` và `users.delete = DELETE /api/users/:id`, preset mặc định và hook refresh nếu cần. Serve worker ở root của dev origin. Chỉ bật trên origin dành cho test. Ví dụ dưới đây dành cho dev local. Với HTTPS của QC, dùng build test cô lập có cờ riêng và worker cùng origin. Không phục vụ worker hoặc bridge từ build production.
+- `config` khai báo API origin (mặc định là origin của trang), prefix `/api/`, endpoint `users.list = GET /api/users` và `users.delete = DELETE /api/users/:id`, preset mặc định và hook refresh nếu cần. Serve worker ở root của dev origin. Chỉ bật trên origin dành cho test. Ví dụ dưới đây dành cho dev local. Với HTTPS của QC, dùng build test cô lập có cờ riêng và worker cùng origin. Không phục vụ worker hoặc bridge từ build production.
 - Khi bật, xác thực cấu hình, nạp scenario, chờ worker sẵn sàng rồi mới import app. Nếu worker thiếu hoặc có xung đột, hiển thị lỗi có hướng dẫn và dừng bootstrap app test. Không tự rơi về API thật. Khi tắt từ cấu hình, app chạy bình thường.
-- Khi đổi scenario hoặc chạy lại, hủy tác vụ đang chờ của phiên cũ, đặt lại dữ liệu, bộ đếm và cache của app. Mặc định tải lại trang với ID bản nháp lưu cục bộ, hỗ trợ hook của host thay thế khi đã kiểm thử. Không để response cũ ghi đè response mới.
+- Khi đổi scenario hoặc chạy lại, hủy tác vụ đang chờ của phiên cũ, đặt lại dữ liệu, bộ đếm và cache của app. Mặc định tải lại trang với ID bản nháp lưu cục bộ, hỗ trợ hook của host thay thế khi đã kiểm thử. Hiện app phải khai báo hook `refresh`, chưa có cách tải lại trang mặc định. Không để response cũ ghi đè response mới.
 - `dispose()` thu hồi listener, timer và UI của phiên, giải phóng MSW theo lifecycle, không hủy service worker của ứng dụng khác. Thu gọn panel vẫn giữ chế độ mock và dấu hiệu đang bật. Thoát bằng cấu hình rồi khởi động lại app test.
 - Với Next.js chỉ bật trong client boundary đã tách riêng cho test, chặn mount cây gọi API đến khi worker sẵn sàng. Không dùng biến Vite trong Next. Không thay đổi Server Component thành Client Component chỉ để thử tool.
 
@@ -152,7 +152,7 @@ Mẫu dùng cho test xuyên suốt. File độc lập phải trùng nội dung n
 **Quy tắc thực thi cần thống nhất trước khi viết UI**
 
 1. Registry của app ánh xạ endpoint sang method, origin và path. So khớp path theo segment, params so sánh chuỗi chính xác. Trong pilot bỏ qua query cho list. Không cho hai rule trùng hoặc chồng lấn. Từ chối endpoint lạ, origin tùy ý, code, regex do người dùng nhập và field ngoài schema.
-2. Mỗi rule có con trỏ riêng cho một phiên. Cấp số lượt ngay khi request khớp, trước khi chờ delay. Request bị hủy vẫn tiêu thụ lượt nhưng không áp dụng thay đổi dữ liệu. Request tới endpoint khác không làm nhảy lượt. Báo rõ khi thư viện host tự retry.
+2. Mỗi rule có con trỏ riêng cho một phiên. Cấp số lượt ngay khi request khớp, trước khi chờ delay. Request bị hủy vẫn tiêu thụ lượt nhưng không áp dụng thay đổi dữ liệu. Trong trình duyệt, MSW không báo khi app tự hủy request, nên quy tắc này mới đúng với request bị hủy do đổi kịch bản. DELETE do app tự hủy vẫn xóa dòng, giống server thật đã nhận lệnh. Request tới endpoint khác không làm nhảy lượt. Báo rõ khi thư viện host tự retry.
 3. Khi bắt đầu phiên, tạo bản sao fixture. GET trả snapshot hiện tại. Chỉ sau DELETE 204 hoàn tất mới xóa ID khỏi bản sao. Response 204 có body rỗng. GET tiếp theo trả danh sách mới. Export lấy bản gốc, không lấy danh sách đã xóa hoặc vị trí bộ đếm.
 4. Hết lượt thì lặp phản hồi cuối nếu chọn repeatLast hoặc trả lỗi mock có mã rõ nếu chọn block. Chặn mọi request không khớp trong phạm vi API đã cấu hình, kể cả khi cấu hình sai. Asset và HMR ngoài phạm vi vẫn hoạt động. Không coi MSW là lớp cách ly mạng cho toàn máy.
 5. Giới hạn đề xuất cho pilot là 1 MiB mỗi file, 50 rule, 10 phản hồi mỗi rule, 1.000 bản ghi mỗi fixture và delay 0–10.000 ms. Validate cả lúc tạo, import và load từ storage. Từ chối version lạ, body trên 204, fixture không tồn tại, remove sai ID hoặc sai endpoint. remove chỉ đi với DELETE 204 và ID phải trùng params của rule, để không xóa nhầm dòng khác. File lỗi không làm mất phiên đang chạy.
@@ -178,9 +178,9 @@ Giờ FE gồm code, test và tự review. Mỗi PR có hai ticket. Xem phụ th
 
 - API thật bọc danh sách trong `{ items, total }` và có tìm kiếm, phân trang. App khai báo hàm `respond` để dựng body từ fixture. JSON v1 vẫn chỉ chứa mảng. Đã làm.
 - Tab có thể đang lọc nên không xác nhận bằng cách đếm số dòng. `refresh` phải bỏ cache cũ và báo lỗi khi app không nhận được phản hồi. Đã làm.
-- App có service worker riêng thì Playground dừng và nêu tên worker, không ghi đè. Chưa phát hiện worker được đăng ký sau khi app đã chạy, xử lý ở USP-06.
+- App có service worker riêng thì Playground dừng và nêu tên worker, không ghi đè. Worker app đăng ký muộn cũng bị chặn và panel báo tên. Nếu tab khác thay worker, tab đang giả lập ngừng gửi request rồi tự tải lại để kiểm tra lại từ đầu. Đã làm.
 - App tự gọi lại sẽ dùng mất lượt 500, QC không thấy lỗi. Engine đã ghi từng lượt, USP-07 hiện nhật ký trong panel. Hướng dẫn QC đặt số lượt 500 nhiều hơn số lần app tự gọi lại.
-- Mỗi màn hình gọi nhiều API. Schema và engine ở PR 02 đã nhận nhiều endpoint. Tab vẫn dùng alias `users.list` cố định, USP-05 chuyển sang engine này.
+- Mỗi màn hình gọi nhiều API. App khai báo nhiều endpoint và nhiều kịch bản, các endpoint đọc chung một fixture nên xóa ở màn hình này thì mất ở màn hình khác. Đã làm.
 - Trong lúc app tải dữ liệu mới, đề xuất ở trạng thái `applying` và không từ chối hay đề xuất chồng được. Màn hình không gọi API đó thì báo `applied_unused` thay vì `applied`, để QC không tưởng công cụ hỏng. Đã làm.
 
 Nghiệm thu bằng một lần khởi động sạch và một request tới server giả. Chọn một môi trường pilot sớm, vì QC có thể không chạy được localhost. Nếu cần URL dùng chung, chỉ dùng bản test cô lập có HTTPS và cấu hình riêng, kiểm tra tách biệt với production trước khi triển khai.
@@ -194,8 +194,8 @@ Nghiệm thu bằng unit test không cần React. Hai instance cùng chạy khô
 
 ### PR 03 · Mock trong trình duyệt · 10 giờ
 
-- [ ] USP-05 · 6h · Kết nối MSW, chờ worker sẵn sàng, xử lý delay, lỗi, body rỗng và request không khớp. Test server ghi nhận 0 lần chạm API khi bật mock, kể cả khi gửi PUT không đăng ký.
-- [ ] USP-06 · 4h · Hoàn thành bootstrap, dispose, HMR và phục hồi lỗi worker. Cold start chặn đúng request đầu, worker bị thiếu báo lỗi trước khi mount, tắt từ cấu hình trả lại app bình thường. Chuyển cấu hình build test HTTPS của PoC vào workspace, worker cùng origin, tách khỏi build production.
+- [x] USP-05 · 6h · Kết nối MSW, chờ worker sẵn sàng, xử lý delay, lỗi, body rỗng và request không khớp. Test server ghi nhận 0 lần chạm API khi bật mock, kể cả khi gửi PUT không đăng ký.
+- [x] USP-06 · 4h · Hoàn thành bootstrap, dispose, HMR và phục hồi lỗi worker. Cold start chặn đúng request đầu, worker bị thiếu báo lỗi trước khi mount, tắt từ cấu hình trả lại app bình thường. Chuyển cấu hình build test HTTPS của PoC vào workspace, worker cùng origin, tách khỏi build production.
 
 Nghiệm thu trên Chromium bằng thao tác thật. Dùng bộ đếm server test độc lập để quan sát request thoát ra ngoài. Không dùng page.route để thay thế MSW trong chính bài test của MSW.
 
