@@ -58,7 +58,7 @@ Ghi kết quả vào [biên bản](mcp-poc.md#biên-bản-và-quyết-định).
 
 `pnpm pilot` mở app "Quản lý thành viên" ở `http://localhost:5174`, có tìm kiếm, phân trang, trang chi tiết, cache và tự gọi lại. Ghép với Claude giống demo. Phần **Tùy chọn thử nghiệm** cuối trang bật được bản xóa bị lỗi, tự gọi lại khi xóa, service worker riêng và tắt mock.
 
-Khi bật mock, chỉ danh sách thành viên có dữ liệu. Trang tổng quan, chi tiết và nút **Xóa** báo lỗi 501 cho đến PR 02–03. Muốn dùng đầy đủ thì chọn **Tắt mock**.
+Khi bật mock, chỉ danh sách thành viên có dữ liệu. Trang tổng quan, chi tiết và nút **Xóa** báo lỗi 501 cho đến PR 03. Muốn dùng đầy đủ thì chọn **Tắt mock**.
 
 ## Đặt lên URL HTTPS test
 
@@ -73,5 +73,5 @@ Khi bật mock, chỉ danh sách thành viên có dữ liệu. Trang tổng quan
 
 - Trang mã ghép chỉ mở được trên máy đang chạy server, nhưng chương trình khác trên cùng máy vẫn đọc được mã.
 - Tải lại tab làm mất phiên ghép và đưa preset về `normal`.
-- Nút **Xóa** khi bật mock luôn báo lỗi vì DELETE chưa có kịch bản, request bị chặn chứ không tới server. Kịch bản 500 rồi 204 có từ PR 02–03.
+- Nút **Xóa** khi bật mock luôn báo lỗi vì DELETE chưa có kịch bản, request bị chặn chứ không tới server. Kịch bản 500 rồi 204 đã chạy được trong unit test, có trong tab từ PR 03.
 - Chưa có kịch bản JSON, panel đầy đủ hay bộ cài `.mcpb`.

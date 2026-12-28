@@ -155,7 +155,7 @@ Mẫu dùng cho test xuyên suốt. File độc lập phải trùng nội dung n
 2. Mỗi rule có con trỏ riêng cho một phiên. Cấp số lượt ngay khi request khớp, trước khi chờ delay. Request bị hủy vẫn tiêu thụ lượt nhưng không áp dụng thay đổi dữ liệu. Request tới endpoint khác không làm nhảy lượt. Báo rõ khi thư viện host tự retry.
 3. Khi bắt đầu phiên, tạo bản sao fixture. GET trả snapshot hiện tại. Chỉ sau DELETE 204 hoàn tất mới xóa ID khỏi bản sao. Response 204 có body rỗng. GET tiếp theo trả danh sách mới. Export lấy bản gốc, không lấy danh sách đã xóa hoặc vị trí bộ đếm.
 4. Hết lượt thì lặp phản hồi cuối nếu chọn repeatLast hoặc trả lỗi mock có mã rõ nếu chọn block. Chặn mọi request không khớp trong phạm vi API đã cấu hình, kể cả khi cấu hình sai. Asset và HMR ngoài phạm vi vẫn hoạt động. Không coi MSW là lớp cách ly mạng cho toàn máy.
-5. Giới hạn đề xuất cho pilot là 1 MiB mỗi file, 50 rule, 10 phản hồi mỗi rule, 1.000 bản ghi mỗi fixture và delay 0–10.000 ms. Validate cả lúc tạo, import và load từ storage. Từ chối version lạ, body trên 204, fixture không tồn tại, remove sai ID hoặc sai endpoint. File lỗi không làm mất phiên đang chạy.
+5. Giới hạn đề xuất cho pilot là 1 MiB mỗi file, 50 rule, 10 phản hồi mỗi rule, 1.000 bản ghi mỗi fixture và delay 0–10.000 ms. Validate cả lúc tạo, import và load từ storage. Từ chối version lạ, body trên 204, fixture không tồn tại, remove sai ID hoặc sai endpoint. remove chỉ đi với DELETE 204 và ID phải trùng params của rule, để không xóa nhầm dòng khác. File lỗi không làm mất phiên đang chạy.
 6. Chỉ lưu dữ liệu giả, không ghi request thật, header, token, cookie hoặc giá trị form. Log trong panel chỉ gồm alias endpoint, số lượt, mã phản hồi và thời gian. Chỉ render nội dung import dưới dạng text. Bản xuất được xem trước và do người dùng chủ động chia sẻ.
 
 ## 3. Lộ trình 13 PR
@@ -179,16 +179,16 @@ Giờ FE gồm code, test và tự review. Mỗi PR có hai ticket. Xem phụ th
 - API thật bọc danh sách trong `{ items, total }` và có tìm kiếm, phân trang. App khai báo hàm `respond` để dựng body từ fixture. JSON v1 vẫn chỉ chứa mảng. Đã làm.
 - Tab có thể đang lọc nên không xác nhận bằng cách đếm số dòng. `refresh` phải bỏ cache cũ và báo lỗi khi app không nhận được phản hồi. Đã làm.
 - App có service worker riêng thì Playground dừng và nêu tên worker, không ghi đè. Chưa phát hiện worker được đăng ký sau khi app đã chạy, xử lý ở USP-06.
-- App tự gọi lại sẽ dùng mất lượt 500, QC không thấy lỗi. USP-04 cần ghi từng lượt để nhật ký cho thấy điều này. Hướng dẫn QC đặt số lượt 500 nhiều hơn số lần app tự gọi lại.
-- Mỗi màn hình gọi nhiều API. Hiện chỉ `users.list` có dữ liệu giả, các API khác bị chặn và báo 501. USP-03 cần registry nhiều endpoint thay cho alias cố định.
+- App tự gọi lại sẽ dùng mất lượt 500, QC không thấy lỗi. Engine đã ghi từng lượt, USP-07 hiện nhật ký trong panel. Hướng dẫn QC đặt số lượt 500 nhiều hơn số lần app tự gọi lại.
+- Mỗi màn hình gọi nhiều API. Schema và engine ở PR 02 đã nhận nhiều endpoint. Tab vẫn dùng alias `users.list` cố định, USP-05 chuyển sang engine này.
 - Trong lúc app tải dữ liệu mới, đề xuất ở trạng thái `applying` và không từ chối hay đề xuất chồng được. Màn hình không gọi API đó thì báo `applied_unused` thay vì `applied`, để QC không tưởng công cụ hỏng. Đã làm.
 
 Nghiệm thu bằng một lần khởi động sạch và một request tới server giả. Chọn một môi trường pilot sớm, vì QC có thể không chạy được localhost. Nếu cần URL dùng chung, chỉ dùng bản test cô lập có HTTPS và cấu hình riêng, kiểm tra tách biệt với production trước khi triển khai.
 
 ### PR 02 · Scenario engine · 10 giờ
 
-- [ ] USP-03 · 6h · Viết Zod schema v1 dùng chung cho file và MCP, registry endpoint, kiểm tra giới hạn và thông báo lỗi theo đường dẫn field. Mẫu chuẩn hợp lệ, file có endpoint lạ hoặc 204 kèm body bị từ chối.
-- [ ] USP-04 · 4h · Viết matcher, bộ đếm theo phiên, cập nhật fixture và reset. Vitest kiểm tra trình tự GET → DELETE 500 → GET → DELETE 204 → GET, hủy request, chạy song song và hết lượt.
+- [x] USP-03 · 6h · Viết Zod schema v1 dùng chung cho file và MCP, registry endpoint, kiểm tra giới hạn và thông báo lỗi theo đường dẫn field. Mẫu chuẩn hợp lệ, file có endpoint lạ hoặc 204 kèm body bị từ chối.
+- [x] USP-04 · 4h · Viết matcher, bộ đếm theo phiên, cập nhật fixture và reset. Vitest kiểm tra trình tự GET → DELETE 500 → GET → DELETE 204 → GET, hủy request, chạy song song và hết lượt.
 
 Nghiệm thu bằng unit test không cần React. Hai instance cùng chạy không làm thay đổi dữ liệu của nhau.
 

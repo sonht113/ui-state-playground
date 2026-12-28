@@ -1,0 +1,207 @@
+import { z } from 'zod'
+import { type Endpoints, pathParams } from './endpoints.ts'
+
+export const SCENARIO_LIMITS = {
+  fileBytes: 1024 * 1024,
+  rules: 50,
+  responses: 10,
+  rows: 1000,
+  delayMs: 10_000,
+} as const
+
+const NO_BODY_STATUSES = [204, 205, 304]
+
+const RowId = z.union([z.int(), z.string().min(1).max(100)])
+const FixtureRow = z.object({ id: RowId }).catchall(z.json())
+
+const ScenarioResponse = z.strictObject({
+  status: z.int().min(200).max(599),
+  delayMs: z.int().min(0).max(SCENARIO_LIMITS.delayMs).default(0),
+  body: z.json().optional(),
+  /** Answers with the current rows of this fixture. */
+  fixture: z.string().optional(),
+  /** Removes a row once this response has been delivered. */
+  remove: z.strictObject({ fixture: z.string(), id: RowId }).optional(),
+})
+
+const Rule = z.strictObject({
+  endpoint: z.string(),
+  /** Exact path param values. A param left out matches any value. */
+  params: z.record(z.string(), z.string().min(1).max(200)).optional(),
+  responses: z.array(ScenarioResponse).min(1).max(SCENARIO_LIMITS.responses),
+  afterLast: z.enum(['repeatLast', 'block']),
+})
+
+const ScenarioShape = z.strictObject({
+  version: z.literal(1),
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
+  name: z.string().trim().min(1).max(120),
+  fixtures: z.record(
+    z.string().regex(/^[a-z][a-zA-Z0-9]{0,63}$/),
+    z.array(FixtureRow).max(SCENARIO_LIMITS.rows),
+  ),
+  rules: z.array(Rule).min(1).max(SCENARIO_LIMITS.rules),
+})
+
+export type FixtureRow = z.infer<typeof FixtureRow>
+export type ScenarioResponse = z.infer<typeof ScenarioResponse>
+export type Scenario = z.infer<typeof ScenarioShape>
+
+/** `path` points at the field, for example `rules[1].responses[0].status`. Empty for the file. */
+export type ScenarioError = { path: string; message: string }
+export type ScenarioResult =
+  { ok: true; scenario: Scenario } | { ok: false; errors: ScenarioError[] }
+
+type Path = readonly PropertyKey[]
+
+const formatPath = (path: Path) =>
+  path
+    .map((key) => (typeof key === 'number' ? `[${key}]` : `.${String(key)}`))
+    .join('')
+    .replace(/^\./, '')
+
+const TYPE_NAMES: Record<string, string> = {
+  array: 'một danh sách',
+  boolean: 'true hoặc false',
+  int: 'số nguyên',
+  number: 'số',
+  object: 'một object',
+  record: 'một object',
+  string: 'chuỗi',
+}
+
+function describe(issue: z.core.$ZodIssue): ScenarioError[] {
+  const at = (message: string, path: Path = issue.path) => [{ path: formatPath(path), message }]
+  switch (issue.code) {
+    case 'unrecognized_keys':
+      return issue.keys.flatMap((key) =>
+        at('Trường này không có trong scenario v1.', [...issue.path, key]),
+      )
+    case 'invalid_type':
+      if (issue.input === undefined) return at('Thiếu trường bắt buộc.')
+      return at(`Phải là ${TYPE_NAMES[issue.expected] ?? issue.expected}.`)
+    case 'invalid_value':
+      return at(`Chỉ nhận: ${issue.values.join(', ')}.`)
+    case 'too_small':
+    case 'too_big': {
+      const limit = issue.code === 'too_small' ? issue.minimum : issue.maximum
+      const bound = issue.code === 'too_small' ? 'ít nhất' : 'tối đa'
+      if (issue.origin === 'array') return at(`Phải có ${bound} ${limit} phần tử.`)
+      if (issue.origin === 'string') return at(`Phải dài ${bound} ${limit} ký tự.`)
+      return at(`Phải ${issue.code === 'too_small' ? 'từ' : 'không quá'} ${limit}.`)
+    }
+    case 'invalid_format':
+    case 'invalid_key':
+      return at(
+        'Tên chỉ gồm chữ không dấu và số, dài tối đa 64 ký tự. id của scenario dùng thêm được dấu -.',
+      )
+    case 'invalid_union':
+      return at('Phải là số nguyên hoặc chuỗi khác rỗng, dài tối đa 100 ký tự.')
+    default:
+      return at('Giá trị không hợp lệ.')
+  }
+}
+
+// Rules that need more than one field, or the app's endpoint list.
+function checkReferences({ fixtures, rules }: Scenario, endpoints: Endpoints): ScenarioError[] {
+  const errors: ScenarioError[] = []
+  const report = (path: Path, message: string) => errors.push({ path: formatPath(path), message })
+
+  const idsOf = new Map<string, Set<FixtureRow['id']>>()
+  for (const [name, rows] of Object.entries(fixtures)) {
+    // Compared as text, because ids in a path are text.
+    const seen = new Set<string>()
+    rows.forEach(({ id }, index) => {
+      if (seen.has(String(id))) report(['fixtures', name, index, 'id'], `ID ${id} bị trùng.`)
+      seen.add(String(id))
+    })
+    idsOf.set(name, new Set(rows.map(({ id }) => id)))
+  }
+
+  rules.forEach((rule, ruleIndex) => {
+    const at = (...path: Path) => ['rules', ruleIndex, ...path]
+    const endpoint = Object.hasOwn(endpoints, rule.endpoint) ? endpoints[rule.endpoint] : undefined
+    if (!endpoint) {
+      report(at('endpoint'), `App chưa đăng ký endpoint "${rule.endpoint}".`)
+      return
+    }
+
+    const params = rule.params ?? {}
+    const known = pathParams(endpoint.path)
+    for (const name of Object.keys(params)) {
+      if (!known.includes(name)) {
+        report(at('params', name), `Đường dẫn của ${rule.endpoint} không có tham số này.`)
+      }
+    }
+
+    const overlapping = rules.findIndex(
+      (other, index) =>
+        index < ruleIndex &&
+        other.endpoint === rule.endpoint &&
+        !Object.entries(other.params ?? {}).some(
+          ([name, value]) => Object.hasOwn(params, name) && params[name] !== value,
+        ),
+    )
+    if (overlapping !== -1) {
+      report(at(), `Trùng request với rules[${overlapping}]. Gộp lại hoặc đặt params khác nhau.`)
+    }
+
+    rule.responses.forEach(({ status, body, fixture, remove }, index) => {
+      const field = (...path: Path) => at('responses', index, ...path)
+      if (body !== undefined && fixture !== undefined) {
+        report(field('fixture'), 'Chỉ dùng một trong hai: body hoặc fixture.')
+      }
+      if (NO_BODY_STATUSES.includes(status)) {
+        const name = body !== undefined ? 'body' : fixture !== undefined ? 'fixture' : undefined
+        if (name) report(field(name), `Phản hồi ${status} không được có nội dung.`)
+      }
+      if (fixture !== undefined && !idsOf.has(fixture)) {
+        report(field('fixture'), `Không có fixture "${fixture}".`)
+      }
+      if (!remove) return
+      if (endpoint.method !== 'DELETE' || status !== 204) {
+        report(field('remove'), 'Chỉ dùng được với phản hồi 204 của endpoint DELETE.')
+      }
+      const ids = idsOf.get(remove.fixture)
+      if (!ids) {
+        report(field('remove', 'fixture'), `Không có fixture "${remove.fixture}".`)
+      } else if (!ids.has(remove.id)) {
+        report(field('remove', 'id'), `Fixture "${remove.fixture}" không có ID này.`)
+      } else if (!Object.values(params).includes(String(remove.id))) {
+        // Otherwise deleting one row in the app would remove a different one.
+        report(field('remove', 'id'), 'ID này phải trùng với ID trong params của rule.')
+      }
+    })
+  })
+  return errors
+}
+
+export function parseScenario(input: unknown, endpoints: Endpoints): ScenarioResult {
+  try {
+    const result = ScenarioShape.safeParse(input, { reportInput: true })
+    const errors = result.success
+      ? checkReferences(result.data, endpoints)
+      : result.error.issues.flatMap(describe)
+    if (!result.success || errors.length) return { ok: false, errors }
+    return { ok: true, scenario: result.data }
+  } catch (error) {
+    // Stack overflow while walking the input.
+    if (!(error instanceof RangeError)) throw error
+    return { ok: false, errors: [{ path: '', message: 'Dữ liệu lồng nhau quá sâu.' }] }
+  }
+}
+
+export function parseScenarioFile(text: string, endpoints: Endpoints): ScenarioResult {
+  const fail = (message: string): ScenarioResult => ({ ok: false, errors: [{ path: '', message }] })
+  if (new TextEncoder().encode(text).length > SCENARIO_LIMITS.fileBytes) {
+    return fail('File lớn hơn 1 MiB.')
+  }
+  let input: unknown
+  try {
+    // Windows editors may add a byte order mark.
+    input = JSON.parse(text.replace(/^\uFEFF/, ''))
+  } catch {
+    return fail('File không phải JSON hợp lệ.')
+  }
+  return parseScenario(input, endpoints)
+}
