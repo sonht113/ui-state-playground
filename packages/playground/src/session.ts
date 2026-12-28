@@ -10,6 +10,10 @@ import type { PlaygroundConfig } from './index.ts'
 
 type SessionState = {
   scenario: Scenario
+  /** Made in this tab from other scenarios. */
+  drafts: readonly Scenario[]
+  /** Something the person should know about their drafts. */
+  note: string | null
   applying: boolean
   /** Requests since the scenario was started. */
   log: readonly LogEntry[]
@@ -38,25 +42,54 @@ function readScenarios({ api, scenarios }: PlaygroundConfig): [Scenario, ...Scen
   return [first, ...rest]
 }
 
+/** What the tab remembered before it was reloaded. */
+export type Saved = {
+  scenarioId?: string | null
+  /** JSON list of scenarios. */
+  drafts?: string | null
+}
+
+// The app may have changed since the drafts were saved, so they are checked again.
+function readDrafts(text: string, presets: readonly Scenario[], { api }: PlaygroundConfig) {
+  let saved: unknown
+  try {
+    saved = JSON.parse(text)
+  } catch {
+    saved = null
+  }
+  if (!Array.isArray(saved)) return { drafts: [], lost: true }
+  const drafts = saved.flatMap((input) => {
+    const result = parseScenario(input, api.endpoints)
+    const usable = result.ok && !presets.some(({ id }) => id === result.scenario.id)
+    return usable ? [result.scenario] : []
+  })
+  return { drafts, lost: drafts.length < saved.length }
+}
+
 /**
  * Holds the running scenario. Knows nothing about MSW, React or MCP.
- * Starts with `startId` when that scenario still exists, otherwise with the first one.
+ * Starts with the saved scenario when it still exists, otherwise with the first one.
  */
-export function createSession(
-  config: PlaygroundConfig,
-  pageOrigin: string,
-  startId?: string | null,
-) {
+export function createSession(config: PlaygroundConfig, pageOrigin: string, saved: Saved = {}) {
   const { prefix, endpoints, origin = pageOrigin } = config.api
   assertEndpoints(endpoints)
   for (const [alias, { path }] of Object.entries(endpoints)) {
     if (!path.startsWith(prefix)) throw new Error(`Đường dẫn của ${alias} nằm ngoài ${prefix}`)
   }
   const api: Api = { origin, endpoints }
-  const scenarios = readScenarios(config)
+  const presets = readScenarios(config)
+  const { drafts, lost } = readDrafts(saved.drafts ?? '[]', presets, config)
 
-  const initial = scenarios.find(({ id }) => id === startId) ?? scenarios[0]
-  const store = createStore<SessionState>(() => ({ scenario: initial, applying: false, log: [] }))
+  const initial = [...presets, ...drafts].find(({ id }) => id === saved.scenarioId) ?? presets[0]
+  const store = createStore<SessionState>(() => ({
+    scenario: initial,
+    drafts,
+    note: lost ? 'Có bản nháp không còn hợp với app này nên đã bị bỏ.' : null,
+    applying: false,
+    log: [],
+  }))
+  const all = () => [...presets, ...store.getState().drafts]
+  const find = (id: string | undefined) => all().find((item) => item.id === id)
 
   const start = (scenario: Scenario) => {
     const created = createEngine(api, scenario, () => {
@@ -68,14 +101,14 @@ export function createSession(
   let engine = start(initial)
   let run = new AbortController()
 
-  const registry: Registry = {
+  const registry = (): Registry => ({
     endpoints: Object.entries(endpoints).map(([alias, { method }]) => ({ alias, method })),
-    presets: scenarios.map(({ id, name }) => ({ id, name })),
-  }
+    presets: all().map(({ id, name }) => ({ id, name })),
+  })
 
   /** Starts a scenario from its first turn, also when it is already running. */
   async function apply(id: string): Promise<ApplyResult> {
-    const scenario = scenarios.find((item) => item.id === id)
+    const scenario = find(id)
     if (!scenario) throw new Error(`Không có kịch bản "${id}"`)
 
     run.abort()
@@ -105,11 +138,38 @@ export function createSession(
     return outcome === 'loaded' || log.length > 0 ? 'applied_unused' : 'failed'
   }
 
+  /** A draft keeps its id when edited. Editing one of the app's scenarios makes a new draft. */
+  function draftId({ id }: Scenario): string {
+    if (!presets.some((preset) => preset.id === id)) return id
+    const base = `${id.slice(0, 50)}-edited`
+    let next = base
+    for (let count = 2; find(next); count++) next = `${base}-${count}`
+    return next
+  }
+
+  /** Keeps a checked draft, replacing the one with the same id, and starts it. */
+  function applyDraft(draft: Scenario): Promise<ApplyResult> {
+    if (presets.some(({ id }) => id === draft.id)) {
+      throw new Error(`"${draft.id}" là kịch bản có sẵn, không ghi đè được.`)
+    }
+    const before = store.getState().drafts
+    const exists = before.some(({ id }) => id === draft.id)
+    const next = exists
+      ? before.map((item) => (item.id === draft.id ? draft : item))
+      : [...before, draft]
+    store.setState({ drafts: next, note: null })
+    return apply(draft.id)
+  }
+
   return {
     store,
-    scenarios,
+    endpoints,
+    presets,
+    find,
     registry,
     apply,
+    draftId,
+    applyDraft,
     handle: (request: MockRequest) => engine.handle(request),
     countRows: () => engine.countRows(),
     stop() {

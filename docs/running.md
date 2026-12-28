@@ -4,6 +4,16 @@ Claude đề xuất một kịch bản API giả, người dùng duyệt trong t
 
 Panel là nút nổi **MOCK ĐANG BẬT** ở góc dưới màn hình. Bấm để mở, **Esc** hoặc **Thu gọn** để đóng, **Sang trái** / **Sang phải** khi nó che mất nút cần bấm. **Nhật ký gọi API** ghi từng lượt, mới nhất ở trên, nên app tự gọi lại vẫn thấy được lượt lỗi. Các ca cần thử nằm trong [hướng dẫn PoC](mcp-poc.md).
 
+## Sửa kịch bản trong tab
+
+Bấm **Sửa** cạnh kịch bản đang chạy. Kịch bản gốc không bị ghi đè, bản sửa nằm trong nhóm **Bản nháp trong tab này**.
+
+- **API trả về gì**: mở từng API để đổi status, thời gian chờ, nội dung, thứ tự các lượt và việc cần làm khi hết lượt.
+- **Dữ liệu**: sửa thẳng JSON, hoặc **Tạo người dùng giả** theo ngôn ngữ, số người, số người không có avatar và số tên dài. Cùng seed và cùng lựa chọn thì ra cùng dữ liệu.
+- Ô sai báo lỗi ngay bên dưới. **Áp dụng** chỉ bấm được khi không còn lỗi, trước đó kịch bản đang chạy giữ nguyên.
+
+Bản nháp còn khi tải lại trang và mất khi đóng tab. Chưa xuất được ra file.
+
 ## Cài đặt
 
 Cần Node.js 24.11 trở lên (đã thử với 26), pnpm và Chrome. Chạy ở thư mục gốc của repo:
@@ -65,6 +75,7 @@ Ghi kết quả vào [biên bản](mcp-poc.md#biên-bản-và-quyết-định).
 Khi bật mock, mọi trang có dữ liệu giả. Chọn kịch bản trong panel, hoặc nhờ Claude:
 
 - **Bình thường**, **Danh sách rỗng**, **Tải chậm 3 giây**, **Không có quyền xóa**.
+- **Tên tiếng Nhật dài**: 50 người, 10 người không có avatar, 3 tên từ 40 ký tự. Một tên dài nằm ngay trang đầu.
 - **Xóa Lan Hương lỗi một lần rồi thành công**: vào **Thành viên**, bấm **Xóa** ở dòng Lan Hương sẽ lỗi 500 và dòng vẫn còn, bấm **Thử lại** thì mất. **Chạy lại** đưa về ban đầu.
 
 Sửa code pilot và xem ngay: để `pnpm pilot` chạy, mở thêm `VITE_PLAYGROUND=1 pnpm --filter pilot exec vite`. Muốn ghép với Claude ở bản này thì thêm cổng Vite in ra vào `PLAYGROUND_ORIGINS`.
@@ -85,4 +96,5 @@ Sửa code pilot và xem ngay: để `pnpm pilot` chạy, mở thêm `VITE_PLAYG
 - API không có trong kịch bản bị chặn và báo 501, không tới server.
 - Mock không chặn WebSocket, và link mở tab mới có `rel="noreferrer"` vẫn đi tới server thật.
 - Hộp thoại của app mở kiểu modal sẽ khóa cả panel cho đến khi đóng.
-- Chưa sửa hay nhập được file JSON trong tab, chưa có bộ cài `.mcpb`.
+- Phần đang sửa mà chưa **Áp dụng** sẽ mất khi tải lại trang.
+- Chưa xuất hay nhập được file JSON trong tab, chưa có bộ cài `.mcpb`.

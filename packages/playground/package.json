@@ -20,6 +20,7 @@
     "build": "tsdown"
   },
   "dependencies": {
+    "@faker-js/faker": "10.6.0",
     "@team/playground-contracts": "workspace:*",
     "msw": "^3.0.13",
     "zustand": "^5.1.1"

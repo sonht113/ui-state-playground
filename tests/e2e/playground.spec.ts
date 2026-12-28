@@ -286,6 +286,23 @@ test('tắt Playground: app gọi API thật và xóa được', async ({ page, 
   ).toBe(0)
 })
 
+test('sửa được khi app không khai báo cách tạo người dùng giả', async ({ page }) => {
+  await page.goto(ON_URL)
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click()
+  await page.locator('summary', { hasText: 'users: 2 dòng' }).click()
+  await expect(page.getByRole('button', { name: 'Tạo và thay dữ liệu' })).toHaveCount(0)
+  await page.getByLabel('Danh sách users (JSON)').fill('[{ "id": 1, "name": "Người mới" }]')
+  // The rules of this scenario delete 7 and 42, which are gone now.
+  await expect(page.getByText('Còn 2 lỗi')).toBeVisible()
+  for (const id of [7, 42]) {
+    const summary = page.locator('summary', { hasText: `id=${id}` })
+    await summary.click()
+    await page.getByRole('button', { name: `Bỏ API users.delete id=${id}` }).click()
+  }
+  await page.getByRole('button', { name: 'Áp dụng' }).click()
+  await expect(page.getByText('Người mới')).toBeVisible()
+})
+
 test('build không có cờ thì không chứa Playground', () => {
   const files = readdirSync('apps/demo-react/dist', {
     recursive: true,
@@ -295,7 +312,7 @@ test('build không có cờ thì không chứa Playground', () => {
   for (const file of files) {
     expect(file.name).not.toBe('mockServiceWorker.js')
     expect(readFileSync(join(file.parentPath, file.name), 'utf8')).not.toMatch(
-      /4319|Lan Hương|mockServiceWorker|__test/,
+      /4319|Lan Hương|mockServiceWorker|__test|Tạo người dùng giả|田/,
     )
   }
 })

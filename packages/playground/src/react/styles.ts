@@ -7,8 +7,8 @@ export const STYLES = `
   color-scheme: light;
   text-align: left;
 }
-button, select, input, a, .log, summary { font: inherit; }
-button, select, input {
+button, select, input, textarea, a, .log, summary { font: inherit; }
+button, select, input, textarea {
   min-height: 32px;
   padding: 4px 10px;
   color: inherit;
@@ -58,6 +58,21 @@ button { white-space: nowrap; }
 .body { padding: 0 14px 14px; overflow-y: auto; overscroll-behavior: contain; }
 .body section { padding-top: 12px; }
 h2 { margin: 0 0 6px; font-size: 14px; }
+h3 { margin: 14px 0 6px; font-size: 14px; }
+details { margin-bottom: 6px; border: 1px solid #ddd6fe; border-radius: 6px; }
+details[open] { padding: 0 10px 10px; }
+summary { padding: 6px 10px; cursor: pointer; overflow-wrap: anywhere; }
+details[open] > summary { margin: 0 -10px; }
+fieldset { min-width: 0; margin: 0 0 8px; padding: 4px 10px 10px; border: 1px solid #c4b5fd; border-radius: 6px; }
+legend { padding: 0 4px; font-weight: 600; }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: start; }
+.field { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-bottom: 8px; }
+.field > * { min-width: 0; max-width: 100%; }
+[aria-invalid="true"] { border: 2px solid #b91c1c; }
+.field-error { color: #991b1b; font-size: 13px; overflow-wrap: anywhere; }
+.body:has(.actions) { scroll-padding-bottom: 104px; padding-bottom: 0; }
+.actions { position: sticky; bottom: 0; margin: 8px -14px 0; padding: 10px 14px; background: #fff; border-top: 1px solid #ddd6fe; }
 p { margin: 0 0 8px; }
 ul { margin: 0 0 8px; padding-left: 18px; }
 code { font: 13px ui-monospace, monospace; }

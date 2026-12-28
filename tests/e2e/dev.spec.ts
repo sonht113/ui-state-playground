@@ -38,7 +38,9 @@ export const start = () => startPlayground({ ...config, refresh: async () => {} 
     if (req.url?.startsWith('/api/')) realRequests++
     res.writeHead(200, { 'content-type': 'application/json' }).end('{"apiRequests":0}')
   }).listen(SERVER_PORT, 'localhost')
-  vite = spawn(join(PILOT, 'node_modules/.bin/vite'), [COPY, '--port', '5187', '--strictPort'], {
+  // Without the cache of an earlier run, like the first start on a new machine.
+  const args = [COPY, '--port', '5187', '--strictPort', '--force']
+  vite = spawn(join(PILOT, 'node_modules/.bin/vite'), args, {
     env: {
       ...process.env,
       VITE_PLAYGROUND: '1',
@@ -88,6 +90,27 @@ test('sửa code khi đang chạy: giữ kịch bản, không nhân đôi panel'
   await expect(page.getByTestId('preset')).toHaveText('slow')
   await expect(page.getByLabel('Playground')).toHaveCount(1)
   expect(realRequests).toBe(0)
+})
+
+test('tạo dữ liệu lần đầu không làm trang tải lại', async ({ page, context }) => {
+  await startWithPanelOpen(context)
+  await page.goto(`${URL}/users`)
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click()
+  let loads = 0
+  page.on('load', () => loads++)
+  await page.locator('summary', { hasText: 'users: 2 dòng' }).click()
+  for (const [locale, name] of [
+    ['Tiếng Nhật', /[\u4e00-\u9fff]/],
+    ['Tiếng Việt', /[ạ-ỹ]/i],
+    ['Tiếng Anh', /"name": "[A-Z][a-z]/],
+  ] as const) {
+    await page.getByLabel('Ngôn ngữ của tên').selectOption(locale)
+    await page.getByRole('button', { name: 'Tạo và thay dữ liệu' }).click()
+    await expect(page.getByLabel('Danh sách users (JSON)')).toHaveValue(name)
+  }
+  await page.getByRole('button', { name: 'Áp dụng' }).click()
+  await expect(page.getByTestId('total')).toHaveText('50 thành viên')
+  expect(loads).toBe(0)
 })
 
 test('dispose gỡ sạch rồi chạy lại được, chạy hai lần thì báo lỗi', async ({ page }) => {

@@ -1,5 +1,14 @@
 export type Role = 'owner' | 'admin' | 'member'
-export type User = { id: number; name: string; role: Role; email: string; active: boolean }
+export type User = {
+  id: number
+  name: string
+  role: Role
+  email: string
+  active: boolean
+  avatar: string | null
+  /** ISO time. */
+  joinedAt: string
+}
 export type UserPage = { items: User[]; total: number }
 
 export const PAGE_SIZE = 10

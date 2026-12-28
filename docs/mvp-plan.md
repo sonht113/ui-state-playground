@@ -183,6 +183,8 @@ Giờ FE gồm code, test và tự review. Mỗi PR có hai ticket. Xem phụ th
 - Mỗi màn hình gọi nhiều API. App khai báo nhiều endpoint và nhiều kịch bản, các endpoint đọc chung một fixture nên xóa ở màn hình này thì mất ở màn hình khác. Đã làm.
 - Trong lúc app tải dữ liệu mới, đề xuất ở trạng thái `applying` và không từ chối hay đề xuất chồng được. Màn hình không gọi API đó thì báo `applied_unused` thay vì `applied`, để QC không tưởng công cụ hỏng. Đã làm.
 - Panel mở có thể che đúng nút cần bấm trong app. Có nút chuyển panel sang trái hoặc phải, và thu gọn. Kịch bản đang chọn được giữ khi tải lại trang, bộ đếm lượt chạy lại từ đầu. Đã làm.
+- Mỗi app có cấu trúc người dùng riêng. Playground chỉ sinh người giả, app khai báo `people` gồm tên fixture và hàm đổi sang cấu trúc của mình. App không khai báo thì phần tạo dữ liệu không hiện. Preset thứ sáu nằm ở `apps/pilot`, vì demo nhỏ không có avatar. Đã làm.
+- Sửa kịch bản có sẵn luôn tạo bản nháp mới, không ghi đè. Bản nháp giữ trong tab khi tải lại và mất khi đóng tab, cho tới khi PR 06 thêm thư viện lưu lâu dài. Đã làm.
 
 Nghiệm thu bằng một lần khởi động sạch và một request tới server giả. Chọn một môi trường pilot sớm, vì QC có thể không chạy được localhost. Nếu cần URL dùng chung, chỉ dùng bản test cô lập có HTTPS và cấu hình riêng, kiểm tra tách biệt với production trước khi triển khai.
 
@@ -209,8 +211,8 @@ Nghiệm thu trên Chromium bằng thao tác thật. Dùng bộ đếm server te
 
 ### PR 05 · Tạo và chỉnh dữ liệu · 8 giờ
 
-- [ ] USP-09 · 4h · Editor cho endpoint đã đăng ký, thứ tự phản hồi, status, delay, body JSON và hành vi hết lượt. Preview lỗi ngay tại field, Apply chỉ chạy khi toàn bộ cấu hình hợp lệ.
-- [ ] USP-10 · 4h · Generator người dùng với seed, locale, số lượng, tên dài và avatar null theo schema demo. Cố định mốc thời gian khi sinh ngày. Thêm preset thứ sáu cho tên tiếng Nhật dài. Export chứa dữ liệu giả đã tạo và không cần Faker khi import lại.
+- [x] USP-09 · 4h · Editor cho endpoint đã đăng ký, thứ tự phản hồi, status, delay, body JSON và hành vi hết lượt. Preview lỗi ngay tại field, Apply chỉ chạy khi toàn bộ cấu hình hợp lệ.
+- [x] USP-10 · 4h · Generator người dùng với seed, locale, số lượng, tên dài và avatar null theo schema demo. Cố định mốc thời gian khi sinh ngày. Thêm preset thứ sáu cho tên tiếng Nhật dài. Export chứa dữ liệu giả đã tạo và không cần Faker khi import lại.
 
 Nghiệm thu bằng kịch bản 50 user, đúng 10 avatar null và 3 tên dài. Cùng seed và cùng cấu hình cho cùng kết quả trong phiên bản đã khóa.
 
