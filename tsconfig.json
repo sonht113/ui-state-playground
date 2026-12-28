@@ -19,6 +19,6 @@
       "@team/playground-contracts": ["./packages/contracts/src/index.ts"]
     }
   },
-  "include": ["apps", "packages", "tests", "*.config.ts"],
-  "exclude": ["**/dist", "**/dist-test", "**/dist-e2e", "**/node_modules"]
+  "include": ["apps", "packages", "scripts", "tests", "*.config.ts"],
+  "exclude": ["**/dist", "**/dist-test", "**/dist-e2e", "dist-https", "**/node_modules"]
 }

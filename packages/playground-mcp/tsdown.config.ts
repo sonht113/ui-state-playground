@@ -1,5 +1,6 @@
 import { defineConfig } from 'tsdown'
 
+// Packages in devDependencies end up inside the output, so QC gets one file to run with Node.
 export default defineConfig({
   entry: ['src/cli.ts'],
   platform: 'node',

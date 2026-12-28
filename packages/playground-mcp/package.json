@@ -15,12 +15,10 @@
   "scripts": {
     "build": "tsdown"
   },
-  "dependencies": {
+  "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@team/playground-contracts": "workspace:*",
+    "tsdown": "catalog:",
     "ws": "^8.23.4"
-  },
-  "devDependencies": {
-    "tsdown": "catalog:"
   }
 }

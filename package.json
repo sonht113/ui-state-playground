@@ -11,6 +11,7 @@
     "build:packages": "pnpm --filter './packages/*' build",
     "demo": "pnpm build:packages && pnpm --filter demo-react demo",
     "pilot": "pnpm build:packages && pnpm --filter pilot demo",
+    "https-kit": "node scripts/https-kit.ts",
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
