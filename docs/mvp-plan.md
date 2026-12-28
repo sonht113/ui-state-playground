@@ -188,6 +188,7 @@ Giờ FE gồm code, test và tự review. Mỗi PR có hai ticket. Xem phụ th
 - Các tab dùng chung thư viện, nhưng mỗi tab chạy bản riêng của mình nên không lẫn dữ liệu hay lượt. Hai tab cùng sửa một kịch bản, hoặc file nhập trùng mã, thì giữ cả hai bản, trừ khi người dùng chọn thay. Đã làm.
 - Bản nháp Backlog chỉ sao chép được khi đã điền đủ các bước, kết quả thực tế và mong đợi. Bản build do app khai báo `build`. Địa chỉ màn hình bỏ phần tìm kiếm. Đã làm.
 - Tab khác cài worker lạ thì trình duyệt báo muộn vài mili giây, đủ để lọt request thật. Playground ngừng gửi ngay khi worker đó bắt đầu cài, chờ đổi xong mới tải lại. Đo 40 lần không lọt lần nào. Đã làm.
+- MSW cho request đi thẳng khi trang gửi nó đã đóng hoặc tải lại, nên bấm Xóa rồi đóng tab ngay có thể xóa thật. Worker của Playground có thêm lớp chặn cho các tab đang giả lập, file gốc của MSW giữ nguyên. Đo 112 lần đóng tab không lọt lần nào. Đã làm.
 
 Nghiệm thu bằng một lần khởi động sạch và một request tới server giả. Chọn một môi trường pilot sớm, vì QC có thể không chạy được localhost. Nếu cần URL dùng chung, chỉ dùng bản test cô lập có HTTPS và cấu hình riêng, kiểm tra tách biệt với production trước khi triển khai.
 

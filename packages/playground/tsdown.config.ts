@@ -6,7 +6,7 @@ export default defineConfig([
     platform: 'browser',
     dts: true,
     // Shipped with the package so the worker always matches the bundled MSW version.
-    copy: ['node_modules/msw/lib/mockServiceWorker.js'],
+    copy: ['node_modules/msw/lib/mockServiceWorker.js', 'src/browser/guard.js'],
     fixedExtension: false,
   },
   {

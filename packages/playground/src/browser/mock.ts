@@ -91,6 +91,24 @@ function keepControl(
   }
 }
 
+/**
+ * Tells the worker whether the API requests of this page may ever reach the network. Repeats it,
+ * because the first message may go to an older worker that is about to be replaced.
+ */
+async function setGuard(type: 'PLAYGROUND_GUARD' | 'PLAYGROUND_RELEASE', baseUrl: string) {
+  const deadline = Date.now() + START_TIMEOUT_MS
+  while (Date.now() < deadline) {
+    const { port1, port2 } = new MessageChannel()
+    const answered = new Promise<boolean>((resolve) => {
+      port1.onmessage = () => resolve(true)
+      setTimeout(() => resolve(false), 500)
+    })
+    navigator.serviceWorker.controller?.postMessage({ type, baseUrl }, [port2])
+    if (await answered) return
+  }
+  throw new Error('Service worker chưa sẵn sàng. Đóng các tab khác của app rồi tải lại trang.')
+}
+
 export async function startMock(options: {
   /** Every request under this address is answered here, never by the server. */
   baseUrl: string
@@ -152,11 +170,13 @@ export async function startMock(options: {
     await new Promise(() => {})
   }
   sessionStorage.removeItem(RELOADED_KEY)
+  await setGuard('PLAYGROUND_GUARD', options.baseUrl)
 
   const registration = await navigator.serviceWorker.getRegistration()
   const release = keepControl(registration, options.onWorkerBlocked)
   return async () => {
     release()
+    await setGuard('PLAYGROUND_RELEASE', options.baseUrl)
     await worker.stop()
   }
 }

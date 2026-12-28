@@ -8,7 +8,10 @@ const FILE = 'mockServiceWorker.js'
  * A normal build does not contain it.
  */
 export function playground(): Plugin {
-  const read = () => readFileSync(new URL(`./${FILE}`, import.meta.url), 'utf8')
+  const part = (name: string) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8')
+  // One file, because the browser compares only that one when it looks for a new version.
+  const read = () =>
+    [part('guard.js'), part(FILE), "addEventListener('fetch', guardUnanswered)\n"].join('\n')
   return {
     name: 'ui-state-playground',
     apply: () => process.env.VITE_PLAYGROUND === '1',
