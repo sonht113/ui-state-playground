@@ -1,14 +1,22 @@
-# UI State Playground — Kế hoạch MVP
+# UI State Playground — Kế hoạch MCP và MVP
 
-Bản đề xuất ngày 25/12/2026 · 1 frontend developer chính · QC tham gia nghiệm thu · mục tiêu pilot nội bộ.
+Bản đề xuất ngày 27/12/2026 · 1 frontend developer chính · QC tham gia nghiệm thu · mục tiêu pilot nội bộ.
 
 [Danh sách công việc cho Backlog](./mvp-tasks.csv) · [Kịch bản mẫu](./delete-retry.v1.json)
 
+## 0. Quyết định đầu tiên · PR 00
+
+**Chưa triển khai.** Thử [PoC MCP trên máy dev và máy QC](mcp-poc.md) trước khi xây panel. Trong 8–12 giờ FE, dùng Claude Code và Claude Desktop lần lượt khởi chạy cùng MCP server local. Ghép một tab, đọc registry và đổi GET danh sách từ hai người sang rỗng sau khi QC duyệt. Kiểm tra độc lập tab thứ hai, bộ đếm request thật và URL HTTPS công ty.
+
+- P01–P05 đạt thì chuyển sang PR 01. Local đạt nhưng HTTPS bị chặn do môi trường thì chỉ tiếp tục phần lõi local sau khi ghi quyết định. Thử lại P05 trước PR 07a.
+- Dừng mở rộng nếu không chạy được client, nhầm tab, lộ dữ liệu, thay đổi khi chưa duyệt hoặc có request thật lọt ra ngoài. Ghi bằng chứng và ước tính lại khi hết thời gian.
+- PR 00 thử ba tool và hai preset cố định. Mốc C mới mở rộng sang kịch bản tùy chỉnh và bộ cài. Tổng dự kiến 118–138 giờ FE, bao gồm PoC.
+
 ## 1. Thế nào là thành công?
 
-QC mở màn hình thành viên, chọn “Xóa thất bại lần đầu”, phát hiện một dòng biến mất dù API trả lỗi. QC đính kèm JSON cùng các bước thao tác vào Backlog. Trên trình duyệt sạch, dev nhập file, bấm Xóa rồi Thử lại và nhận đúng 500 rồi 204. Cùng kịch bản chạy được trước và sau khi sửa UI. Không cần chỉnh DB, gọi Claude hoặc khởi động backend riêng để chạy lại.
+QC mở màn hình thành viên, yêu cầu Claude Desktop tạo kịch bản “Xóa thất bại lần đầu”, duyệt trên tab test và phát hiện một dòng biến mất dù API trả lỗi. QC đính kèm JSON cùng các bước thao tác vào Backlog. Trên trình duyệt sạch, dev nhập file, bấm Xóa rồi Thử lại và nhận đúng 500 rồi 204. Cùng kịch bản chạy được trước và sau khi sửa UI. Không cần chỉnh DB, gọi Claude hoặc khởi động backend riêng để chạy lại.
 
-**Điểm quyết định đầu tiên.** Trong buổi đầu, chọn một màn hình thật và xem request danh sách, xóa, tải lại phát sinh ở đâu. Giả định pilot dùng REST JSON từ trình duyệt, một API origin, không có service worker khác kiểm soát cùng scope. Nếu app chính là Next.js, ưu tiên xác minh luồng client trên Next ngay. Nếu phần cần test chỉ chạy trong Server Component hoặc Server Action, chọn màn hình client khác hoặc ước tính lại adapter server trước khi đầu tư panel. Demo Vite riêng chưa chứng minh app thật được hỗ trợ.
+**Tích hợp app thật.** Sau PoC, chọn một màn hình thật và xem request danh sách, xóa, tải lại phát sinh ở đâu. Giả định pilot dùng REST JSON từ trình duyệt, một API origin, không có service worker khác kiểm soát cùng scope. Nếu app chính là Next.js, ưu tiên xác minh luồng client trên Next ngay. Nếu phần cần test chỉ chạy trong Server Component hoặc Server Action, chọn màn hình client khác hoặc ước tính lại adapter server trước khi đầu tư panel. Demo Vite riêng chưa chứng minh app thật được hỗ trợ.
 
 ### Tiêu chí nghiệm thu đề xuất
 
@@ -17,28 +25,32 @@ QC mở màn hình thành viên, chọn “Xóa thất bại lần đầu”, ph
 - [ ] Từ lúc bật chế độ mock đến lúc thoát, số request thật tới API trong phạm vi mô phỏng bằng 0, kể cả request đầu tiên và khi handler lỗi.
 - [ ] Một ứng dụng sạch cài được tarball, chạy hướng dẫn và mở panel. Kiểm tra riêng app thật của team.
 - [ ] Bản production của ứng dụng thử nghiệm không có panel, worker, fixture, mã khởi động hay request của Playground.
-- [ ] Một prompt tiếng Việt tạo được JSON hợp lệ qua Claude do người dùng chủ động sử dụng. Nếu Claude không khả dụng, tất cả thao tác tạo thủ công, chạy và chia sẻ vẫn hoạt động.
+- [ ] QC dùng tiếng Việt trong Claude Desktop, dev dùng Claude Code. Cả hai đọc được endpoint và đề xuất kịch bản qua cùng bộ tool. Tab đã ghép phải duyệt trước khi áp dụng. Khi ngắt MCP, panel, reset, import và export vẫn dùng được.
 
 ### Phạm vi
 
 | Có trong MVP | Để sau pilot |
 |---|---|
-| Một package ESM, React, browser MSW, demo Vite, thử tích hợp một app của team | Hỗ trợ toàn diện Next.js SSR, PWA, Vue, plugin SDK |
-| REST GET và DELETE, path có tham số, status, delay, chuỗi phản hồi, dữ liệu mẫu | GraphQL, WebSocket, upload, giả lập mạng cấp hệ điều hành |
+| React + MSW, demo Vite, một app thật, MCP server local và hợp đồng dùng chung | Hỗ trợ toàn diện Next.js SSR, PWA, Vue, plugin SDK |
+| REST GET và DELETE, path có tham số, status, delay, chuỗi phản hồi, dữ liệu mẫu | GraphQL, mock API WebSocket, upload, giả lập mạng cấp hệ điều hành |
 | Chọn preset, sửa cấu hình, lưu cục bộ, import/export JSON, ghi chú Backlog | Shared link tùy ý, backend, tài khoản, tự đăng Backlog |
-| Prompt mẫu và kiểm tra JSON do Claude tạo, không dùng API key trong app | Claude API trực tiếp, MCP, Orval, tự khám phá mọi endpoint |
+| Claude Desktop cho QC, Claude Code cho dev, stdio và WebSocket loopback, extension .mcpb | Remote MCP, tích hợp Gemini qua Antigravity, API AI trực tiếp, Orval, Playwright MCP |
 | Playwright kiểm thử chính package và ứng dụng mẫu | Ghi và phát lại chuột/phím, tự sinh bài test |
 
 File chỉ tái tạo điều kiện mạng và dữ liệu giả. Cần ghi lại các bước thao tác, phiên bản app và điều kiện ngoài package. Dùng tài khoản test và môi trường cô lập. Không dùng mock quyền để kết luận backend đã kiểm tra quyền đúng.
 
 ## 2. Thiết kế tối thiểu
 
-Dùng một pnpm workspace với **một package có thể đóng gói**. Tên tạm `@team/playground` chỉ dùng trong kế hoạch. Chưa chọn tên npm hoặc phát hành.
+Dùng pnpm workspace. Ba package dự kiến là `@team/playground` cho browser, `@team/playground-mcp` cho Node và `@team/playground-contracts` chứa schema dùng chung. Tên chỉ để minh họa. Không kéo mã Node, MCP SDK hay extension vào bundle React.
 
 ```text
 apps/demo-react/                    Màn hình thành viên, server đếm request thật
+packages/contracts/                 Zod schema v1, registry, lệnh và kết quả bridge
+packages/playground-mcp/            MCP stdio, tools, quyền, phiên, WebSocket server
+extensions/claude-desktop/          Manifest và bộ cài .mcpb nội bộ
 packages/playground/
-  src/core/                         Zod schema, matcher, bộ đếm và chuyển trạng thái
+  src/bridge/                       Kết nối từ tab test, xem trước và xác nhận
+  src/core/                         Matcher, bộ đếm và chuyển trạng thái
   src/browser/                      MSW, lifecycle, phạm vi API
   src/react/                        Panel, Shadow DOM, style, keyboard
   src/fixtures/                     Dữ liệu tổng hợp, generator, preset
@@ -56,6 +68,30 @@ tests/consumer/                     App sạch cài tarball
 - Faker chỉ nạp khi tạo dữ liệu. Lưu snapshot dữ liệu giả khi export để tái hiện chính xác. Dexie cho thư viện scenario trên từng trình duyệt. Khi IndexedDB lỗi, cho phép chạy trong RAM và tải file, hiển thị rõ chưa lưu.
 - CLI chỉ hỗ trợ init dev assets và ví dụ tích hợp. Dùng README trong repo, hoãn website docs và tự động phát hành. Không thêm server NestJS hoặc PostgreSQL cho pilot.
 
+### Từ hội thoại đến tab test
+
+QC chat trong Claude Desktop, dev dùng Claude Code. Client AI quản lý đăng nhập và hạn mức subscription. Playground không nhận API key AI hay tự gọi model. Dùng server local qua stdio theo [Claude Code MCP](https://code.claude.com/docs/en/mcp) và đóng gói [extension Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop) sau khi xác minh chính sách công ty. Với Google AI Pro, chỉ thử [MCP trên Antigravity](https://antigravity.google/docs/mcp/?tab=cli) sau pilot, kiểm tra quyền tài khoản thực tế trước khi cam kết hỗ trợ.
+
+1. Client khởi chạy server local. Server chỉ nghe WebSocket trên `127.0.0.1`. Tab test chủ động kết nối khi người dùng bật bridge. Kiểm tra Host, Origin theo danh sách cho phép, mã ghép một lần và thời hạn. Một phiên chỉ điều khiển một tab. Từ chối client thứ hai khi cổng đang bận.
+2. Server ánh xạ lệnh vào phiên đã ghép. Tab giữ trạng thái chuẩn. Mỗi lệnh ghi có ID, phiên và phiên bản bản nháp. Kiểm tra schema và quyền ở cả hai đầu. Loại bỏ lệnh cũ, trùng, quá hạn hoặc thuộc phiên khác. Không dùng ID hiển thị làm bằng chứng cấp quyền.
+3. AI chỉ đề xuất thay đổi. Tab hiển thị nội dung, đích và tác động trước khi QC duyệt Apply hoặc Reset. Trả `pending` khi chờ, `rejected` khi hủy. Chỉ trả `applied` khi browser xác nhận đã nạp đúng kịch bản. Quá hạn thì kiểm tra lại trạng thái, không tự gửi lại lệnh.
+4. Nếu đổi kịch bản cần reload, lưu bản nháp đã duyệt trong tab, khởi động mock trước app và yêu cầu ghép lại trước khi nhận lệnh mới. Mất kết nối hủy đề xuất chưa duyệt, giữ mock và cho dùng panel thủ công. Không tự chuyển sang API thật.
+
+### Tám tool ở mốc C
+
+| Tool | Phạm vi |
+|---|---|
+| `list_endpoints` | Đọc alias và method đã đăng ký cho tab. Không tự khám phá API |
+| `get_scenario_state` | Đọc preset, phiên bản, số dòng giả và kết quả lệnh gần nhất |
+| `apply_scenario` | Đề xuất preset hoặc bản nháp hợp lệ. Áp dụng sau khi người dùng duyệt |
+| `get_endpoint_schema` | Trả cấu trúc dữ liệu tổng hợp đã cho phép theo alias |
+| `generate_fixture` | Sinh bằng Faker trong browser theo seed, số lượng, locale và ràng buộc. Trả ID tham chiếu, ID mẫu và số lượng, không gửi cả danh sách cho AI |
+| `create_scenario` | Tạo bản nháp từ rule và fixture cùng phiên. Ghép dữ liệu thành JSON v1 rồi validate như import. Báo lỗi theo field, giữ nguyên phiên hiện tại |
+| `reset_scenario` | Đề xuất đặt lại fixture, bộ đếm và cache về đầu kịch bản |
+| `get_mock_logs` | Giới hạn số dòng, chỉ trả alias, lượt, status và thời gian mock |
+
+Ba tool đầu dùng ngay ở PoC với preset cố định. Export do QC chủ động thực hiện trong browser. File JSON chỉ chứa scenario v1 và snapshot gốc, không chứa thông tin phiên, mã ghép hay lịch sử chat. Tool không đọc DOM, token, cookie, request thật hay file tùy ý, không chạy shell hoặc JavaScript. Kết quả tool có thể đi vào ngữ cảnh AI dù server chạy local. Chỉ trả dữ liệu giả đã lọc. Log mock chứng minh phản hồi API, QC vẫn phải đối chiếu UI.
+
 ### Hợp đồng tích hợp dự kiến
 
 App sở hữu danh sách endpoint, đường dẫn, origin và cách refresh. Package sở hữu vòng đời worker, panel và scenario. File người dùng import chỉ được tham chiếu endpoint đã đăng ký. API dưới đây dùng để review thiết kế.
@@ -71,7 +107,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_PLAYGROUND === '1') {
 await import('./mount-app')
 ```
 
-- `config` khai báo API origin, prefix `/api/`, endpoint `users.list = GET /api/users` và `users.delete = DELETE /api/users/:id`, preset mặc định và hook refresh nếu cần. Serve worker ở root của dev origin. Chỉ bật trên origin dành cho test.
+- `config` khai báo API origin, prefix `/api/`, endpoint `users.list = GET /api/users` và `users.delete = DELETE /api/users/:id`, preset mặc định và hook refresh nếu cần. Serve worker ở root của dev origin. Chỉ bật trên origin dành cho test. Ví dụ dưới đây dành cho dev local. Với HTTPS của QC, dùng build test cô lập có cờ riêng và worker cùng origin. Không phục vụ worker hoặc bridge từ build production.
 - Khi bật, xác thực cấu hình, nạp scenario, chờ worker sẵn sàng rồi mới import app. Nếu worker thiếu hoặc có xung đột, hiển thị lỗi có hướng dẫn và dừng bootstrap app test. Không tự rơi về API thật. Khi tắt từ cấu hình, app chạy bình thường.
 - Khi đổi scenario hoặc chạy lại, hủy tác vụ đang chờ của phiên cũ, đặt lại dữ liệu, bộ đếm và cache của app. Mặc định tải lại trang với ID bản nháp lưu cục bộ, hỗ trợ hook của host thay thế khi đã kiểm thử. Không để response cũ ghi đè response mới.
 - `dispose()` thu hồi listener, timer và UI của phiên, giải phóng MSW theo lifecycle, không hủy service worker của ứng dụng khác. Thu gọn panel vẫn giữ chế độ mock và dấu hiệu đang bật. Thoát bằng cấu hình rồi khởi động lại app test.
@@ -122,20 +158,27 @@ Mẫu dùng cho test xuyên suốt. File độc lập phải trùng nội dung n
 5. Giới hạn đề xuất cho pilot là 1 MiB mỗi file, 50 rule, 10 phản hồi mỗi rule, 1.000 bản ghi mỗi fixture và delay 0–10.000 ms. Validate cả lúc tạo, import và load từ storage. Từ chối version lạ, body trên 204, fixture không tồn tại, remove sai ID hoặc sai endpoint. File lỗi không làm mất phiên đang chạy.
 6. Chỉ lưu dữ liệu giả, không ghi request thật, header, token, cookie hoặc giá trị form. Log trong panel chỉ gồm alias endpoint, số lượt, mã phản hồi và thời gian. Chỉ render nội dung import dưới dạng text. Bản xuất được xem trước và do người dùng chủ động chia sẻ.
 
-## 3. Lộ trình 10 PR
+## 3. Lộ trình 13 PR
 
-Đơn vị là giờ làm việc tập trung của một FE, bao gồm code, test và tự review. Mỗi dòng công việc có thể chuyển thành một issue. Mã phụ thuộc nằm trong file CSV. Tất cả PR thay đổi code chạy lint, typecheck, unit test và build. Từ PR 03 thêm E2E liên quan.
+Giờ FE gồm code, test và tự review. Mỗi PR có hai ticket. Xem phụ thuộc và mã ca trong [CSV cho Backlog](mvp-tasks.csv). POC-01 và POC-02 mở đầu kế hoạch. MCP-01 đến MCP-06 thay thế USP-13 và USP-14 của bản cũ. Từ PR 01 chạy lint, typecheck, unit test và build. Từ PR 03 thêm E2E. PR 00 ghi bằng chứng chạy thực tế.
+
+### PR 00 · PoC MCP trước khi xây panel · 10 giờ
+
+- [ ] POC-01 · 5h · Dựng demo GET hai preset, bộ đếm độc lập và MCP server stdio với ba tool. Ghép một tab qua WebSocket loopback, giới hạn Origin và mã dùng một lần. Đổi từ 2 dòng về 0 sau khi duyệt, giữ nguyên tab còn lại.
+- [ ] POC-02 · 5h · Chạy ba lượt trong hướng dẫn PoC bằng tài khoản hiện có. Ghi lệnh chạy, quyền mạng, CSP, số request thật và kết quả từng ca. Chốt tiếp tục, chỉ thử local hoặc dừng. PR 07a chỉ được bắt đầu khi P01–P05 đạt.
+
+**Mốc P · 10 giờ.** Dùng [hướng dẫn PoC](mcp-poc.md) và đính kèm biên bản trong PR. Chỉ tiếp tục theo quyết định đã ghi. Kết quả local không thay thế P05 trên HTTPS.
 
 ### PR 01 · Xác minh app và dựng bộ khung · 10 giờ
 
-- [ ] USP-01 · 4h · Khảo sát một màn hình thật với QC. Xác định luồng fetch, cache, retry, worker, API origin và môi trường QC truy cập được. Ghi lại endpoint thật đã ẩn thông tin nhạy cảm, kịch bản cần test và quyết định tiếp tục hoặc đổi màn hình.
-- [ ] USP-02 · 6h · Tạo workspace, package ESM, demo React + Vite và CI cơ bản. Dựng danh sách 2 user, thao tác xóa và server test đếm request. Build sạch tạo được JS và declarations, demo có thể chạy khi không có Playground.
+- [ ] USP-01 · 4h · Dựa vào biên bản PR 00, chốt màn hình thật cùng QC. Kiểm tra fetch từ browser, cache, retry, worker và origin trên app thật. Ghi endpoint đã ẩn thông tin nhạy cảm và quyết định tiếp tục hoặc đổi màn hình.
+- [ ] USP-02 · 6h · Đưa demo PoC vào workspace, tạo package ESM và CI. Bổ sung thao tác xóa vào demo React + Vite. Giữ bộ đếm server độc lập. Build sạch có JS và declarations, demo vẫn chạy khi tắt Playground.
 
 Nghiệm thu bằng một lần khởi động sạch và một request tới server giả. Chọn một môi trường pilot sớm, vì QC có thể không chạy được localhost. Nếu cần URL dùng chung, chỉ dùng bản test cô lập có HTTPS và cấu hình riêng, kiểm tra tách biệt với production trước khi triển khai.
 
 ### PR 02 · Scenario engine · 10 giờ
 
-- [ ] USP-03 · 6h · Viết Zod schema v1, registry endpoint, kiểm tra giới hạn và thông báo lỗi theo đường dẫn field. Mẫu chuẩn hợp lệ, file có endpoint lạ hoặc 204 kèm body bị từ chối.
+- [ ] USP-03 · 6h · Viết Zod schema v1 dùng chung cho file và MCP, registry endpoint, kiểm tra giới hạn và thông báo lỗi theo đường dẫn field. Mẫu chuẩn hợp lệ, file có endpoint lạ hoặc 204 kèm body bị từ chối.
 - [ ] USP-04 · 4h · Viết matcher, bộ đếm theo phiên, cập nhật fixture và reset. Vitest kiểm tra trình tự GET → DELETE 500 → GET → DELETE 204 → GET, hủy request, chạy song song và hết lượt.
 
 Nghiệm thu bằng unit test không cần React. Hai instance cùng chạy không làm thay đổi dữ liệu của nhau.
@@ -152,7 +195,7 @@ Nghiệm thu trên Chromium bằng thao tác thật. Dùng bộ đếm server te
 - [ ] USP-07 · 5h · Mount React trong Shadow DOM, nút nổi, badge mock, chọn preset, Chạy lại, thu gọn và nhật ký. Điều khiển bằng bàn phím, đóng trả focus, không đổi CSS hoặc chặn click ngoài panel.
 - [ ] USP-08 · 5h · Tạo 5 preset gồm bình thường, danh sách rỗng, chậm 3 giây, 403 và 500 rồi 204. Thêm lựa chọn bản UI lỗi và đã sửa chỉ trong demo. Đổi preset khi request đang chờ không làm xuất hiện kết quả cũ.
 
-**Mốc A · 40 giờ.** Demo cho QC với cùng dữ liệu. Hỏi QC có tự chọn được preset và đọc được lần gọi nào lỗi hay không. Nếu chưa, ưu tiên sửa cách chọn và hiển thị trạng thái trước khi mở rộng editor.
+**Mốc A · 50 giờ.** Demo cho QC với cùng dữ liệu. Hỏi QC có tự chọn được preset và đọc được lần gọi nào lỗi hay không. Nếu chưa, ưu tiên sửa cách chọn và hiển thị trạng thái trước khi mở rộng editor.
 
 ### PR 05 · Tạo và chỉnh dữ liệu · 8 giờ
 
@@ -164,20 +207,30 @@ Nghiệm thu bằng kịch bản 50 user, đúng 10 avatar null và 3 tên dài.
 ### PR 06 · Chia sẻ qua Backlog · 10 giờ
 
 - [ ] USP-11 · 5h · Dexie cho lưu, đổi tên, nhân bản, xóa và tải lại scenario. Lưu phiên bản schema, xử lý trùng ID và chế độ lưu tạm. Không ghi đè dữ liệu khi import lỗi hoặc hết quota.
-- [ ] USP-12 · 5h · Export và import JSON, xem trước thay đổi, tạo bản nháp Backlog gồm build, preset, bước thao tác, actual và expected được QC kiểm tra. Hai browser context độc lập chạy cùng file và cùng chuỗi phản hồi.
+- [ ] USP-12 · 5h · Export và import JSON, xem trước thay đổi, tạo bản nháp Backlog gồm build, preset, bước thao tác, actual và expected được QC kiểm tra. Hai browser context độc lập chạy cùng file và cùng chuỗi phản hồi. Tắt MCP và thử lại cùng file.
 
-**Mốc B · 58 giờ.** Chạy thử với một QC và một dev. Dev nhận duy nhất file, bản nháp và build phù hợp. Đo thời gian tới lúc thấy bug. Nếu dừng ở đây, team đã có bản pilot chia sẻ được.
+**Mốc B · 68 giờ.** Chạy thử với một QC và một dev. Dev nhận duy nhất file, bản nháp và build phù hợp. Đo thời gian tới lúc thấy bug. Đây là mốc kiểm tra luồng chia sẻ thủ công trước khi mở rộng MCP.
 
-### PR 07 · Claude hỗ trợ tạo scenario · 8 giờ
+### PR 07a · Đưa MCP vào luồng scenario v1 · 16 giờ
 
-- [ ] USP-13 · 4h · Tạo nút sao chép prompt gồm yêu cầu người dùng, danh sách alias được phép, schema rút gọn và một mẫu tổng hợp. Xem trước nội dung, không dùng request thật, không tự gửi tới nhà cung cấp.
-- [ ] USP-14 · 4h · Dán JSON Claude trả về vào cùng luồng import, xem trước, báo lỗi và cho sửa rồi mới Apply. Test một mẫu hợp lệ, mẫu sai fixture và mẫu có URL lạ. Ghi riêng kết quả thử trên Claude thực tế nếu có quyền dùng.
+- [ ] MCP-01 · 8h · Tích hợp ba tool PoC với core. Trả alias, schema rút gọn, preset và trạng thái từ tab đã ghép. Không trả URL hay dữ liệu thật. Chỉ bắt đầu khi P01–P05 đạt.
+- [ ] MCP-02 · 8h · Hoàn thiện tám tool. Dùng generator local, xác thực v1, xem trước và chờ duyệt. Chỉ báo thành công khi nhận phản hồi của tab. Xuất snapshot gốc trong browser để nhập lại khi tắt AI.
 
-Prompt mẫu để QC thử sau khi sao chép hợp đồng v1 từ panel:
+Thử câu “Tạo 50 thành viên, 10 người không có avatar. Xóa ID 42 lần đầu lỗi 500, lần sau thành công.” Kiểm tra fixture có ID 42 trước khi tạo rule. Giữ nguyên bản nháp nếu validation lỗi.
 
-> Tạo một scenario JSON v1 cho màn hình users. Có 2 người, ID 7 và 42. Khi xóa ID 42, lần đầu chờ 300 ms rồi trả 500, lần sau trả 204 và xóa khỏi fixture. Chỉ dùng alias và thuộc tính trong mẫu. Chỉ trả về JSON.
+### PR 07b · Bảo vệ phiên và khôi phục kết nối · 12 giờ
 
-Giá trị cần đo là QC có tạo được một biến thể mới nhanh hơn thao tác thủ công hay không. Chỉ cân nhắc API trực tiếp sau khi đã đo.
+- [ ] MCP-03 · 6h · Giới hạn Host, Origin, kích thước lệnh và thời hạn ghép. Kiểm tra phiên, phiên bản bản nháp và quyền tại cả hai đầu. Chặn lệnh phát lại, mã hết hạn, đề xuất đã từ chối và truy cập chéo tab.
+- [ ] MCP-04 · 6h · Khi reload, xác nhận lại tab trước khi nhận lệnh. Hủy đề xuất cũ, xử lý timeout và trả trạng thái sau khi đối chiếu với browser. Mất MCP vẫn giữ mock và panel thủ công.
+
+Khởi động hai tab và hai client lần lượt. Khi có tranh chấp, yêu cầu ghép lại rõ ràng. Không tự chuyển sang tab khác hay tự phát lại lệnh ghi.
+
+### PR 07c · Phân phối MCP cho QC và dev · 8 giờ
+
+- [ ] MCP-05 · 4h · Tạo extension .mcpb nội bộ và cấu hình .mcp.json mẫu trỏ cùng bản server. Hướng dẫn xác minh phiên bản, cài, cập nhật và gỡ trên máy sạch. Không lưu key AI hay mã ghép.
+- [ ] MCP-06 · 4h · QC cài extension, ghép tab trên HTTPS và duyệt scenario bằng tiếng Việt. Dev kiểm tra cùng tool trên Claude Code. Thử ngắt, gỡ và dùng panel thủ công. Lưu bằng chứng đã lọc.
+
+**Mốc C · 104 giờ.** Cả hai client chạy cùng phiên bản tool. Đo số bước cài đặt của QC và thời gian tới lần đổi mock đầu tiên.
 
 ### PR 08 · Cài đặt như một package thật · 8 giờ
 
@@ -188,19 +241,21 @@ Nghiệm thu bằng cài đặt từ tarball mà không dựa vào alias workspa
 
 ### PR 09 · Kiểm thử hồi quy và production · 8 giờ
 
-- [ ] USP-17 · 4h · Chạy ma trận Playwright bên dưới, thêm kiểm tra đổi scenario liên tục, hai tab, dữ liệu hỏng và reset. CI lưu kết quả pass/fail, chỉ dùng tài khoản và dữ liệu giả.
-- [ ] USP-18 · 4h · Build và phục vụ app production. Kiểm tra output, source maps nếu có, worker, network và DOM. Đo dung lượng build trước/sau, thời gian khởi động dev và hành vi khi storage lỗi. CI fail nếu artifact Playground lọt vào bản phát hành.
+- [ ] USP-17 · 4h · Chạy Playwright và kiểm thử giao thức với client giả lập. Tách bằng chứng các lượt thủ công trên Claude và máy QC khỏi CI. Lưu kết quả theo từng ca với dữ liệu giả.
+- [ ] USP-18 · 4h · Build và phục vụ app production. Kiểm tra output, source maps nếu có, worker, bridge, kết nối loopback, mã MCP/Node, network và DOM. Đo dung lượng build trước/sau, thời gian khởi động dev và hành vi khi storage lỗi. CI fail nếu artifact Playground lọt vào bản phát hành.
 
-Mốc C · 82 giờ. Có gói cài thử kèm bằng chứng về phạm vi đã test. Kiểm tra cả chuyển từ dev sang bản không bật mock trên cùng origin thử nghiệm để tránh ảnh hưởng từ worker cũ.
+Có gói cài thử kèm bằng chứng về phạm vi đã test. Kiểm tra cả chuyển từ dev sang bản không bật mock trên cùng origin thử nghiệm để tránh ảnh hưởng từ worker cũ.
 
 ### PR 10 · Pilot và bàn giao · 8 giờ
 
-- [ ] USP-19 · 4h · Cùng một QC và một dev chạy kịch bản Backlog trên app thật trong môi trường test. Đo thời gian setup, tái hiện, số lần hỏi lại, lỗi vướng và khác biệt so với cách làm hiện tại. Ghi số liệu thực và giới hạn.
-- [ ] USP-20 · 4h · Sửa vướng mắc nhỏ, viết quickstart cho dev, hướng dẫn QC, troubleshooting và cách gỡ. Tổng kết tiêu chí đạt, chưa đạt, blocker và đề xuất tiếp tục hay thu hẹp. Tạo tarball nội bộ, chưa publish npm.
+- [ ] USP-19 · 4h · QC tạo kịch bản bằng Claude Desktop. Dev mở cùng build, nhập file khi đã ngắt MCP và tái hiện lỗi. Đo thời gian setup, tạo kịch bản so với nhập tay, tái hiện và số lần hỏi lại. Ghi giới hạn.
+- [ ] USP-20 · 4h · Sửa vướng mắc nhỏ, viết quickstart cho dev, hướng dẫn QC, troubleshooting và cách gỡ. Tổng kết tiêu chí đạt, chưa đạt, blocker và đề xuất tiếp tục hay thu hẹp. Bàn giao tarball và .mcpb nội bộ, chưa publish npm.
 
-Mốc D · 90 giờ. Nếu có lỗi làm request thật thoát ra ngoài hoặc làm thay đổi app khi tắt, dừng mở rộng pilot, ưu tiên sửa và chạy lại ma trận liên quan. Không gộp blocker lớn vào 4 giờ hoàn thiện tài liệu.
+**Mốc D · 128 giờ.** Nếu có lỗi làm request thật thoát ra ngoài hoặc làm thay đổi app khi tắt, dừng mở rộng pilot, ưu tiên sửa và chạy lại ma trận liên quan. Không gộp blocker lớn vào 4 giờ hoàn thiện tài liệu.
 
 ## 4. Ma trận kiểm thử tối thiểu
+
+Tổng cộng 25 ca. Chạy [P01–P05 trong PR 00](mcp-poc.md) trước. Sau đó kiểm tra 15 ca lõi và 5 ca MCP bên dưới. Lặp P01–P05 với bộ cài ở PR 07c.
 
 | ID | Thao tác | Kết quả quan sát được |
 |---|---|---|
@@ -215,18 +270,23 @@ Mốc D · 90 giờ. Nếu có lỗi làm request thật thoát ra ngoài hoặc
 | T09 | Hai tab chạy preset khác nhau, refresh và HMR | Không lẫn lượt, không xuất hiện 2 panel hoặc nhân đôi listener |
 | T10 | Tab, Enter và Escape trong panel. Kiểm tra chiều rộng 360 px | Focus đúng, thao tác được, panel không che toàn bộ app khi thu gọn |
 | T11 | Worker bị thiếu, app khác đã có worker, hoặc user tắt Playground | Lỗi thiết lập dừng app test có giải thích. Khi tắt, app không phụ thuộc worker |
-| T12 | Build production từ consumer cài tarball, mở route thật | Không worker, panel, fixture hay mã runtime của package. Hành vi giống baseline |
+| T12 | Build production từ consumer cài tarball, mở route thật | Không worker, panel, fixture, bridge, mã MCP hoặc kết nối loopback. Hành vi giống baseline |
 | T13 | Hai DELETE đồng thời, hủy một lượt đang delay | Thứ tự cấp lượt ổn định. Lượt hủy không làm thay đổi fixture |
-| T14 | Import biến thể Claude tạo và một biến thể sai schema | Preview trước Apply, lỗi chỉ đúng field, không tự gọi dịch vụ ngoài |
+| T14 | Nạp bản nháp MCP hợp lệ rồi thử endpoint lạ, URL tùy ý và thiếu fixture qua MCP và import | Cùng lỗi theo field. Không chạy bản lỗi, không đổi phiên. Có thể import hợp lệ khi tắt MCP |
 | T15 | Chạy file trên UI demo trước và sau sửa | Phiên bản lỗi mất dòng ở 500, phiên bản sửa chỉ mất dòng ở 204 |
+| M01 | Hỏi schema và sinh 50 user với 10 avatar null, 3 tên dài | Chỉ nhận alias, schema cho phép, ID giả và số liệu đúng. Xuất và nhập lại giữ dữ liệu gốc |
+| M02 | Tạo kịch bản 500 rồi 204. Từ chối, sửa và duyệt. Gửi lại lệnh cũ | Trước duyệt không đổi UI. Chỉ áp dụng một lần đúng bản đã duyệt. Log chỉ có metadata mock |
+| M03 | Thử mã hết hạn, Origin sai, tab khác, hai client cùng cổng | Chặn kết nối sai, báo cổng bận, không tráo phiên hoặc lộ dữ liệu |
+| M04 | Ngắt lúc chờ duyệt, reload rồi ghép lại. Tắt AI, reset và export | Không áp dụng lệnh cũ hoặc gọi API thật. Panel vẫn hoạt động, trạng thái sau ghép khớp browser |
+| M05 | Cài .mcpb trên máy QC, thử HTTPS rồi gỡ. Dev thử Claude Code rồi ngắt MCP và import file | Dùng được cùng tool. Gỡ sạch kết nối. JSON v1 tái hiện 500 rồi 204 mà không cần MCP |
 
 ### Quy trình test dành cho QC
 
-1. Mở bản test, xác nhận badge mock, ghi lại build và chọn preset xóa lỗi rồi thành công.
+1. Mở bản test, xác nhận badge mock và ghi build. Ghép tab với Claude Desktop, yêu cầu xóa ID 42 lỗi 500 rồi thành công 204. Xem trước và duyệt. Lặp lại bằng preset thủ công để so sánh.
 2. Mở danh sách thành viên. Bấm Xóa ở dòng Lan Hương. Ghi actual và kiểm tra nhật ký trả 500.
 3. Bấm Thử lại. Xác nhận 204, refresh dữ liệu trong app và kiểm tra chỉ còn Minh Anh.
 4. Export JSON gốc, xem trước bản nháp, bổ sung kết quả mong đợi đã thống nhất. Đính kèm trong Backlog của team.
-5. Dev mở cùng build với browser profile sạch, import, bấm Apply rồi lặp lại bước 2–3. Sau khi sửa, giữ nguyên file để kiểm tra lại.
+5. Dev ngắt MCP, mở cùng build với browser profile sạch, import, bấm Apply rồi lặp lại bước 2–3. Sau khi sửa, giữ nguyên file để kiểm tra lại.
 
 ### Công cụ và lệnh dự kiến
 
@@ -247,18 +307,21 @@ CI chạy Chromium làm chuẩn cho pilot. Nếu team dùng trình duyệt khác
 
 ## 5. Lịch dự kiến và quyết định sau pilot
 
-| Mốc | PR | Giờ tăng thêm | Giờ cộng dồn | Kết quả |
-|---|---|---:|---:|---|
-| A | 01–04 | 40 | 40 | Demo mock hoạt động |
-| B | 05–06 | 18 | 58 | QC và dev trao đổi file |
-| C | 07–09 | 24 | 82 | Luồng Claude tùy chọn và tarball đã test |
-| D | 10 | 8 | 90 | Thử với team, quyết định bước tiếp |
+| Mốc | PR | Giờ FE dự kiến | Giờ cộng dồn | Kết quả |
+|---|---|---|---|---|
+| P | 00 | 10 | 10 | Biên bản PoC local và HTTPS, quyết định phạm vi |
+| A | 01–04 | 40 | 50 | Demo mock với panel thủ công |
+| B | 05–06 | 18 | 68 | QC và dev chia sẻ JSON |
+| C | 07a–07c | 36 | 104 | Tám tool, quản lý phiên và extension |
+| D | 08–10 | 24 | 128 | Đóng gói, kiểm thử production, pilot và bàn giao |
 
-Kế hoạch cơ sở là 90 giờ FE. Dự phòng 20% tương đương 18 giờ cho rủi ro tích hợp, tổng 108 giờ. Khoảng 3–4 tuần nếu dành 30 giờ tập trung mỗi tuần hoặc 9–11 tuần với 10 giờ mỗi tuần. Dự trù riêng hai buổi 30 phút với QC, một buổi 30 phút với dev khác. Chưa tính thời gian chờ quyền truy cập môi trường hoặc phát triển adapter server.
+**Ước tính 118–138 giờ FE** cho hướng đầy đủ. CSV dùng điểm giữa 128 giờ, gồm PoC 8–12 giờ, lõi 40 giờ, chia sẻ 18 giờ, bộ tool 12–18 giờ, quản lý phiên 10–16 giờ, extension 6–10 giờ và 24 giờ đóng gói, kiểm thử, pilot. Tương đương khoảng 4–5 tuần nếu dành 30 giờ tập trung mỗi tuần. Chưa tính dự phòng, thời gian chờ quyền IT, hạ tầng remote hoặc adapter server. Ước tính lại sau PR 00.
 
-**Nếu cần cắt phạm vi**, giữ PR 01–06, kiểm tra production và một lần pilot thủ công trước khi cho team dùng. Hoãn CLI, tích hợp Claude trong panel và tính năng generator nâng cao. Vẫn có thể dùng prompt bên ngoài và import JSON.
+Dành riêng một buổi với QC ngay ở PoC, sau đó một buổi với QC và một dev để đo thời gian tạo kịch bản, tái hiện lỗi và số lần phải hỏi lại. So sánh với preset và import thủ công. Dừng mở rộng nếu có request thật, ảnh hưởng production hoặc thao tác nhầm tab.
 
-**Sau pilot**, xếp ưu tiên theo vấn đề đo được. Nếu nhập tay nhiều endpoint tốn thời gian, thử Orval. Nếu QC thường xuyên đính kèm file nhầm phiên bản, cân nhắc kho chia sẻ. Nếu phần lớn lỗi xảy ra trên server, đánh giá adapter Next riêng. Nếu prompt mẫu ít được dùng, hoãn tích hợp API trả phí.
+**Khi thu hẹp về local**, giữ luồng thủ công PR 01–06, kiểm thử production và pilot giới hạn nếu đã có quyết định cho phép. Hoãn PR 07a–07c. Khi đó cần lập lại phụ thuộc các ticket đóng gói, kiểm thử và bàn giao cho phạm vi mới. Không đánh dấu hoàn thành ca HTTPS hay MCP chưa chạy.
+
+Sau pilot, cân nhắc Google Antigravity, Playwright MCP hoặc kho chia sẻ theo nhu cầu đã đo. Nếu cần remote MCP, đánh giá riêng xác thực, phân quyền và cô lập phiên trước khi triển khai.
 
 ## 6. Tham chiếu cho các quyết định tích hợp
 
