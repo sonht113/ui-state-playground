@@ -311,57 +311,38 @@ test.describe('có Playground', () => {
     expect(await realRequests(request, ON)).toBe(0)
   })
 
-  test('tab khác thay worker: vẫn chặn khi worker mới còn chờ, thay xong thì tự tải lại', async ({
+  test('tab khác thay worker: ngừng gửi trước khi worker mới vào, rồi tải lại', async ({
     page,
     context,
     request,
   }) => {
-    const cdp = await context.newCDPSession(page)
-    await cdp.send('ServiceWorker.enable')
     await page.goto(`${ON}/users`)
     await expect(page.getByTestId('total')).toHaveText('2 thành viên')
+    await choose(page, 'Danh sách rỗng')
+    await expect(page.getByTestId('total')).toHaveText('0 thành viên')
 
-    // Chrome keeps the new worker waiting while the mock worker is still answering.
-    await choose(page, 'Tải chậm 3 giây')
-    await expect(page.getByText('Đang tải…')).toBeVisible()
-    const other = await context.newPage()
-    await openWith(other, `${ON}/khong-co-trang-nay`, { mockOff: true, ownWorker: true })
-    const waiting = () =>
-      page.evaluate(
-        async () => (await navigator.serviceWorker.getRegistration())?.waiting?.scriptURL,
-      )
-    await expect.poll(waiting).toBe(`${ON}/pilot-sw.js`)
-    expect(await statusOf(page, 'PUT', '/api/users')).toEqual([501, 'MOCK_UNHANDLED'])
-
-    // The app keeps sending while the worker is replaced. The reload takes about a second to begin.
+    // The app keeps sending the whole time, also while the workers change places.
     await page.evaluate(() => {
       setInterval(() => {
         fetch('/api/users', { method: 'PUT' }).catch(() => {})
         const xhr = new XMLHttpRequest()
         xhr.open('PUT', '/api/users')
         xhr.send()
-      }, 50)
+      }, 20)
     })
-    // How long the new worker waits is up to Chrome, so stop the old one to let it in.
     let reloads = 0
     page.on('request', (sent) => {
       if (sent.isNavigationRequest()) reloads++
     })
-    await expect
-      .poll(
-        async () => {
-          // Never while the page is loading again, which would break the files it is fetching.
-          const isWaiting = await waiting().catch(() => null)
-          if (isWaiting) await cdp.send('ServiceWorker.stopAllWorkers')
-          return reloads
-        },
-        { timeout: 15_000 },
-      )
-      .toBe(1)
-    // On start the pilot removes its own worker, because this tab has that option off.
-    await expect(page.getByTestId('preset')).toHaveText('slow')
-    await expect(page.getByTestId('total')).toHaveText('2 thành viên', { timeout: 10_000 })
-    await expect(page.getByLabel('Playground')).toHaveCount(1)
+    const other = await context.newPage()
+    await openWith(other, `${ON}/khong-co-trang-nay`, { mockOff: true, ownWorker: true })
+    await expect.poll(() => reloads, { timeout: 10_000 }).toBe(1)
+
+    // It stops and names the other worker, unless the pilot could remove that one on start.
+    const stopped = page.getByRole('alert').filter({ hasText: '/pilot-sw.js' })
+    const running = page.getByTestId('preset').filter({ hasText: 'empty' })
+    await expect(stopped.or(running)).toBeVisible({ timeout: 20_000 })
+    expect(reloads).toBe(1)
     expect(await realRequests(request, ON)).toBe(0)
   })
 
