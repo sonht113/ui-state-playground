@@ -1,13 +1,19 @@
 import { defineConfig } from '@playwright/test'
 import { DEMO, distOf, EDITOR, PANEL, PILOT } from './tests/e2e/targets.ts'
 
+/** `BROWSER=firefox pnpm test:e2e` needs `pnpm exec playwright install firefox` once. */
+const other = process.env.BROWSER as 'firefox' | 'webkit' | undefined
+
 export default defineConfig({
   testDir: 'tests/e2e',
   // Files run in parallel. A file that pairs with Claude keeps its tests in order, because they
   // share a bridge port. The others can use mode 'parallel' with the servers in servers.ts.
   workers: 4,
   forbidOnly: !!process.env.CI,
-  use: { channel: 'chrome', trace: 'retain-on-failure' },
+  use: {
+    ...(other ? { browserName: other } : { channel: 'chrome' }),
+    trace: 'retain-on-failure',
+  },
   // Own ports and build folders, so a demo or Claude session in use is left alone.
   // Run `pnpm build` first.
   webServer: [DEMO, PILOT, PANEL, EDITOR].map(({ app, bridgePort, onUrl }) => {

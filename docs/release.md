@@ -23,7 +23,7 @@ Muốn ghép với Claude, đổi khai báo MCP server sang `example/node_module
 
 ## Phát hành beta lên npm
 
-`0.1.0-beta.0` (28/12/2026), `0.1.0-beta.1`, `0.1.0-beta.2` và `0.1.0-beta.3` (29/12/2026) đã phát hành bằng tay. Nối npm với GitHub xong thì các lần sau bấm nút trên GitHub.
+`0.1.0-beta.0` (28/12/2026), `0.1.0-beta.1`, `0.1.0-beta.2`, `0.1.0-beta.3` và `0.1.0-beta.4` (29/12/2026) đã phát hành bằng tay. Nối npm với GitHub xong thì các lần sau bấm nút trên GitHub.
 
 ### Bằng tay, trên máy
 

@@ -53,7 +53,7 @@ Không cần tự chạy MCP server. Claude sẽ khởi chạy nó qua stdio.
 
 Khi commit, các file sắp commit được ESLint sửa lỗi tự sửa được và Prettier định dạng lại. Còn lỗi thì commit dừng lại và báo ở đâu. Bước này tự cài khi chạy `pnpm install`. Muốn làm cho cả repo thì chạy `pnpm format`. CI chạy `pnpm lint` và dừng nếu còn lỗi hoặc sai định dạng.
 
-Kiểm tra code: `pnpm lint`, `pnpm typecheck`, `pnpm test`, và `pnpm test:e2e` sau `pnpm build`. `pnpm test:example` kiểm tra package đã đóng gói, xem [đóng gói và phát hành](release.md). E2E dùng cổng riêng nên không cần tắt demo hay Claude.
+Kiểm tra code: `pnpm lint`, `pnpm typecheck`, `pnpm test`, và `pnpm test:e2e` sau `pnpm build`. `pnpm test:example` kiểm tra package đã đóng gói, xem [đóng gói và phát hành](release.md). E2E dùng cổng riêng nên không cần tắt demo hay Claude. Chạy E2E trên Firefox: `pnpm exec playwright install firefox` một lần, rồi `BROWSER=firefox pnpm test:e2e`.
 
 E2E chạy 4 luồng cùng lúc. Test không ghép với Claude thì lấy `test` từ `tests/e2e/servers.ts` và bật `mode: 'parallel'`: mỗi luồng có server và bộ đếm request riêng. Test có ghép với Claude nằm ở file riêng và chạy lần lượt, vì cổng kết nối được ghi cố định trong bản build.
 

@@ -6,6 +6,12 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- `core`: trên Firefox, request mà app gửi đúng lúc trang đang đóng, tải lại hoặc chuyển trang có thể tới API thật. Bản này chặn cả những request đó.
+- `core`: trên Firefox, bấm Esc trong panel không thu gọn được panel. Lỗi này chỉ có ở `0.1.0-beta.4`.
+- `core`: khi soạn JSON trên Firefox và Safari, thông báo chỉ đúng dòng và cột bị sai như trên Chrome.
+
 ## [0.1.0-beta.4] - 2026-12-29
 
 ### Thêm

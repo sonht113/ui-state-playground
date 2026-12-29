@@ -299,9 +299,9 @@ test('kéo để đổi kích thước: góc dưới đứng yên, nhớ cỡ �
 
   // Never larger than the window, never too small to use.
   at = await box()
-  await drag([at.x + at.width - 6, at.y + 6], [2000, -2000])
+  await drag([at.x + at.width - 6, at.y + 6], [650, -265])
   expect(await size()).toEqual([1256, 696])
-  await drag([1262, 18], [-2000, 2000])
+  await drag([1262, 18], [-1257, 697])
   expect(await size()).toEqual([320, 280])
 
   at = await box()

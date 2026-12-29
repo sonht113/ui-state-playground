@@ -25,13 +25,38 @@ async function assertNoOtherWorker() {
 
 const RELOAD_AFTER_MS = 3000
 let leaving = false
+let silent = false
+const left = new AbortController()
 
 /** From here on nothing the page sends can reach the real API. */
 function stopSending() {
+  silent = true
   document.documentElement.inert = true
-  window.fetch = () => new Promise(() => {})
   XMLHttpRequest.prototype.send = () => {}
   navigator.sendBeacon = () => false
+}
+
+/**
+ * Firefox sends what a page asks for while it is being left straight to the server, past the
+ * worker. That includes a `fetch` still on its way to the worker, so those are cancelled.
+ */
+function onLeave() {
+  stopSending()
+  left.abort()
+}
+
+/** Libraries may keep the function they find on start, so it cannot be replaced only later. */
+function watchFetch() {
+  const { fetch } = window
+  const watched: typeof fetch = async (input, init) => {
+    if (silent) return new Promise<never>(() => {})
+    const request = new Request(input, init)
+    return fetch(request, { signal: AbortSignal.any([request.signal, left.signal]) })
+  }
+  window.fetch = watched
+  return () => {
+    if (window.fetch === watched) window.fetch = fetch
+  }
 }
 
 /** The reload can take a second to begin, so the page is silenced first. */
@@ -80,6 +105,9 @@ function keepControl(
   const onShow = (event: PageTransitionEvent) => {
     if (event.persisted) reloadSafely()
   }
+  const unwatch = watchFetch()
+  // Added before the app is loaded, so this runs before the app's own listeners.
+  window.addEventListener('pagehide', onLeave, true)
   registration?.addEventListener('updatefound', onUpdate)
   onUpdate()
   container.addEventListener('controllerchange', onChange)
@@ -89,6 +117,8 @@ function keepControl(
     registration?.removeEventListener('updatefound', onUpdate)
     container.removeEventListener('controllerchange', onChange)
     window.removeEventListener('pageshow', onShow)
+    window.removeEventListener('pagehide', onLeave, true)
+    unwatch()
   }
 }
 
