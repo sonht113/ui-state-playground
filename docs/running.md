@@ -51,7 +51,7 @@ pnpm demo         # mở http://localhost:5173
 
 Không cần tự chạy MCP server. Claude sẽ khởi chạy nó qua stdio.
 
-Chuẩn hóa code trước khi commit: `pnpm format`. Lệnh này cho ESLint sửa lỗi tự sửa được và Prettier định dạng lại. CI chạy `pnpm lint` và dừng nếu còn lỗi hoặc sai định dạng.
+Khi commit, các file sắp commit được ESLint sửa lỗi tự sửa được và Prettier định dạng lại. Còn lỗi thì commit dừng lại và báo ở đâu. Bước này tự cài khi chạy `pnpm install`. Muốn làm cho cả repo thì chạy `pnpm format`. CI chạy `pnpm lint` và dừng nếu còn lỗi hoặc sai định dạng.
 
 Kiểm tra code: `pnpm lint`, `pnpm typecheck`, `pnpm test`, và `pnpm test:e2e` sau `pnpm build`. `pnpm test:example` kiểm tra package đã đóng gói, xem [đóng gói và phát hành](release.md). E2E dùng cổng riêng nên không cần tắt demo hay Claude.
 
