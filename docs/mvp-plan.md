@@ -59,7 +59,7 @@ packages/playground/
   src/index.ts                      API khởi động
 scenarios/                          JSON kiểm thử có version
 tests/e2e/                          Playwright trên trình duyệt
-example/                            App sạch cài tarball
+example/                            App mẫu cài từ npm, test thì cài tarball
 tests/example/                      Kiểm tra app đó ngoài repo
 ```
 

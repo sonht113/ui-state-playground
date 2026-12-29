@@ -1,9 +1,10 @@
-// Packs the packages as npm would get them and installs them into the example.
+// Packs the packages as npm would get them and installs them into the example, in place of the
+// published ones that its package.json asks for.
 //   node scripts/example.ts            into example/, to try by hand
 //   node scripts/example.ts --outside  into a copy outside the repo, for the tests: inside it,
 //                                      a missing dependency could still be found in the repo
 import { execFileSync } from 'node:child_process'
-import { cpSync, rmSync } from 'node:fs'
+import { cpSync, readFileSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { OUTSIDE } from '../tests/example/outside.ts'
 
@@ -34,4 +35,19 @@ if (outside) {
 const example = join(base, 'example')
 // The version stays the same between builds, so npm would keep the old files.
 rmSync(join(example, 'node_modules'), { recursive: true, force: true })
-run('npm', ['install', '--no-audit', '--no-fund', '--prefer-offline'], example)
+// Not saved, so package.json keeps asking for the published ones.
+const files = ['core', 'mcp'].map((name) => join(base, 'dist-packages', `${name}.tgz`))
+run(
+  'npm',
+  ['install', '--no-save', '--no-audit', '--no-fund', '--prefer-offline', ...files],
+  example,
+)
+
+// Testing the published packages by mistake would hide what is wrong with the new ones.
+const { packages } = JSON.parse(
+  readFileSync(join(example, 'node_modules/.package-lock.json'), 'utf8'),
+)
+for (const name of ['core', 'mcp']) {
+  const { resolved } = packages[`node_modules/@ui-state-playground/${name}`]
+  if (!resolved.startsWith('file:')) throw new Error(`${name} came from ${resolved}`)
+}
