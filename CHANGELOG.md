@@ -6,6 +6,8 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ## [Chưa phát hành]
 
+## [0.1.0-beta.6] - 2026-12-30
+
 File kịch bản dùng `add`, `update`, `remove` không có `id`, hoặc `networkError` chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
 
 ### Thêm
@@ -19,6 +21,7 @@ File kịch bản dùng `add`, `update`, `remove` không có `id`, hoặc `netwo
 ### Thay đổi
 
 - `core`: đặt `VITE_PLAYGROUND=1` trong file `.env` thì Vite dừng và báo lý do. Trước đây app mở lên rồi mới báo lỗi.
+- `mcp`: chỉ tăng số phiên bản cho khớp với `core`.
 
 ### Sửa
 
@@ -109,7 +112,8 @@ Bản đầu tiên trên npm, giấy phép MIT.
 - `core`: plugin Vite, chỉ hoạt động khi có `VITE_PLAYGROUND=1`.
 - `mcp`: MCP server chạy trên máy, có ba công cụ `list_endpoints`, `get_scenario_state` và `apply_scenario`. Đề xuất của Claude chỉ áp dụng khi người dùng xác nhận trong tab.
 
-[Chưa phát hành]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.5...master
+[Chưa phát hành]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.6...master
+[0.1.0-beta.6]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.5...v0.1.0-beta.6
 [0.1.0-beta.5]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.4...v0.1.0-beta.5
 [0.1.0-beta.4]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.3...v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.2...v0.1.0-beta.3
