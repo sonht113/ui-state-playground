@@ -12,8 +12,13 @@ File kịch bản dùng `add`, `update`, `remove` không có `id`, hoặc `netwo
 
 - `core`: thêm và sửa dữ liệu giả như app thật. App gọi POST thì danh sách có dòng mới, gọi PUT hoặc PATCH thì dòng đó đổi theo. Trong kịch bản dùng `add` và `update`, trong panel bấm **Thành công** ở API tương ứng.
 - `core`: giả lập mất mạng. Request hỏng mà app không nhận được mã nào, như khi rớt kết nối. Trong panel có mẫu và nút chọn nhanh **Mất mạng**, trong kịch bản ghi `status: 'networkError'`.
+- `core`: cài được vào app dùng React 18 và Vite 7. Trước đây phải có React 19 và Vite 8.
 - `core`: `remove` không cần `id`. Khi đó API xóa đúng dòng mà app yêu cầu, kể cả dòng vừa thêm.
 - `core`: trường `toRow` cho từng API, để đổi thứ app gửi lên thành một dòng dữ liệu.
+
+### Thay đổi
+
+- `core`: đặt `VITE_PLAYGROUND=1` trong file `.env` thì Vite dừng và báo lý do. Trước đây app mở lên rồi mới báo lỗi.
 
 ### Sửa
 

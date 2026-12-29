@@ -10,7 +10,7 @@
 - Xem từng lượt gọi API và mã trả về.
 - Chuyển kịch bản cho người khác bằng một file.
 
-Cần React 19 và Vite 8 trở lên. Đã thử trên Chrome và Firefox. Đang là bản beta, cách khai báo có thể thay đổi giữa các phiên bản.
+Cần React 18 và Vite 7 trở lên. Đã thử trên Chrome và Firefox. Đang là bản beta, cách khai báo có thể thay đổi giữa các phiên bản.
 
 ## Cài đặt
 
@@ -18,7 +18,7 @@ Cần React 19 và Vite 8 trở lên. Đã thử trên Chrome và Firefox. Đang
 npm install --save-dev @ui-state-playground/core@beta
 ```
 
-**1. Thêm plugin vào `vite.config.ts`.** Plugin chỉ hoạt động khi có biến môi trường `VITE_PLAYGROUND=1`.
+**1. Thêm plugin vào `vite.config.ts`.** Plugin chỉ hoạt động khi có biến môi trường `VITE_PLAYGROUND=1`, không đọc từ file `.env`.
 
 ```ts
 import { playground } from '@ui-state-playground/core/vite'

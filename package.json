@@ -22,7 +22,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:site": "playwright test -c tests/site",
-    "test:example": "node scripts/example.ts --outside && playwright test -c tests/example"
+    "test:example": "node scripts/example.ts --outside && playwright test -c tests/example",
+    "test:example:oldest": "node scripts/example.ts --outside --oldest && playwright test -c tests/example"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

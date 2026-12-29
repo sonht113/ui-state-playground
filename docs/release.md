@@ -19,7 +19,7 @@ pnpm example        # đóng gói, cài vào example/ rồi mở http://localhos
 
 Muốn ghép với Claude, đổi khai báo MCP server sang `example/node_modules/@ui-state-playground/mcp/dist/cli.js` và đặt `PLAYGROUND_ORIGINS` thành `http://localhost:5175`. Xem [cách khai báo](running.md#khai-báo-server).
 
-`pnpm test:example` cài vào một thư mục ngoài repo rồi kiểm tra tự động. CI chạy lệnh này.
+`pnpm test:example` cài vào một thư mục ngoài repo rồi kiểm tra tự động. `pnpm test:example:oldest` làm như vậy với React và Vite cũ nhất mà package cho phép. CI chạy cả hai.
 
 ## Phát hành beta lên npm
 
@@ -27,7 +27,7 @@ Muốn ghép với Claude, đổi khai báo MCP server sang `example/node_module
 
 ### Bằng tay, trên máy
 
-- [ ] Công ty đồng ý công khai package và tên chủ sở hữu trong `LICENSE`.
+- [x] Đồng ý công khai package và tên chủ sở hữu trong `LICENSE`. Đây là dự án cá nhân của `sonht113`.
 - [ ] Tài khoản npm có quyền trong organization `ui-state-playground` và đã bật xác thực hai lớp (2FA).
 - [x] Giấy phép MIT. Khi build, giấy phép của các thư viện gộp sẵn được ghi vào `dist/THIRD-PARTY-LICENSES.txt`.
 

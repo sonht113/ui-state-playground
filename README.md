@@ -33,7 +33,7 @@ lỗi 500, mạng chậm, danh sách rỗng, không có quyền.
 
 ## Bắt đầu
 
-Cần React 19 và Vite 8 trở lên. Đang là bản beta, cách khai báo có thể thay đổi giữa các phiên bản.
+Cần React 18 và Vite 7 trở lên. Đang là bản beta, cách khai báo có thể thay đổi giữa các phiên bản.
 
 **1. Cài package**
 
