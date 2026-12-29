@@ -57,15 +57,14 @@ export class Bridge {
     this.#host = `127.0.0.1:${port}`
     const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 })
     this.#http.on('upgrade', (req, socket, head) => {
-      const allowed =
-        req.headers.host === this.#host &&
-        req.url === '/' &&
-        this.#origins.has(req.headers.origin ?? '')
-      if (!allowed) {
+      const { host, origin } = req.headers
+      if (host !== this.#host || req.url !== '/' || !origin) {
         socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
         return
       }
-      wss.handleUpgrade(req, socket, head, (ws) => this.#accept(ws))
+      wss.handleUpgrade(req, socket, head, (ws) =>
+        this.#origins.has(origin) ? this.#accept(ws) : refuse(ws, 'unknown_origin'),
+      )
     })
   }
 
@@ -116,6 +115,10 @@ export class Bridge {
       res.writeHead(404).end()
       return
     }
+    // Other sites cannot read this page, so the list stays with the person at this machine.
+    const origins = [...this.#origins].map(
+      (origin) => `<li><code>${escapeHtml(origin)}</code></li>`,
+    )
     const body = this.#tab
       ? '<p>Đã ghép với một tab. Ngắt tab đó trước khi ghép tab khác.</p>'
       : `<p>Nhập mã này vào tab cần điều khiển:</p><p id="code" style="font:700 48px monospace">${this.#currentCode()}</p><p>Mã dùng một lần, hết hạn sau 2 phút. Không gửi mã vào hội thoại AI.</p>`
@@ -128,7 +131,7 @@ export class Bridge {
       refresh: '5',
     })
     res.end(
-      `<!doctype html><html lang="vi"><title>Mã ghép Playground</title><body style="font-family:system-ui;margin:48px"><h1>Ghép tab với Claude</h1>${body}</body></html>`,
+      `<!doctype html><html lang="vi"><title>Mã ghép Playground</title><body style="font-family:system-ui;margin:48px"><h1>Ghép tab với Claude</h1>${body}<h2 style="margin-top:40px;font-size:18px">Địa chỉ được ghép</h2><ul id="origins">${origins.join('')}</ul><p>App ở địa chỉ khác thì thêm vào <code>PLAYGROUND_ORIGINS</code>, cách nhau bằng dấu phẩy, rồi mở lại Claude.</p></body></html>`,
     )
   }
 
@@ -184,8 +187,7 @@ export class Bridge {
       }
       const reason = this.#tab ? 'busy' : this.#redeem(message.code) ? null : 'invalid_code'
       if (reason) {
-        send(ws, { type: 'pair_error', reason })
-        ws.close(1008)
+        refuse(ws, reason)
         return
       }
       clearTimeout(pairTimer)
@@ -198,6 +200,18 @@ export class Bridge {
 function send(ws: WebSocket, message: ServerMessage) {
   ws.send(JSON.stringify(message))
 }
+
+/**
+ * Says why and closes, without reading anything from the tab. A browser hides the status of a
+ * refused WebSocket, so without this the tab could not tell a wrong address from a closed Claude.
+ */
+function refuse(ws: WebSocket, reason: Extract<ServerMessage, { type: 'pair_error' }>['reason']) {
+  ws.on('error', () => ws.terminate())
+  send(ws, { type: 'pair_error', reason })
+  ws.close(1008)
+}
+
+const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`)
 
 function parse(text: string): TabMessage | null {
   try {

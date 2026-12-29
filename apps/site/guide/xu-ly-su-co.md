@@ -35,14 +35,17 @@ Playground dừng lại và nêu tên worker đó, vì hai worker không dùng c
 
 ## Không ghép được với Claude
 
-| Panel báo                         | Cần làm gì                                                                                                   |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Mã sai, đã dùng hoặc hết hạn      | Mở lại trang mã ghép, lấy mã mới. Mã dùng một lần, trong 2 phút                                              |
-| Không kết nối được MCP server     | Kiểm tra Claude đang mở, và `PLAYGROUND_ORIGINS` khớp địa chỉ app. Cho phép trình duyệt truy cập mạng cục bộ |
-| Claude đang ghép với một tab khác | Bấm **Ngắt kết nối** ở tab kia trước                                                                         |
-| Mất kết nối vì Claude đã đóng     | Mở lại Claude rồi ghép bằng mã mới                                                                           |
+| Panel báo                              | Cần làm gì                                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Mã sai, đã dùng hoặc hết hạn           | Mở lại trang mã ghép, lấy mã mới. Mã dùng một lần, trong 2 phút                                                                      |
+| Claude chưa nhận địa chỉ của trang này | Địa chỉ app chưa có trong `PLAYGROUND_ORIGINS`. Panel có sẵn lệnh để khai báo lại                                                    |
+| Không kết nối được MCP server          | Mở trang mã ghép. Không mở được thì Claude chưa chạy hoặc chưa khai báo. Mở được thì cho phép trình duyệt truy cập ứng dụng trên máy |
+| Claude đang ghép với một tab khác      | Bấm **Ngắt kết nối** ở tab kia trước                                                                                                 |
+| Mất kết nối vì Claude đã đóng          | Mở lại Claude rồi ghép bằng mã mới                                                                                                   |
 
-Trang mã ghép không mở được thường là do MCP server chưa chạy. Khởi động lại Claude sau khi khai báo.
+`PLAYGROUND_ORIGINS` phải đúng từng chữ: `http://localhost:5173` và `http://127.0.0.1:5173` là hai địa chỉ khác nhau. Trang mã ghép liệt kê những địa chỉ đang được nhận.
+
+Đổi khai báo xong thì mở lại Claude, vì MCP server chỉ đọc nó lúc khởi động.
 
 Trang web có CSP, tức quy định trang được nối tới đâu, thì `connect-src` của bản test cần thêm `ws://127.0.0.1:4319`.
 

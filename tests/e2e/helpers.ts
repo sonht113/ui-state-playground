@@ -3,7 +3,8 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { expect, type BrowserContext, type Page } from '@playwright/test'
 import type { Target } from './targets.ts'
 
-export async function connectClient({ onUrl, bridgePort }: Target) {
+/** `origins` is what the MCP server accepts, the address of the app when left out. */
+export async function connectClient({ onUrl, bridgePort }: Target, origins = onUrl) {
   const client = new Client({ name: 'e2e', version: '0' })
   await client.connect(
     new StdioClientTransport({
@@ -11,7 +12,7 @@ export async function connectClient({ onUrl, bridgePort }: Target) {
       args: ['packages/playground-mcp/dist/cli.js'],
       env: {
         PATH: process.env.PATH ?? '',
-        PLAYGROUND_ORIGINS: onUrl,
+        PLAYGROUND_ORIGINS: origins,
         PLAYGROUND_PORT: String(bridgePort),
       },
       stderr: 'ignore',

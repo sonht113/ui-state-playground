@@ -3,14 +3,14 @@ import { createStore } from 'zustand/vanilla'
 import type { Session } from '../session.ts'
 
 const PROPOSAL_TTL_MS = 120_000
-const ERRORS = {
-  invalid_code: 'Mã sai, đã dùng hoặc hết hạn. Lấy mã mới ở trang mã ghép.',
-  busy: 'Claude đang ghép với một tab khác.',
-}
+
+/** unreachable: no answer at all. lost: it was paired, then Claude was closed. */
+export type BridgeProblem =
+  Extract<ServerMessage, { type: 'pair_error' }>['reason'] | 'unreachable' | 'lost'
 
 type BridgeState = {
   connection: 'off' | 'connecting' | 'paired'
-  error: string | null
+  problem: BridgeProblem | null
   proposal: TabState['proposal']
 }
 
@@ -19,7 +19,7 @@ export type Bridge = ReturnType<typeof createBridge>
 export function createBridge(session: Session, bridgePort: number) {
   const store = createStore<BridgeState>(() => ({
     connection: 'off',
-    error: null,
+    problem: null,
     proposal: null,
   }))
 
@@ -43,17 +43,16 @@ export function createBridge(session: Session, bridgePort: number) {
     if (socket) return
     const ws = new WebSocket(`ws://127.0.0.1:${bridgePort}/`)
     const reply = (message: TabMessage) => ws.send(JSON.stringify(message))
-    let error: string | null =
-      'Không kết nối được MCP server. Kiểm tra Claude đang chạy và quyền mạng cục bộ của trình duyệt.'
+    let problem: BridgeProblem = 'unreachable'
     socket = ws
     disconnecting = false
-    store.setState({ connection: 'connecting', error: null, proposal: null })
+    store.setState({ connection: 'connecting', problem: null, proposal: null })
 
     ws.onopen = () => reply({ type: 'pair', code: code.trim().toUpperCase() })
     ws.onclose = () => {
       socket = null
       if (store.getState().proposal?.status === 'pending') settle('cancelled')
-      store.setState({ connection: 'off', error: disconnecting ? null : error })
+      store.setState({ connection: 'off', problem: disconnecting ? null : problem })
     }
     ws.onmessage = (event) => {
       let message: ServerMessage
@@ -65,11 +64,11 @@ export function createBridge(session: Session, bridgePort: number) {
       }
       switch (message.type) {
         case 'paired':
-          error = 'Mất kết nối vì Claude đã đóng. Mở lại Claude rồi ghép lại bằng mã mới.'
+          problem = 'lost'
           store.setState({ connection: 'paired' })
           break
         case 'pair_error':
-          error = ERRORS[message.reason]
+          problem = message.reason
           break
         case 'get_registry':
           reply({ type: 'registry', requestId: message.requestId, registry: session.registry() })

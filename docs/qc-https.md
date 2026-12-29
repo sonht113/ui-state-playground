@@ -105,7 +105,8 @@ Chỗ bị vướng hoặc khó hiểu:
 | Claude không có công cụ `playground` | Kiểm tra đường dẫn trong `args`, thoát hẳn Claude (Cmd + Q) rồi mở lại. Nếu Claude báo không tìm thấy `node`: gõ `which node` trong Terminal, đặt kết quả vào `command` |
 | Trang mã ghép không mở được | Claude Desktop chưa chạy hoặc chưa nhận khai báo. Xem dòng trên |
 | Claude báo cổng đang bận | Đóng Claude Code hoặc Claude khác trên máy, rồi hỏi lại |
-| **Không kết nối được MCP server** | Bấm biểu tượng bên trái thanh địa chỉ, mở cài đặt trang, cho phép quyền mạng cục bộ rồi tải lại. Nếu đã cho phép, kiểm tra `PLAYGROUND_ORIGINS` có đúng địa chỉ trang không |
+| **Claude chưa nhận địa chỉ của trang này** | Địa chỉ trong `PLAYGROUND_ORIGINS` khác địa chỉ panel báo. Sửa cho giống hệt rồi thoát hẳn Claude (Cmd + Q) và mở lại |
+| **Không kết nối được MCP server** | Bấm biểu tượng bên trái thanh địa chỉ, mở cài đặt trang, cho phép quyền mạng cục bộ rồi tải lại |
 | Chrome không hỏi quyền và vẫn không kết nối được | Có thể công ty đã chặn bằng chính sách. Mở `chrome://policy`, tìm mục có chữ `LocalNetworkAccess`, chụp lại gửi dev. **Không** tự tắt bảo vệ của Chrome |
 | **Mã sai, đã dùng hoặc hết hạn** | Lấy mã mới ở trang mã ghép |
 | **Không khởi động được mock, app test đã dừng** | Chụp lại nguyên dòng lỗi, gửi dev |
