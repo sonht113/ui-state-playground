@@ -6,21 +6,23 @@
 
 **Bắt buộc.** Cho biết request nào được giả lập.
 
-| Trường      | Ý nghĩa                                                                                                                    |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `prefix`    | Mọi request dưới đường dẫn này được giả lập hoặc bị chặn, ví dụ `/api/`. Có `/` ở hai đầu                                  |
-| `endpoints` | Danh sách API, mỗi API có tên ngắn, `method`, `path` và tùy chọn [`respond`](./kich-ban#api-khong-tra-thang-mot-danh-sach) |
-| `origin`    | Địa chỉ của API khi khác địa chỉ app, ví dụ `https://api.example.com`. Mặc định là địa chỉ app                             |
+| Trường      | Ý nghĩa                                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `prefix`    | Mọi request dưới đường dẫn này được giả lập hoặc bị chặn, ví dụ `/api/`. Có `/` ở hai đầu                                           |
+| `endpoints` | Danh sách API, mỗi API có tên ngắn, `method`, `path`, tùy chọn `label` và [`respond`](./kich-ban#api-khong-tra-thang-mot-danh-sach) |
+| `origin`    | Địa chỉ của API khi khác địa chỉ app, ví dụ `https://api.example.com`. Mặc định là địa chỉ app                                      |
 
 ```ts
 api: {
   prefix: '/api/',
   endpoints: {
-    'users.list': { method: 'GET', path: '/api/users' },
-    'users.delete': { method: 'DELETE', path: '/api/users/:id' },
+    'users.list': { method: 'GET', path: '/api/users', label: 'Danh sách thành viên' },
+    'users.delete': { method: 'DELETE', path: '/api/users/:id', label: 'Xóa thành viên' },
   },
 },
 ```
+
+Tên ngắn như `users.list` là tên dùng trong kịch bản. `label` là tên cho người đọc, hiện kèm tên ngắn trong panel và nội dung báo lỗi. Không có `label` thì panel chỉ hiện tên ngắn.
 
 ## `scenarios`
 

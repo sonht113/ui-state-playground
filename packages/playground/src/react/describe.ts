@@ -1,12 +1,20 @@
-import type { Scenario } from '@ui-state-playground/contracts'
+import type { Endpoints, Scenario } from '@ui-state-playground/contracts'
+import type { NameProps } from './Name.tsx'
 
-export const describeTarget = (endpoint: string, params: Record<string, string> = {}) =>
-  [
-    endpoint,
+/** An API and the path params it is limited to. */
+export const describeApi = (
+  endpoints: Endpoints,
+  alias: string,
+  params: Record<string, string> = {},
+): NameProps => ({
+  label: endpoints[alias]?.label,
+  code: [
+    alias,
     ...Object.entries(params)
       .filter(([, value]) => value)
       .map((pair) => pair.join('=')),
-  ].join(' ')
+  ].join(' '),
+})
 
 type Turn = { status: number | string; delayMs: number | string }
 
@@ -15,30 +23,36 @@ export const describeTurns = (turns: readonly Turn[]) =>
     .map(({ status, delayMs }) => (Number(delayMs) ? `${status} sau ${delayMs} ms` : status))
     .join(' → ')
 
-type Line = { target: string; before?: string; after?: string }
+type Part = { name: NameProps; text: string; content: string }
+type Line = { name: NameProps; before?: string; after?: string }
 
-function describeParts(scenario: Scenario) {
-  const parts = new Map<string, { text: string; content: string }>()
-  for (const [name, rows] of Object.entries(scenario.fixtures)) {
-    parts.set(`Dữ liệu ${name}`, { text: `${rows.length} dòng`, content: JSON.stringify(rows) })
-  }
-  for (const rule of scenario.rules) {
-    const { endpoint, params, responses, afterLast } = rule
-    const end = afterLast === 'block' ? ', hết lượt thì chặn' : ''
-    const text = `${describeTurns(responses)}${end}`
-    parts.set(describeTarget(endpoint, params), { text, content: JSON.stringify(rule) })
-  }
-  return parts
+function describeParts({ fixtures, rules }: Scenario, endpoints: Endpoints) {
+  const lists = Object.entries(fixtures).map(([code, rows]) => ({
+    name: { label: 'Dữ liệu', code },
+    text: `${rows.length} dòng`,
+    content: JSON.stringify(rows),
+  }))
+  const apis = rules.map((rule) => {
+    const end = rule.afterLast === 'block' ? ', hết lượt thì chặn' : ''
+    return {
+      name: describeApi(endpoints, rule.endpoint, rule.params),
+      text: `${describeTurns(rule.responses)}${end}`,
+      content: JSON.stringify(rule),
+    }
+  })
+  return new Map<string, Part>(
+    [...lists, ...apis].map((part) => [`${part.name.label} ${part.name.code}`, part]),
+  )
 }
 
 /** What changes when `after` runs instead of `before`. Parts that stay the same are left out. */
-export function describeChanges(before: Scenario, after: Scenario): Line[] {
-  const [old, next] = [describeParts(before), describeParts(after)]
-  return [...new Set([...old.keys(), ...next.keys()])].flatMap((target) => {
-    const [a, b] = [old.get(target), next.get(target)]
+export function describeChanges(before: Scenario, after: Scenario, endpoints: Endpoints): Line[] {
+  const [old, next] = [describeParts(before, endpoints), describeParts(after, endpoints)]
+  return [...new Map([...old, ...next])].flatMap(([key, { name }]) => {
+    const [a, b] = [old.get(key), next.get(key)]
     if (a?.content === b?.content) return []
     const detail = a?.text === b?.text ? ' (nội dung khác)' : ''
-    return [{ target, before: a?.text, after: b && `${b.text}${detail}` }]
+    return [{ name, before: a?.text, after: b && `${b.text}${detail}` }]
   })
 }
 

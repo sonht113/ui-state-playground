@@ -321,8 +321,8 @@ test('bản nháp Backlog: bắt điền đủ, chụp lại nhật ký, sao ch�
   expect(text).toContain('3. Bấm Xóa ở dòng Lan Hương')
   expect(text).toContain('Kết quả mong đợi:\nDòng vẫn còn')
   expect(text).toContain('File đính kèm: delete-retry.v1.json')
-  expect(text).toContain('- users.delete, lượt 1: 500')
-  expect(text).not.toContain('users.delete, lượt 2')
+  expect(text).toContain('- Xóa thành viên (users.delete), lượt 1: 500')
+  expect(text).not.toContain('(users.delete), lượt 2')
 
   await page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error('denied'))
@@ -376,6 +376,38 @@ test('tạo từ mẫu: một lần bấm ra trạng thái mới, bấm lại th
   await option(page, 'Lỗi 500, thử lại thì được').click()
   await expectRunning(page, 'normal-retry')
   await expect(group(page, LIBRARY)).toHaveText(['Lỗi 500, thử lại thì được (Bình thường)'])
+  await context.close()
+})
+
+test('mẫu cho một API: chỉ API đó đổi, tạo tiếp thì vẫn từ kịch bản gốc', async ({ browser }) => {
+  const context = await newPerson(browser)
+  const page = await openUsers(await context.newPage())
+  const target = page.getByLabel('Áp dụng mẫu cho')
+  await button(page, 'Tạo kịch bản').click()
+  await target.selectOption('Chỉ Xóa thành viên (users.delete)')
+  // Deleting answers without a list.
+  await expect(option(page, 'Danh sách rỗng')).toBeDisabled()
+  await option(page, 'Lỗi server 500').click()
+  await expectRunning(page, 'normal-users-delete-error')
+  await expect(total(page)).toHaveText('2 thành viên')
+  await button(page, 'Xóa Lan Hương').click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(total(page)).toHaveText('2 thành viên')
+
+  await button(page, 'Tạo kịch bản').click()
+  await expect(page.getByLabel('Dựa trên dữ liệu và API của')).toHaveValue('normal')
+  await target.selectOption('Chỉ Danh sách thành viên (users.list)')
+  await option(page, 'Danh sách rỗng').click()
+  await expectRunning(page, 'normal-users-list-empty')
+  await expect(total(page)).toHaveText('0 thành viên')
+  await expect(group(page, LIBRARY)).toHaveText([
+    'Danh sách rỗng: Danh sách thành viên (Bình thường)',
+    'Lỗi server 500: Xóa thành viên (Bình thường)',
+  ])
+
+  // The same rows are still there for the others.
+  await page.getByRole('link', { name: 'Tổng quan' }).click()
+  await expect(page.getByText('Lan Hương đã tham gia')).toBeVisible()
   await context.close()
 })
 

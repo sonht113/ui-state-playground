@@ -1,5 +1,6 @@
 import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
+import { workWithDialogs } from './dialogs.ts'
 import { Panel, type PanelProps, type Side } from './Panel.tsx'
 import { STYLES } from './styles.ts'
 
@@ -23,22 +24,18 @@ export function mountPanel(props: Omit<PanelProps, 'onSide'>): () => void {
     setStyle('left', side === 'left' ? '12px' : 'auto')
     setStyle('right', side === 'right' ? '12px' : 'auto')
   }
-  // Typing here must not trigger the app's own keyboard shortcuts.
-  for (const type of ['keydown', 'keyup', 'keypress']) {
-    host.addEventListener(type, (event) => event.stopPropagation())
-  }
-
   const shadow = host.attachShadow({ mode: 'open' })
   const sheet = new CSSStyleSheet()
   sheet.replaceSync(STYLES)
   shadow.adoptedStyleSheets = [sheet]
   const container = document.createElement('div')
   shadow.append(container)
-  document.documentElement.append(host)
+  const release = workWithDialogs(host)
 
   const root = createRoot(container)
   root.render(createElement(Panel, { ...props, onSide }))
   return () => {
+    release()
     root.unmount()
     host.remove()
   }

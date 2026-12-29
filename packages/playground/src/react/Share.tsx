@@ -1,4 +1,4 @@
-import type { Scenario } from '@ui-state-playground/contracts'
+import type { Endpoints, Scenario } from '@ui-state-playground/contracts'
 import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { LogEntry } from '../engine/engine.ts'
 import { downloadText, fileName, toFileText } from '../storage/file.ts'
@@ -10,17 +10,18 @@ export type Sharing = { scenario: Scenario; log: readonly LogEntry[]; report: Re
 
 type ShareProps = {
   sharing: Sharing
+  endpoints: Endpoints
   onChange: Dispatch<SetStateAction<Report>>
   onDone: () => void
 }
 
 const LINES: Partial<Record<keyof Report, number>> = { steps: 5, actual: 2, expected: 2 }
 
-export function Share({ sharing, onChange, onDone }: ShareProps) {
+export function Share({ sharing, endpoints, onChange, onDone }: ShareProps) {
   const { scenario, log, report } = sharing
   const file = useMemo(() => toFileText(scenario), [scenario])
   const name = fileName(scenario)
-  const text = toReportText(report, scenario, log)
+  const text = toReportText(report, scenario, log, endpoints)
   const missing = missingFields(report, scenario)
   const preview = useRef<HTMLTextAreaElement>(null)
   const [message, setMessage] = useState('')

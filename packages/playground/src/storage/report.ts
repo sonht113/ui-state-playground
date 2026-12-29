@@ -1,4 +1,5 @@
-import type { Scenario } from '@ui-state-playground/contracts'
+import type { Endpoints, Scenario } from '@ui-state-playground/contracts'
+import { fullNameOf } from '../endpoints.ts'
 import type { LogEntry } from '../engine/engine.ts'
 import { fileName } from './file.ts'
 
@@ -41,12 +42,18 @@ export const missingFields = (report: Report, scenario: Scenario) =>
   })
 
 /** Plain text, because a Backlog project uses either Markdown or its own notation. */
-export function toReportText(report: Report, scenario: Scenario, log: readonly LogEntry[]) {
+export function toReportText(
+  report: Report,
+  scenario: Scenario,
+  log: readonly LogEntry[],
+  endpoints: Endpoints,
+) {
   const { build, screen, steps, actual, expected } = report
   const shown = log.slice(-MAX_LOG)
   const calls = shown.map(({ endpoint, turn, status, outcome }) => {
     const result = outcome === 'cancelled' ? 'đã hủy' : status
-    return `- ${endpoint ?? 'API chưa khai báo'}${turn ? `, lượt ${turn}` : ''}: ${result}`
+    const name = endpoint ? fullNameOf(endpoints, endpoint) : 'API chưa khai báo'
+    return `- ${name}${turn ? `, lượt ${turn}` : ''}: ${result}`
   })
   if (log.length > shown.length) calls.unshift(`(bỏ ${log.length - shown.length} lần gọi đầu)`)
   return `${REPORT_FIELDS.build}: ${build.trim()}

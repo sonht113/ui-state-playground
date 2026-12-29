@@ -1,6 +1,8 @@
 // Adopted as a constructed sheet, which works under a strict style-src policy.
 export const STYLES = `
 * { box-sizing: border-box; }
+/* The app may color the backdrop of its dialogs. */
+:host::backdrop { display: none !important; }
 .launcher, .panel {
   --bg: light-dark(#ffffff, #18161f);
   --soft: light-dark(#f7f6fb, #211e2b);
@@ -136,7 +138,7 @@ a { color: var(--accent); }
   border-radius: 0;
 }
 .latest:focus-visible { outline-offset: -3px; }
-.latest code { overflow: hidden; text-overflow: ellipsis; }
+.latest .api { overflow: hidden; text-overflow: ellipsis; }
 .latest .tag { margin-left: auto; }
 
 .intro { margin-bottom: 8px; font-size: 13px; }

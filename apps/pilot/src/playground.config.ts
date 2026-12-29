@@ -17,17 +17,20 @@ export const config: PlaygroundConfig = {
       'users.list': {
         method: 'GET',
         path: '/api/users',
+        label: 'Danh sách thành viên',
         respond: (rows, { url }) => pageOfUsers(users(rows), url.searchParams),
       },
       'users.detail': {
         method: 'GET',
         path: '/api/users/:id',
+        label: 'Chi tiết thành viên',
         respond: (rows, { params }) => users(rows).find(({ id }) => String(id) === params.id),
       },
-      'users.delete': { method: 'DELETE', path: '/api/users/:id' },
+      'users.delete': { method: 'DELETE', path: '/api/users/:id', label: 'Xóa thành viên' },
       'stats.total': {
         method: 'GET',
         path: '/api/stats/total',
+        label: 'Số thành viên',
         respond: (rows) => ({
           total: rows.length,
           active: users(rows).filter(({ active }) => active).length,
@@ -36,6 +39,7 @@ export const config: PlaygroundConfig = {
       'stats.roles': {
         method: 'GET',
         path: '/api/stats/roles',
+        label: 'Số người theo vai trò',
         respond: (rows) =>
           (['owner', 'admin', 'member'] as const).map((role) => ({
             role,
@@ -45,6 +49,7 @@ export const config: PlaygroundConfig = {
       'activities.list': {
         method: 'GET',
         path: '/api/activities',
+        label: 'Hoạt động gần đây',
         respond: (rows) => users(rows).map(({ id, name }) => ({ id, text: `${name} đã tham gia` })),
       },
     },

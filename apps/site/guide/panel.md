@@ -4,6 +4,8 @@ Nút **Dữ liệu giả** ở góc dưới cho biết app đang dùng dữ li�
 
 Panel che mất nút cần bấm? Dùng nút mũi tên ngang để chuyển sang góc kia, hoặc bấm <kbd>Esc</kbd> để thu gọn.
 
+App đang mở hộp thoại thì panel vẫn dùng được, hộp thoại không bị đóng. <kbd>Esc</kbd> trong panel chỉ thu gọn panel.
+
 ## Đổi kích thước
 
 Kéo vạch nhỏ ở cạnh trên để đổi chiều cao, ở cạnh bên để đổi chiều rộng, hoặc kéo góc giữa hai cạnh đó để đổi cả hai. Bấm đúp vào chỗ kéo để về cỡ gốc.
@@ -32,7 +34,7 @@ Nhóm **Có sẵn trong app** do dev viết trong config, ai mở app cũng th�
 Bấm **Tạo kịch bản** ở đầu danh sách. Kịch bản mới lấy dữ liệu và API của một kịch bản có sẵn, bạn đổi được ở ô đầu tiên. Rồi chọn một trong hai cách:
 
 - **Tự soạn**: đặt tên, chọn từng API trả về gì, sửa dữ liệu, rồi bấm **Tạo và chạy**.
-- **Chọn mẫu**: danh sách rỗng, chậm 3 giây, lỗi 500, lỗi rồi thử lại được, không có quyền. Bấm một lần là lưu và chạy luôn.
+- **Chọn mẫu**: danh sách rỗng, chậm 3 giây, lỗi 500, lỗi rồi thử lại được, không có quyền. Bấm một lần là lưu và chạy luôn. Mẫu đổi mọi API, muốn thử một API thì chọn API đó ở ô **Áp dụng mẫu cho**.
 
 ![Màn hình tạo kịch bản, có ô chọn kịch bản gốc, nút Tự soạn và các mẫu](/images/create.png)
 

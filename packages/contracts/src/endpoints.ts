@@ -8,6 +8,8 @@ export type Endpoint = {
   method: Method
   /** For example `/api/users/:id`. A param matches exactly one path segment. */
   path: `/${string}`
+  /** Shown to testers next to the alias, for example `Danh sách thành viên`. */
+  label?: string
 }
 export type Endpoints = Record<string, Endpoint>
 

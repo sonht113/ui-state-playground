@@ -146,7 +146,6 @@ Sửa code pilot và xem ngay: để `pnpm pilot` chạy, mở thêm `VITE_PLAYG
 - Tải lại tab làm mất phiên ghép. Kịch bản đang chọn được giữ, nhưng dữ liệu và bộ đếm lượt chạy lại từ đầu.
 - API không có trong kịch bản bị chặn và báo 501, không tới server.
 - Mock không chặn WebSocket, và link mở tab mới có `rel="noreferrer"` vẫn đi tới server thật.
-- Hộp thoại của app mở kiểu modal sẽ khóa cả panel cho đến khi đóng.
 - Phần đang sửa mà chưa **Áp dụng** sẽ mất khi tải lại trang.
 - Kịch bản đã lưu nằm trong trình duyệt của từng người. Xóa dữ liệu trang web là mất, muốn giữ lâu thì tải file.
 - Chưa có bộ cài `.mcpb`.
