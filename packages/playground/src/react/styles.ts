@@ -231,7 +231,7 @@ th { position: sticky; top: 0; font-size: 12px; font-weight: 500; color: var(--m
 }
 .steps p { margin: 2px 0 6px; }
 .steps .row { margin-top: 6px; }
-.copy { margin-bottom: 8px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; }
+.copy { margin-bottom: 8px; color: var(--text); background: var(--soft); border: 1px solid var(--line); border-radius: 10px; }
 .copy pre { max-height: 150px; margin: 0; padding: 10px 12px 4px; overflow: auto; font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .copy button { min-height: 32px; margin: 0 4px 4px; font-size: 13px; color: var(--accent); background: none; border-color: transparent; }
 .paired { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }

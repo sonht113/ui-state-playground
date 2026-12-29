@@ -6,8 +6,16 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ## [Chưa phát hành]
 
+## [0.1.0-beta.3] - 2026-12-29
+
+### Thêm
+
+- `mcp`: trang mã ghép liệt kê các địa chỉ đang được nhận.
+
 ### Thay đổi
 
+- `core`: khi Claude chưa nhận địa chỉ của app, panel nêu đúng địa chỉ đó kèm lệnh để khai báo lại. Trước đây chỉ báo chung là không kết nối được. Cần cả hai package từ bản này.
+- `core`: khi không kết nối được MCP server, panel chỉ cách phân biệt Claude chưa chạy với trình duyệt đang chặn, và tự cuộn tới thông báo.
 - README của hai package có phần giới thiệu, ảnh panel và link hướng dẫn. README của `mcp` có thêm bảng công cụ Claude dùng được.
 
 ## [0.1.0-beta.2] - 2026-12-29
@@ -50,7 +58,8 @@ Bản đầu tiên trên npm, giấy phép MIT.
 - `core`: plugin Vite, chỉ hoạt động khi có `VITE_PLAYGROUND=1`.
 - `mcp`: MCP server chạy trên máy, có ba công cụ `list_endpoints`, `get_scenario_state` và `apply_scenario`. Đề xuất của Claude chỉ áp dụng khi người dùng xác nhận trong tab.
 
-[Chưa phát hành]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.2...master
+[Chưa phát hành]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.3...master
+[0.1.0-beta.3]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.2...v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.1...v0.1.0-beta.2
 [0.1.0-beta.1]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.0...v0.1.0-beta.1
 [0.1.0-beta.0]: https://github.com/sonht113/ui-state-playground/tree/v0.1.0-beta.0

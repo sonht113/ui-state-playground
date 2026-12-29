@@ -1,7 +1,7 @@
 import { DEFAULT_BRIDGE_PORT } from '@ui-state-playground/contracts'
 import { useState } from 'react'
 import { useStore } from 'zustand'
-import type { Bridge } from '../bridge/bridge.ts'
+import type { Bridge, BridgeProblem } from '../bridge/bridge.ts'
 import { CopyText } from './CopyText.tsx'
 
 const MCP = '@ui-state-playground/mcp@beta'
@@ -22,15 +22,67 @@ function setup(bridgePort: number) {
   }
 }
 
-export function Connection({ bridge, bridgePort }: { bridge: Bridge; bridgePort: number }) {
-  const { connection, error } = useStore(bridge.store)
-  const [code, setCode] = useState('')
-  const problem = error && (
-    <p role="alert" className="error">
-      {error}
+const TEXT = {
+  invalid_code: 'Mã sai, đã dùng hoặc hết hạn. Lấy mã mới ở trang mã ghép.',
+  busy: 'Claude đang ghép với một tab khác.',
+  lost: 'Mất kết nối vì Claude đã đóng. Mở lại Claude rồi ghép lại bằng mã mới.',
+}
+
+/** The message is below the form, where a small panel would hide it. */
+const reveal = (box: HTMLElement | null) => box?.scrollIntoView({ block: 'nearest' })
+
+/** What went wrong and what to do about it, for the address of this page. */
+function Problem({ problem, bridgePort }: { problem: BridgeProblem; bridgePort: number }) {
+  if (problem === 'unknown_origin') {
+    return (
+      <div role="alert" className="error" ref={reveal}>
+        <p>
+          <b>Claude chưa nhận địa chỉ của trang này:</b> <code>{location.origin}</code>
+        </p>
+        <p>Claude Code: chạy hai lệnh này trong Terminal, rồi mở lại Claude Code.</p>
+        <CopyText
+          label="lệnh khai báo lại"
+          text={`claude mcp remove playground\n${setup(bridgePort).code}`}
+        />
+        <p>
+          Claude Desktop: thêm địa chỉ trên vào <code>PLAYGROUND_ORIGINS</code> trong file cấu hình,
+          rồi thoát hẳn và mở lại.
+        </p>
+        <p>
+          Đang dùng cả địa chỉ khác thì ghi chung, cách nhau bằng dấu phẩy. Trang mã ghép có danh
+          sách đang được nhận.
+        </p>
+      </div>
+    )
+  }
+  if (problem === 'unreachable') {
+    return (
+      <div role="alert" className="error" ref={reveal}>
+        <p>
+          <b>Không kết nối được MCP server ở cổng {bridgePort}.</b> Thử mở trang mã ghép:
+        </p>
+        <ul>
+          <li>
+            <b>Không mở được:</b> Claude chưa chạy hoặc chưa khai báo. Làm bước 1 rồi mở lại Claude.
+          </li>
+          <li>
+            <b>Mở được:</b> cho phép trình duyệt truy cập ứng dụng trên máy, và kiểm tra danh sách
+            địa chỉ ở trang đó có <code>{location.origin}</code>.
+          </li>
+        </ul>
+      </div>
+    )
+  }
+  return (
+    <p role="alert" className="error" ref={reveal}>
+      {TEXT[problem]}
     </p>
   )
+}
 
+export function Connection({ bridge, bridgePort }: { bridge: Bridge; bridgePort: number }) {
+  const { connection, problem } = useStore(bridge.store)
+  const [code, setCode] = useState('')
   if (connection === 'paired') {
     return (
       <section>
@@ -47,7 +99,6 @@ export function Connection({ bridge, bridgePort }: { bridge: Bridge; bridgePort:
         {ASK.map((text) => (
           <CopyText key={text} label="câu hỏi" text={text} />
         ))}
-        {problem}
       </section>
     )
   }
@@ -105,7 +156,7 @@ export function Connection({ bridge, bridgePort }: { bridge: Bridge; bridgePort:
           </form>
         </li>
       </ol>
-      {problem}
+      {problem && <Problem problem={problem} bridgePort={bridgePort} />}
     </section>
   )
 }

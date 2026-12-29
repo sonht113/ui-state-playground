@@ -57,7 +57,11 @@ export type TabMessage = z.infer<typeof TabMessage>
 
 export const ServerMessage = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('paired') }),
-  z.strictObject({ type: z.literal('pair_error'), reason: z.enum(['invalid_code', 'busy']) }),
+  z.strictObject({
+    type: z.literal('pair_error'),
+    // unknown_origin: the address of the page is not in PLAYGROUND_ORIGINS.
+    reason: z.enum(['invalid_code', 'busy', 'unknown_origin']),
+  }),
   z.strictObject({ type: z.literal('get_registry'), requestId }),
   z.strictObject({ type: z.literal('get_state'), requestId }),
   z.strictObject({ type: z.literal('propose'), requestId, preset: ScenarioId }),

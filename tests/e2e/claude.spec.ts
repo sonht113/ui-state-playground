@@ -25,7 +25,7 @@ const call = (name: string, args: Record<string, unknown> = {}, from = client) =
   callTool(from, name, args)
 const rows = (page: Page) => page.locator('main li span')
 
-const socketResult = (options: { origin: string; host?: string }, message?: object) =>
+const socketResult = (options: { origin?: string; host?: string }, message?: object) =>
   new Promise<string>((resolve) => {
     const ws = new WebSocket(`ws://127.0.0.1:${BRIDGE_PORT}/`, {
       origin: options.origin,
@@ -126,7 +126,7 @@ test('từ chối rồi duyệt chỉ đổi tab đã ghép', async ({ context, 
 })
 
 test('chặn Origin, Host lạ, tham số sai và đoán mã', async () => {
-  expect(await socketResult({ origin: 'https://evil.example' })).toBe('http 403')
+  expect(await socketResult({})).toBe('http 403')
   expect(await socketResult({ origin: ORIGIN, host: `evil.example:${BRIDGE_PORT}` })).toBe(
     'http 403',
   )
@@ -147,6 +147,54 @@ test('chặn Origin, Host lạ, tham số sai và đoán mã', async () => {
   }
   expect(await socketResult({ origin: ORIGIN }, { type: 'pair', code })).toContain('invalid_code')
   expect(await readCode()).not.toBe(code)
+})
+
+test('địa chỉ chưa khai báo: có mã đúng cũng không ghép được, và không làm mất mã', async ({
+  page,
+}) => {
+  const code = await readCode()
+  // Only the reason comes back. The addresses that are accepted stay on the pairing page.
+  expect(
+    JSON.parse(await socketResult({ origin: 'https://evil.example' }, { type: 'pair', code })),
+  ).toEqual({ type: 'pair_error', reason: 'unknown_origin' })
+  expect((await call('get_scenario_state')).status).toBe('disconnected')
+
+  await page.goto('/')
+  await pair(page, code)
+  await expect(page.getByTestId('connection')).toHaveText('Đã ghép với Claude')
+})
+
+test('panel nói rõ địa chỉ nào chưa khai báo và cách thêm', async ({ page }) => {
+  await client.close()
+  client = await connectClient(DEMO, 'http://localhost:9998,https://test.example')
+  await page.goto(`${BRIDGE}/pair`)
+  await expect(page.locator('#origins li')).toHaveText([
+    'http://localhost:9998',
+    'https://test.example',
+  ])
+
+  const code = await readCode()
+  await page.goto('/')
+  await pair(page, code)
+  const problem = page.getByRole('alert')
+  await expect(problem).toContainText(`Claude chưa nhận địa chỉ của trang này: ${ORIGIN}`)
+  await expect(problem.locator('pre')).toHaveText(
+    `claude mcp remove playground\nclaude mcp add playground --env PLAYGROUND_ORIGINS=${ORIGIN} --env PLAYGROUND_PORT=${BRIDGE_PORT} -- npx -y @ui-state-playground/mcp@beta`,
+  )
+  // The panel scrolls to it, so the way out is on screen.
+  await expect(problem.getByRole('button', { name: 'Sao chép lệnh khai báo lại' })).toBeInViewport()
+  await expect(page.getByTestId('connection')).toHaveText('Chưa ghép.')
+  expect((await call('get_scenario_state')).status).toBe('disconnected')
+})
+
+test('Claude chưa chạy thì panel chỉ cách tìm nguyên nhân', async ({ page }) => {
+  await client.close()
+  await page.goto('/')
+  await pair(page, 'ABCDEFGH')
+  const problem = page.getByRole('alert')
+  await expect(problem).toContainText(`Không kết nối được MCP server ở cổng ${BRIDGE_PORT}`)
+  await expect(problem).toContainText('Claude chưa chạy hoặc chưa khai báo')
+  await expect(problem).toContainText(ORIGIN)
 })
 
 test('client thứ hai báo cổng bận, dùng được khi client đầu đóng', async () => {
