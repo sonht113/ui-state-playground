@@ -80,17 +80,37 @@ a { color: var(--accent); }
 .badge::before { content: ""; width: 7px; height: 7px; background: #86efac; border-radius: 50%; }
 
 .panel {
+  position: relative;
   display: flex;
   flex-direction: column;
-  width: min(420px, calc(100vw - 24px));
+  width: min(var(--width), calc(100vw - 24px));
   /* The same in every tab, otherwise the tabs move away from the pointer. */
-  height: min(640px, calc(100vh - 24px));
+  height: min(var(--height), calc(100vh - 24px));
   overflow: hidden;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: 0 2px 6px rgb(20 16 35 / .1), 0 20px 56px rgb(20 16 35 / .28);
 }
+/* Narrow, because the scrollbar is on this edge when the panel is on the left. */
+.edge, .corner { position: absolute; z-index: 2; touch-action: none; user-select: none; }
+.edge { display: grid; place-items: center; }
+.edge::after { content: ""; background: var(--edge); border-radius: 3px; opacity: .45; transition: opacity .12s, background .12s; }
+.edge:hover::after, .edge:active::after, .edge:focus-visible::after { background: var(--accent); opacity: 1; }
+.edge:focus-visible { outline: none; }
+.edge.top { top: 0; left: 18px; right: 18px; height: 9px; cursor: ns-resize; }
+.edge.top::after { width: 36px; height: 3px; }
+.edge.inner { top: 18px; bottom: 18px; width: 7px; cursor: ew-resize; }
+.edge.inner::after { width: 3px; height: 36px; }
+.edge.top:focus-visible::after { width: 72px; }
+.edge.inner:focus-visible::after { height: 72px; }
+.corner { top: 0; width: 18px; height: 18px; }
+.right .inner, .right .corner { left: 0; }
+.left .inner, .left .corner { right: 0; }
+.right .corner { cursor: nwse-resize; }
+.left .corner { cursor: nesw-resize; }
+/* The panel is as wide as the window here. */
+@media (max-width: 400px) { .edge.inner, .corner { display: none; } }
 .head { display: flex; align-items: center; gap: 2px; padding: 10px 10px 8px 12px; }
 .head .badge { margin-right: auto; }
 .head button { border-color: transparent; background: none; color: var(--muted); }

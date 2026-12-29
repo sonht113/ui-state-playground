@@ -140,6 +140,95 @@ for (const [width, height] of [
   })
 }
 
+test('kéo để đổi kích thước: góc dưới đứng yên, nhớ cỡ ở mọi tab, bấm đúp để về cỡ gốc', async ({
+  page,
+  context,
+}) => {
+  const box = async (of = page) => {
+    const found = await panel(of).boundingBox()
+    if (!found) throw new Error('no box')
+    return found
+  }
+  const size = async (of = page) => {
+    const { width, height } = await box(of)
+    return [width, height]
+  }
+  const drag = async (from: [number, number], by: [number, number]) => {
+    await page.mouse.move(...from)
+    await page.mouse.down()
+    await page.mouse.move(from[0] + by[0] / 2, from[1] + by[1] / 2)
+    await page.mouse.move(from[0] + by[0], from[1] + by[1])
+    await page.mouse.up()
+  }
+  await page.goto(`${ON}/users`)
+  await launcher(page).click()
+  expect(await size()).toEqual([420, 640])
+
+  // The window is 1280x720. The corner is above and to the left when the panel is on the right.
+  let at = await box()
+  await drag([at.x + 6, at.y + 6], [-150, 200])
+  expect(await size()).toEqual([570, 440])
+  at = await box()
+  expect([at.x + at.width, at.y + at.height]).toEqual([1268, 708])
+  // Dragging across the app neither selects its text nor clicks it.
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe('')
+  await expect(page).toHaveURL(`${ON}/users`)
+
+  await page.reload()
+  expect(await size()).toEqual([570, 440])
+  const other = await context.newPage()
+  await other.goto(`${ON}/users`)
+  await launcher(other).click()
+  expect(await size(other)).toEqual([570, 440])
+
+  // On the left the free edge is on the other side. Only that direction changes.
+  await page.getByRole('button', { name: 'Sang trái' }).click()
+  await expect.poll(async () => (await box()).x).toBe(12)
+  at = await box()
+  await drag([at.x + at.width - 3, at.y + 200], [50, 90])
+  expect(await size()).toEqual([620, 440])
+  expect((await box()).x).toBe(12)
+
+  // Never larger than the window, never too small to use.
+  at = await box()
+  await drag([at.x + at.width - 6, at.y + 6], [2000, -2000])
+  expect(await size()).toEqual([1256, 696])
+  await drag([1262, 18], [-2000, 2000])
+  expect(await size()).toEqual([320, 280])
+
+  at = await box()
+  await page.mouse.dblclick(at.x + at.width - 6, at.y + 6)
+  expect(await size()).toEqual([420, 640])
+})
+
+test('đổi kích thước bằng phím, cửa sổ nhỏ lại thì vẫn nhớ cỡ đã chọn', async ({ page }) => {
+  await page.goto(`${ON}/users`)
+  await launcher(page).click()
+  const width = page.getByRole('separator', { name: 'Chiều rộng panel' })
+  const height = page.getByRole('separator', { name: 'Chiều cao panel' })
+  await width.focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await expect(width).toHaveAttribute('aria-valuenow', '468')
+  await height.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(height).toHaveAttribute('aria-valuenow', '616')
+  const size = async () => {
+    const box = await panel(page).boundingBox()
+    return [box?.width, box?.height]
+  }
+  expect(await size()).toEqual([468, 616])
+
+  await page.setViewportSize({ width: 420, height: 500 })
+  expect(await size()).toEqual([396, 476])
+  await page.setViewportSize({ width: 1280, height: 720 })
+  expect(await size()).toEqual([468, 616])
+
+  await page.keyboard.press('Enter')
+  await width.press('Enter')
+  expect(await size()).toEqual([420, 640])
+})
+
 test('app tự gọi lại thì nhật ký vẫn cho thấy lượt 500', async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem('pilot:lab', JSON.stringify({ retryDelete: true }))
