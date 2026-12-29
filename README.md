@@ -138,8 +138,8 @@ pnpm demo         # http://localhost:5173
 | `pnpm site`                       | Website, sửa tới đâu thấy tới đó                              |
 | `pnpm lint`, `pnpm format`        | Kiểm tra, hoặc tự sửa lỗi ESLint và định dạng Prettier        |
 | `pnpm typecheck`, `pnpm test`     | Kiểm tra kiểu và chạy unit test                               |
-| `pnpm build`                      | Build mọi package và app, cần chạy trước hai lệnh dưới        |
-| `pnpm test:e2e`, `pnpm test:site` | Test trên Chrome cho demo và website                          |
+| `pnpm build`                      | Build mọi package và app, cần chạy trước E2E và test website  |
+| `pnpm test:e2e`, `pnpm test:site` | E2E trên Chrome và test website                               |
 | `pnpm test:example`               | Đóng gói, cài vào một thư mục ngoài repo rồi kiểm tra tự động |
 
 | Thư mục                   | Nội dung                                                                     |
