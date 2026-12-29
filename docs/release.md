@@ -54,7 +54,7 @@ Không cần lưu mã npm nào trong GitHub. Phải phát hành thành công m�
 
 ### Trên GitHub, sau khi đã nối
 
-1. Tăng `version` ở `packages/playground/package.json` và `packages/playground-mcp/package.json`, ví dụ `0.1.0-beta.3`, rồi merge vào `master`. Mỗi phiên bản chỉ phát hành được một lần.
+1. Tăng `version` ở `packages/playground/package.json` và `packages/playground-mcp/package.json`, ví dụ `0.1.0-beta.3`. Trong [CHANGELOG.md](../CHANGELOG.md), chuyển phần **Chưa phát hành** thành mục của bản mới kèm ngày, rồi merge vào `master`. Mỗi phiên bản chỉ phát hành được một lần.
 2. Trên GitHub mở **Actions → Publish → Run workflow**, chọn `master`. Workflow chạy lại toàn bộ kiểm tra rồi gửi đúng hai file đã kiểm tra lên npm.
 3. Trên npmjs.com, xem lại hai bản đang chờ rồi duyệt bằng 2FA. Hoặc dùng `npm stage list` và `npm stage approve <stage-id>`. Chưa duyệt thì chưa ai cài được.
 
@@ -68,5 +68,16 @@ npm dist-tag add @ui-state-playground/mcp@0.1.0-beta.3 latest
 ```
 
 npm có thể mất vài phút mới hiện bản mới.
+
+### Gắn tag trên GitHub
+
+Sau khi npm đã có bản mới, gắn tag vào đúng commit đã đóng gói, không phải commit mới nhất nếu `master` đã đi tiếp:
+
+```sh
+git tag -a v0.1.0-beta.3 -m v0.1.0-beta.3 <commit>
+git push origin v0.1.0-beta.3
+```
+
+Các link so sánh trong `CHANGELOG.md` dùng những tag này, nên thêm link của bản mới ở cuối file.
 
 Tài liệu của npm: [trusted publishing](https://docs.npmjs.com/trusted-publishers), [staged publishing](https://docs.npmjs.com/staged-publishing).

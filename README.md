@@ -153,6 +153,7 @@ pnpm demo         # http://localhost:5173
 Tài liệu trong repo:
 
 - [Chạy demo, ghép với Claude, đặt lên HTTPS](docs/running.md)
+- [Nhật ký thay đổi](CHANGELOG.md)
 - [Đóng gói và phát hành](docs/release.md)
 - [Kế hoạch MVP](docs/mvp-plan.md) và [biên bản thử với QC](docs/mcp-poc.md)
 

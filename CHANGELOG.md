@@ -1,0 +1,56 @@
+# Nhật ký thay đổi
+
+Ghi những thay đổi mà người dùng `@ui-state-playground/core` và `@ui-state-playground/mcp` nhận thấy. Hai package luôn phát hành cùng số phiên bản.
+
+Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang là bản beta, cách khai báo có thể thay đổi giữa các phiên bản.
+
+## [Chưa phát hành]
+
+### Thay đổi
+
+- README của hai package có phần giới thiệu, ảnh panel và link hướng dẫn. README của `mcp` có thêm bảng công cụ Claude dùng được.
+
+## [0.1.0-beta.2] - 2026-12-29
+
+### Thêm
+
+- `core`: nút **Tạo kịch bản** ở đầu danh sách. Chọn kịch bản gốc, rồi **Tự soạn** hoặc dùng mẫu: danh sách rỗng, chậm 3 giây, lỗi 500, lỗi rồi thử lại được, không có quyền 403.
+
+### Thay đổi
+
+- `core`: màn hình tạo kịch bản thay cho mục **Tạo nhanh** ở cuối danh sách.
+- `core`: kịch bản do dev khai báo luôn nằm dưới tiêu đề **Có sẵn trong app**.
+- `mcp`: chỉ tăng số phiên bản cho khớp với `core`.
+
+## [0.1.0-beta.1] - 2026-12-29
+
+### Thêm
+
+- `core`: mục **Tạo nhanh** làm ra trạng thái rỗng, chậm, lỗi 500, lỗi rồi thử lại được và 403 từ kịch bản đang chạy.
+- `core`: sửa dữ liệu ngay trong bảng, vẫn chuyển sang JSON được. Có nút chọn nhanh phản hồi cho từng API.
+- `core`: panel có giao diện sáng và tối.
+- `core`: tùy chọn `workerUrl` cho app nằm dưới đường dẫn con.
+
+### Thay đổi
+
+- `core`: panel thiết kế lại. Mỗi kịch bản có nhãn cho biết nó làm gì, ví dụ `500 → 204`. **Nhật ký** và **Claude** thành hai mục riêng.
+- `core`: mục **Claude** có các bước đánh số và lệnh khai báo đúng địa chỉ của trang.
+- `mcp`: chỉ cập nhật README và số phiên bản.
+
+## [0.1.0-beta.0] - 2026-12-28
+
+Bản đầu tiên trên npm, giấy phép MIT.
+
+### Thêm
+
+- `core`: trả lời API bằng dữ liệu giả ngay trong một tab. API không có trong kịch bản bị chặn và báo 501.
+- `core`: panel nổi để chọn và chạy lại kịch bản, kèm nhật ký từng lượt gọi API.
+- `core`: sửa kịch bản trên bản sao và tạo người dùng giả.
+- `core`: lưu kịch bản trong trình duyệt, tải ra file, nhập file và soạn sẵn nội dung báo lỗi.
+- `core`: plugin Vite, chỉ hoạt động khi có `VITE_PLAYGROUND=1`.
+- `mcp`: MCP server chạy trên máy, có ba công cụ `list_endpoints`, `get_scenario_state` và `apply_scenario`. Đề xuất của Claude chỉ áp dụng khi người dùng xác nhận trong tab.
+
+[Chưa phát hành]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.2...master
+[0.1.0-beta.2]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.1...v0.1.0-beta.2
+[0.1.0-beta.1]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.0...v0.1.0-beta.1
+[0.1.0-beta.0]: https://github.com/sonht113/ui-state-playground/tree/v0.1.0-beta.0
