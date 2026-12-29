@@ -23,7 +23,7 @@ Muốn ghép với Claude, đổi khai báo MCP server sang `example/node_module
 
 ## Phát hành beta lên npm
 
-`0.1.0-beta.0` (28/12/2026) và `0.1.0-beta.1` (29/12/2026) đã phát hành bằng tay. Nối npm với GitHub xong thì các lần sau bấm nút trên GitHub.
+`0.1.0-beta.0` (28/12/2026), `0.1.0-beta.1` và `0.1.0-beta.2` (29/12/2026) đã phát hành bằng tay. Nối npm với GitHub xong thì các lần sau bấm nút trên GitHub.
 
 ### Bằng tay, trên máy
 
@@ -54,7 +54,7 @@ Không cần lưu mã npm nào trong GitHub. Phải phát hành thành công m�
 
 ### Trên GitHub, sau khi đã nối
 
-1. Tăng `version` ở `packages/playground/package.json` và `packages/playground-mcp/package.json`, ví dụ `0.1.0-beta.2`, rồi merge vào `master`. Mỗi phiên bản chỉ phát hành được một lần.
+1. Tăng `version` ở `packages/playground/package.json` và `packages/playground-mcp/package.json`, ví dụ `0.1.0-beta.3`, rồi merge vào `master`. Mỗi phiên bản chỉ phát hành được một lần.
 2. Trên GitHub mở **Actions → Publish → Run workflow**, chọn `master`. Workflow chạy lại toàn bộ kiểm tra rồi gửi đúng hai file đã kiểm tra lên npm.
 3. Trên npmjs.com, xem lại hai bản đang chờ rồi duyệt bằng 2FA. Hoặc dùng `npm stage list` và `npm stage approve <stage-id>`. Chưa duyệt thì chưa ai cài được.
 
@@ -63,8 +63,8 @@ Không cần lưu mã npm nào trong GitHub. Phải phát hành thành công m�
 `--tag beta` không đổi bản mặc định. Khi chưa có bản chính thức, chuyển `latest` theo bản beta mới:
 
 ```sh
-npm dist-tag add @ui-state-playground/core@0.1.0-beta.2 latest
-npm dist-tag add @ui-state-playground/mcp@0.1.0-beta.2 latest
+npm dist-tag add @ui-state-playground/core@0.1.0-beta.3 latest
+npm dist-tag add @ui-state-playground/mcp@0.1.0-beta.3 latest
 ```
 
 npm có thể mất vài phút mới hiện bản mới.
