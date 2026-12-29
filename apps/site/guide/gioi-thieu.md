@@ -32,5 +32,5 @@ App vẫn gọi `fetch`, axios hay React Query như bình thường.
 | Địa chỉ     | `localhost` hoặc HTTPS, vì service worker cần |
 
 ::: warning Bản beta
-Cách khai báo có thể thay đổi giữa các phiên bản.
+Bản mới nhất là <Version />. Cách khai báo có thể thay đổi giữa các phiên bản, nên xem [nhật ký thay đổi](https://github.com/sonht113/ui-state-playground/blob/master/CHANGELOG.md) trước khi nâng cấp.
 :::
