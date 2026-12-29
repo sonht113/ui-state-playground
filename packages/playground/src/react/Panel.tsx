@@ -1,5 +1,5 @@
 import type { Scenario } from '@ui-state-playground/contracts'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { useStore } from 'zustand'
 import type { StoreApi } from 'zustand/vanilla'
 import type { Bridge } from '../bridge/bridge.ts'
@@ -16,6 +16,7 @@ import { Icon } from './Icon.tsx'
 import { Import } from './Import.tsx'
 import { describeEntry, isGood, Log } from './Log.tsx'
 import { Proposal } from './Proposal.tsx'
+import { Resize, useSize } from './Resize.tsx'
 import { Scenarios } from './Scenarios.tsx'
 import { Share, type Sharing } from './Share.tsx'
 
@@ -54,6 +55,7 @@ export function Panel(props: PanelProps) {
   const [side, setSide] = useState<Side>(() =>
     sessionStorage.getItem(SIDE_KEY) === 'left' ? 'left' : 'right',
   )
+  const [size, setSize] = useSize()
   // Kept here, so collapsing the panel does not lose what was typed.
   const [view, setView] = useState<View>({ name: 'main' })
   const [tab, setTab] = useState<Tab>('scenarios')
@@ -145,10 +147,12 @@ export function Panel(props: PanelProps) {
       ref={root}
       aria-label="Playground"
       className="panel"
+      style={{ '--width': `${size.width}px`, '--height': `${size.height}px` } as CSSProperties}
       onKeyDown={(event) => {
         if (event.key === 'Escape') toggle(false)
       }}
     >
+      <Resize panel={root} side={side} size={size} onChange={setSize} />
       <div className="head">
         <span className="badge">Dữ liệu giả</span>
         {/* The panel may cover the very button that has to be tested. */}

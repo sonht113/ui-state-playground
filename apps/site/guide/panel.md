@@ -4,6 +4,14 @@ Nút **Dữ liệu giả** ở góc dưới cho biết app đang dùng dữ li�
 
 Panel che mất nút cần bấm? Dùng nút mũi tên ngang để chuyển sang góc kia, hoặc bấm <kbd>Esc</kbd> để thu gọn.
 
+## Đổi kích thước
+
+Kéo vạch nhỏ ở cạnh trên để đổi chiều cao, ở cạnh bên để đổi chiều rộng, hoặc kéo góc giữa hai cạnh đó để đổi cả hai. Bấm đúp vào chỗ kéo để về cỡ gốc.
+
+Dùng bàn phím: bấm <kbd>Tab</kbd> tới vạch, đổi bằng phím mũi tên, <kbd>Enter</kbd> để về cỡ gốc.
+
+Trình duyệt nhớ kích thước bạn chọn cho mọi tab của cùng địa chỉ.
+
 ## Đổi kịch bản
 
 Bấm một kịch bản, app đổi theo ngay. Nhãn bên phải cho biết kịch bản đó làm gì:

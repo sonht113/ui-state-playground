@@ -10,6 +10,7 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ### Thêm
 
+- `core`: kéo cạnh trên, cạnh bên hoặc góc để đổi kích thước panel. Bấm đúp để về cỡ gốc, dùng được bằng bàn phím. Trình duyệt nhớ kích thước đã chọn.
 - `mcp`: trang mã ghép liệt kê các địa chỉ đang được nhận.
 
 ### Thay đổi
