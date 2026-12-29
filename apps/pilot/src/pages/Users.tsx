@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { PAGE_SIZE, type UserPage } from '../../shared/users.ts'
-import { request, USERS_LIST, useDeleteUser } from '../api.ts'
+import { request, useDeleteUser, USERS_LIST } from '../api.ts'
 import { Avatar, describe, Result } from '../ui.tsx'
 
 export function Users() {

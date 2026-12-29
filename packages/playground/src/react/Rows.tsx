@@ -50,7 +50,7 @@ export function Rows({ name, rows, sample, isWrong, onChange }: RowsProps) {
     }
   }
   const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))]
-  const from = rows.at(-1) ?? (sample as Row | undefined)
+  const from = rows.at(-1) ?? sample
 
   return (
     <>
@@ -72,7 +72,7 @@ export function Rows({ name, rows, sample, isWrong, onChange }: RowsProps) {
             <tbody>
               {rows.slice(0, shown).map((row, index) => (
                 // Ids can be edited, so the position is the only stable key.
-                // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+                // eslint-disable-next-line react/no-array-index-key -- see above.
                 <tr key={index}>
                   {columns.map((column) => (
                     <td key={column}>

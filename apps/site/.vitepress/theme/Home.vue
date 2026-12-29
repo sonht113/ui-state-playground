@@ -101,7 +101,12 @@ const promises = [
             <span>app-cua-ban.test/don-hang</span>
             <a :href="demo" target="_blank" rel="noreferrer">Mở tab riêng</a>
           </div>
-          <iframe v-if="near" :src="demo" title="Demo UI State Playground" allow="clipboard-write" />
+          <iframe
+            v-if="near"
+            :src="demo"
+            title="Demo UI State Playground"
+            allow="clipboard-write"
+          />
           <div v-else class="placeholder" />
         </div>
       </div>
@@ -198,7 +203,9 @@ const promises = [
     <footer>
       <div class="frame foot">
         <div>
-          <p class="brand"><img :src="withBase('/logo.svg')" alt="" width="28" height="28" />UI State Playground</p>
+          <p class="brand">
+            <img :src="withBase('/logo.svg')" alt="" width="28" height="28" />UI State Playground
+          </p>
           <p>Xem mọi trạng thái của giao diện React bằng dữ liệu giả.</p>
         </div>
         <nav aria-label="Liên kết cuối trang">
@@ -279,7 +286,7 @@ button:focus-visible {
   border-bottom: 1px solid var(--vp-c-divider);
 }
 .hero::before {
-  content: "";
+  content: '';
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -288,7 +295,7 @@ button:focus-visible {
 }
 /* The light behind the app takes the colour of the state it is in. */
 .hero::after {
-  content: "";
+  content: '';
   position: absolute;
   z-index: -2;
   top: 8%;
@@ -301,16 +308,16 @@ button:focus-visible {
   filter: blur(90px);
   transition: background-color 0.6s;
 }
-.hero[data-tone="slow"] {
+.hero[data-tone='slow'] {
   --glow: #f59e0b;
 }
-.hero[data-tone="slow"] em {
+.hero[data-tone='slow'] em {
   color: var(--slow);
 }
-.hero[data-tone="bad"] {
+.hero[data-tone='bad'] {
   --glow: #ef4444;
 }
-.hero[data-tone="bad"] em {
+.hero[data-tone='bad'] em {
   color: var(--bad);
 }
 .hero-grid {
@@ -339,7 +346,9 @@ button:focus-visible {
   background: var(--vp-c-bg);
   border: 1px solid var(--vp-c-divider);
   border-radius: 12px;
-  transition: border-color 0.15s, background-color 0.15s;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
 }
 .button:hover {
   border-color: var(--vp-c-brand-1);
@@ -461,7 +470,7 @@ iframe,
 .managers button:hover {
   color: var(--vp-c-text-1);
 }
-.managers button[aria-pressed="true"] {
+.managers button[aria-pressed='true'] {
   color: var(--vp-c-text-1);
   background: var(--vp-c-bg);
   border-color: var(--vp-c-divider);
@@ -484,7 +493,7 @@ iframe,
   margin: 0;
 }
 /* Files differ in length, and changing between them should not move the page. */
-.files :deep(div[class*="language-"]) {
+.files :deep(div[class*='language-']) {
   min-height: 574px;
 }
 
@@ -731,14 +740,14 @@ nav a:hover {
   .card {
     padding: 22px;
   }
-  .files :deep(div[class*="language-"]) {
+  .files :deep(div[class*='language-']) {
     min-height: 0;
   }
 }
 /* Below this width VitePress runs code to the edges, which are closer here. */
 @media (max-width: 639px) {
   .files :deep(.tabs),
-  .files :deep(div[class*="language-"]) {
+  .files :deep(div[class*='language-']) {
     margin-inline: -20px;
   }
 }

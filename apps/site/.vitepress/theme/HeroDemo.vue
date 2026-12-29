@@ -98,10 +98,15 @@ onBeforeUnmount(stop)
       <div class="app">
         <div class="address">localhost:5173/don-hang</div>
         <div class="page" :aria-live="touched ? 'polite' : 'off'">
-          <p class="title">Đơn hàng <span>{{ count }}</span></p>
+          <p class="title">
+            Đơn hàng <span>{{ count }}</span>
+          </p>
           <ul v-if="screen === 'rows'" :key="`${current.id}-${turn}`" class="orders">
             <li v-for="{ who, what, sum } in ORDERS" :key="what">
-              <span><b>{{ who }}</b><small>{{ what }}</small></span>
+              <div>
+                <b>{{ who }}</b>
+                <small>{{ what }}</small>
+              </div>
               <span class="sum">{{ sum }}</span>
             </li>
           </ul>
@@ -168,7 +173,9 @@ onBeforeUnmount(stop)
   background: var(--vp-c-bg);
   border: 1px solid var(--vp-c-divider);
   border-radius: 18px;
-  box-shadow: 0 0 0 7px rgb(109 40 217 / 0.05), 0 30px 70px -24px rgb(33 20 75 / 0.32);
+  box-shadow:
+    0 0 0 7px rgb(109 40 217 / 0.05),
+    0 30px 70px -24px rgb(33 20 75 / 0.32);
 }
 .address {
   padding: 12px 20px;
@@ -324,19 +331,21 @@ b {
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 11px;
-  transition: background-color 0.2s, border-color 0.2s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
 }
 .picks button:hover {
   background: #2c2839;
 }
-.picks button[aria-pressed="true"] {
+.picks button[aria-pressed='true'] {
   background: #2b2342;
   border-color: #c4b5fd;
 }
 .name {
   flex: 1;
 }
-[aria-pressed="true"] .name {
+[aria-pressed='true'] .name {
   font-weight: 600;
 }
 .radio {
@@ -346,7 +355,7 @@ b {
   border: 1.5px solid #77708f;
   border-radius: 50%;
 }
-[aria-pressed="true"] .radio {
+[aria-pressed='true'] .radio {
   border: 4.5px solid #c4b5fd;
 }
 .tag {

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { type Browser, expect, type Page, test } from '@playwright/test'
+import { expect, test, type Browser, type Page } from '@playwright/test'
 import {
   expectRunning,
   openLog,

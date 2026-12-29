@@ -9,7 +9,7 @@ const endpoints: Endpoints = {
 }
 const sampleText = readFileSync('docs/delete-retry.v1.json', 'utf8')
 
-// biome-ignore lint/suspicious/noExplicitAny: tests break the sample in ways its type forbids.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- tests break the sample in ways its type forbids.
 type Loose = any
 function errorsOf(change: (scenario: Loose) => void) {
   const scenario = JSON.parse(sampleText)

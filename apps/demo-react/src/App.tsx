@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStore } from './store.ts'
-import { deleteUser, loadUsers, type User, usersStore } from './users.ts'
+import { deleteUser, loadUsers, usersStore, type User } from './users.ts'
 
 export function App() {
   const { status, users } = useStore(usersStore)

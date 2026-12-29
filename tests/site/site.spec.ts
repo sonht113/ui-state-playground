@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 /** Collects what a visitor would never see but should not happen. */
 function watch(page: Page) {

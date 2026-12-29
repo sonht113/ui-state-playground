@@ -1,4 +1,4 @@
-import { type Endpoints, parseScenario, type Scenario } from '@ui-state-playground/contracts'
+import { parseScenario, type Endpoints, type Scenario } from '@ui-state-playground/contracts'
 import { Dexie, liveQuery, type Subscription, type Table } from 'dexie'
 import { createStore } from 'zustand/vanilla'
 import type { Session } from '../session.ts'
@@ -102,7 +102,7 @@ export function createLibrary(
     publish({ status: 'failed' })
   }
   publish()
-  watch()
+  void watch()
   const slow = setTimeout(() => {
     if (store.getState().status === 'loading') publish({ status: 'failed' })
   }, TIMEOUT_MS)
@@ -147,7 +147,7 @@ export function createLibrary(
         note,
         unsaved: own ? without(store.getState().unsaved, draft.id) : store.getState().unsaved,
       })
-      watch()
+      void watch()
       return stored
     } catch (error) {
       // The older version in the library stays as it is.
@@ -199,7 +199,7 @@ export function createLibrary(
   async function remove(id: string) {
     const [first] = session.presets
     // First, because a running scenario is never dropped from the list.
-    if (session.store.getState().scenario.id === id) session.apply(first.id)
+    if (session.store.getState().scenario.id === id) void session.apply(first.id)
     const { unsaved } = store.getState()
     if (unsaved.some((item) => item.id === id)) {
       publish({ unsaved: without(unsaved, id), note: null })

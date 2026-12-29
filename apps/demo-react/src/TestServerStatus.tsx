@@ -12,7 +12,7 @@ export function TestServerStatus({ mocked }: { mocked: boolean }) {
       setCount(((await response.json()) as { apiRequests: number }).apiRequests)
     }
     const poll = () => read().catch(() => setCount(null))
-    poll()
+    void poll()
     const timer = setInterval(poll, 1000)
     return () => clearInterval(timer)
   }, [])

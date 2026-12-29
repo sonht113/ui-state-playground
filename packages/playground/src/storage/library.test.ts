@@ -4,7 +4,7 @@ import { Dexie } from 'dexie'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createSession } from '../session.ts'
 import { copyOf } from './ids.ts'
-import { createLibrary, type Library, MAX_SAVED } from './library.ts'
+import { createLibrary, MAX_SAVED, type Library } from './library.ts'
 
 const endpoints = { 'users.list': { method: 'GET', path: '/api/users' } } as const
 const scenario = (id: string, name = id, endpoint = 'users.list'): Scenario => ({

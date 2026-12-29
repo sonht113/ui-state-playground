@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { parseScenario } from '@ui-state-playground/contracts'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { type ApiEndpoint, createEngine } from './engine.ts'
+import { createEngine, type ApiEndpoint } from './engine.ts'
 
 const ORIGIN = 'https://app.test'
 const endpoints: Record<string, ApiEndpoint> = {

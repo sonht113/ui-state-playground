@@ -1,8 +1,8 @@
 import type { Scenario } from '@ui-state-playground/contracts'
-import { type Dispatch, type SetStateAction, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { LogEntry } from '../engine/engine.ts'
 import { downloadText, fileName, toFileText } from '../storage/file.ts'
-import { missingFields, REPORT_FIELDS, type Report, toReportText } from '../storage/report.ts'
+import { missingFields, REPORT_FIELDS, toReportText, type Report } from '../storage/report.ts'
 import { Field } from './Field.tsx'
 
 /** Taken when the view is opened, so running something else does not change the report. */

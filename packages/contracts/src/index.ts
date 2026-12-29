@@ -1,5 +1,4 @@
 import { z } from 'zod'
-
 import { Method } from './endpoints.ts'
 import { ScenarioId } from './scenario.ts'
 

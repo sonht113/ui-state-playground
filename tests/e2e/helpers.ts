@@ -1,6 +1,6 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
-import { type BrowserContext, expect, type Page } from '@playwright/test'
+import { expect, type BrowserContext, type Page } from '@playwright/test'
 import type { Target } from './targets.ts'
 
 export async function connectClient({ onUrl, bridgePort }: Target) {
@@ -51,9 +51,8 @@ export async function runScenario(page: Page, scenario: string) {
   await openTab(page, 'Kịch bản')
   const items = page.locator('[data-scenario]')
   const isId = /^[a-z0-9-]+$/.test(scenario)
-  await (isId
-    ? page.locator(`[data-scenario="${scenario}"]`)
-    : items.filter({ hasText: scenario })
+  await (
+    isId ? page.locator(`[data-scenario="${scenario}"]`) : items.filter({ hasText: scenario })
   ).click()
 }
 

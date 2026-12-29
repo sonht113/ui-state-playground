@@ -1,6 +1,6 @@
-import { type Endpoints, parseScenario, type Scenario } from '@ui-state-playground/contracts'
+import { parseScenario, type Endpoints, type Scenario } from '@ui-state-playground/contracts'
 import { expect, test } from 'vitest'
-import { originOf, VARIANTS, type Variant, variantOf } from './variants.ts'
+import { originOf, variantOf, VARIANTS, type Variant } from './variants.ts'
 
 const endpoints: Endpoints = {
   'users.list': { method: 'GET', path: '/api/users' },

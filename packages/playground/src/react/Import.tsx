@@ -1,5 +1,5 @@
 import type { Endpoints, Scenario, ScenarioError } from '@ui-state-playground/contracts'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '../session.ts'
 import { readScenarioFile } from '../storage/file.ts'
 import { copyOf, isSame } from '../storage/ids.ts'
@@ -9,8 +9,7 @@ import { describeChanges } from './describe.ts'
 const MAX_SHOWN = 10
 
 type Loaded = { file: string } & (
-  | { scenario: Scenario; errors?: undefined }
-  | { scenario?: undefined; errors: ScenarioError[] }
+  { scenario: Scenario; errors?: undefined } | { scenario?: undefined; errors: ScenarioError[] }
 )
 
 type ImportProps = {
@@ -42,7 +41,7 @@ export function Import({ session, library, endpoints, onDone }: ImportProps) {
   async function run(work: () => Promise<Scenario> | Scenario) {
     setBusy(true)
     const { id } = await work()
-    session.apply(id)
+    void session.apply(id)
     onDone()
   }
 
@@ -57,7 +56,7 @@ export function Import({ session, library, endpoints, onDone }: ImportProps) {
           type="file"
           accept=".json,application/json"
           onChange={({ target }) => {
-            read(target.files?.[0])
+            void read(target.files?.[0])
           }}
         />
       </div>

@@ -1,7 +1,7 @@
-import { type Endpoints, parseScenario, type Scenario } from '@ui-state-playground/contracts'
+import { parseScenario, type Endpoints, type Scenario } from '@ui-state-playground/contracts'
 import { expect, test } from 'vitest'
 import sample from '../../../../docs/delete-retry.v1.json'
-import { checkForm, editFixture, newResponse, type ScenarioForm, toForm } from './form.ts'
+import { checkForm, editFixture, newResponse, toForm, type ScenarioForm } from './form.ts'
 
 const endpoints: Endpoints = {
   'users.list': { method: 'GET', path: '/api/users' },
