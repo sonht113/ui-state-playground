@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import core from '../../packages/playground/package.json' with { type: 'json' }
 
 /** Collects what a visitor would never see but should not happen. */
 function watch(page: Page) {
@@ -80,6 +81,11 @@ test('nút đổi nền sáng tối đổi cả demo bên trong', async ({ page 
   expect(await isDark('html')).toBe(true)
 })
 
+test('trang giới thiệu ghi đúng phiên bản của package', async ({ page }) => {
+  await page.goto('guide/gioi-thieu')
+  await expect(page.locator('.warning')).toContainText(`Bản mới nhất là ${core.version}.`)
+})
+
 test('mọi trang mở được, link trong trang tới đúng chỗ', async ({ page }) => {
   const problems = watch(page)
   await page.goto('guide/gioi-thieu')
@@ -133,6 +139,7 @@ test('điện thoại và máy tính bảng: không tràn ngang, demo thu gọn 
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       )
       expect(overflow, `${path} ${width}px`).toBe(0)
+      await expect(page.getByText(`v${core.version}`, { exact: true })).toBeInViewport({ ratio: 1 })
     }
   }
   await page.goto('./')

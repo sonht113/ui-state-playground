@@ -74,7 +74,7 @@
   letter-spacing: -0.03em;
   border-bottom: 0;
 }
-#app .VPNavBarTitle .beta {
+#app .VPNavBarTitle .version {
   margin-left: 10px;
   padding: 2px 8px;
   font-size: 12px;
@@ -194,9 +194,23 @@
     margin: 0;
   }
 }
-@media (max-width: 374px), (min-width: 768px) and (max-width: 959px) {
-  #app .VPNavBarTitle .beta {
-    display: none;
+/* No room beside the name, so the version goes under it. */
+@media (max-width: 1099px) {
+  #app .VPNavBarTitle .title {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-content: center;
+    line-height: 20px;
+  }
+  #app .VPNavBarTitle .logo {
+    grid-row: span 2;
+  }
+  #app .VPNavBarTitle .version {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    line-height: 14px;
+    background: none;
   }
 }
 /* A page without a list of guides has nothing to show in the second bar. */
