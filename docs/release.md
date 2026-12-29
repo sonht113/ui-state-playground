@@ -54,7 +54,7 @@ Không cần lưu mã npm nào trong GitHub. Phải phát hành thành công m�
 
 ### Trên GitHub, sau khi đã nối
 
-1. Tăng `version` ở `packages/playground/package.json` và `packages/playground-mcp/package.json`, ví dụ `0.1.0-beta.5`. Trong [CHANGELOG.md](../CHANGELOG.md), chuyển phần **Chưa phát hành** thành mục của bản mới kèm ngày, rồi merge vào `master`. Mỗi phiên bản chỉ phát hành được một lần. Website tự hiện số mới ngay sau khi merge, nên phát hành luôn để người đọc cài được đúng bản đó.
+1. Tăng `version` ở `packages/playground/package.json` và `packages/playground-mcp/package.json`, ví dụ `0.1.0-beta.6`. Trong [CHANGELOG.md](../CHANGELOG.md), chuyển phần **Chưa phát hành** thành mục của bản mới kèm ngày, rồi merge vào `master`. Mỗi phiên bản chỉ phát hành được một lần. Website tự hiện số mới ngay sau khi merge, nên phát hành luôn để người đọc cài được đúng bản đó.
 2. Trên GitHub mở **Actions → Publish → Run workflow**, chọn `master`. Workflow chạy lại toàn bộ kiểm tra rồi gửi đúng hai file đã kiểm tra lên npm.
 3. Trên npmjs.com, xem lại hai bản đang chờ rồi duyệt bằng 2FA. Hoặc dùng `npm stage list` và `npm stage approve <stage-id>`. Chưa duyệt thì chưa ai cài được.
 
@@ -63,8 +63,8 @@ Không cần lưu mã npm nào trong GitHub. Phải phát hành thành công m�
 `--tag beta` không đổi bản mặc định. Khi chưa có bản chính thức, chuyển `latest` theo bản beta mới:
 
 ```sh
-npm dist-tag add @ui-state-playground/core@0.1.0-beta.5 latest
-npm dist-tag add @ui-state-playground/mcp@0.1.0-beta.5 latest
+npm dist-tag add @ui-state-playground/core@0.1.0-beta.6 latest
+npm dist-tag add @ui-state-playground/mcp@0.1.0-beta.6 latest
 ```
 
 npm có thể mất vài phút mới hiện bản mới.
@@ -74,8 +74,8 @@ npm có thể mất vài phút mới hiện bản mới.
 Sau khi npm đã có bản mới, gắn tag vào đúng commit đã đóng gói, không phải commit mới nhất nếu `master` đã đi tiếp:
 
 ```sh
-git tag -a v0.1.0-beta.5 -m v0.1.0-beta.5 <commit>
-git push origin v0.1.0-beta.5
+git tag -a v0.1.0-beta.6 -m v0.1.0-beta.6 <commit>
+git push origin v0.1.0-beta.6
 ```
 
 Các link so sánh trong `CHANGELOG.md` dùng những tag này, nên thêm link của bản mới ở cuối file.
