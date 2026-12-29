@@ -6,6 +6,22 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ## [Chưa phát hành]
 
+## [0.1.0-beta.4] - 2026-12-29
+
+### Thêm
+
+- `core`: ô **Áp dụng mẫu cho** ở màn hình **Tạo kịch bản**. Mẫu như **Lỗi server 500** đổi được đúng một API, các API khác trả lời như cũ.
+- `core`: trường `label` cho từng API, ví dụ `Danh sách thành viên`. Panel và nội dung báo lỗi hiện tên này kèm tên ngắn. Không khai báo thì hiện tên ngắn như trước.
+
+### Thay đổi
+
+- `mcp`: chỉ tăng số phiên bản cho khớp với `core`.
+
+### Sửa
+
+- `core`: panel dùng được khi app đang mở hộp thoại, kể cả hộp thoại mở bằng `showModal()`. Trước đây panel bị khóa hoặc không gõ được chữ, có thư viện còn đóng luôn hộp thoại khi bấm vào panel.
+- `core`: bấm Esc trong panel chỉ thu gọn panel, không đóng hộp thoại của app.
+
 ## [0.1.0-beta.3] - 2026-12-29
 
 ### Thêm
@@ -59,7 +75,8 @@ Bản đầu tiên trên npm, giấy phép MIT.
 - `core`: plugin Vite, chỉ hoạt động khi có `VITE_PLAYGROUND=1`.
 - `mcp`: MCP server chạy trên máy, có ba công cụ `list_endpoints`, `get_scenario_state` và `apply_scenario`. Đề xuất của Claude chỉ áp dụng khi người dùng xác nhận trong tab.
 
-[Chưa phát hành]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.3...master
+[Chưa phát hành]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.4...master
+[0.1.0-beta.4]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.3...v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.2...v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.1...v0.1.0-beta.2
 [0.1.0-beta.1]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.0...v0.1.0-beta.1

@@ -1,5 +1,6 @@
-import type { Scenario, TabState } from '@ui-state-playground/contracts'
-import { describeTarget, describeTurns } from './describe.ts'
+import type { Endpoints, Scenario, TabState } from '@ui-state-playground/contracts'
+import { describeApi, describeTurns } from './describe.ts'
+import { Name } from './Name.tsx'
 
 type Status = NonNullable<TabState['proposal']>['status']
 
@@ -19,11 +20,12 @@ const STATUS: Record<Status, string> = {
 type ProposalProps = {
   scenario: Scenario
   status: Status
+  endpoints: Endpoints
   onApprove: () => void
   onReject: () => void
 }
 
-export function Proposal({ scenario, status, onApprove, onReject }: ProposalProps) {
+export function Proposal({ scenario, status, endpoints, onApprove, onReject }: ProposalProps) {
   return (
     <section className="proposal" aria-label="Đề xuất từ Claude" aria-live="polite">
       <p>
@@ -31,7 +33,7 @@ export function Proposal({ scenario, status, onApprove, onReject }: ProposalProp
       </p>
       {status === 'pending' && (
         <>
-          <Preview scenario={scenario} />
+          <Preview scenario={scenario} endpoints={endpoints} />
           <div className="row">
             <button type="button" className="primary" onClick={onApprove}>
               Xác nhận
@@ -46,19 +48,19 @@ export function Proposal({ scenario, status, onApprove, onReject }: ProposalProp
   )
 }
 
-function Preview({ scenario }: { scenario: Scenario }) {
+function Preview({ scenario, endpoints }: Pick<ProposalProps, 'scenario' | 'endpoints'>) {
   return (
     <ul>
       {Object.entries(scenario.fixtures).map(([name, rows]) => (
         <li key={name}>
-          Dữ liệu <code>{name}</code>: {rows.length} dòng
+          <Name label="Dữ liệu" code={name} />: {rows.length} dòng
         </li>
       ))}
       {scenario.rules.map(({ endpoint, params, responses, afterLast }) => {
-        const target = describeTarget(endpoint, params)
+        const name = describeApi(endpoints, endpoint, params)
         return (
-          <li key={target}>
-            <code>{target}</code>: {describeTurns(responses)}
+          <li key={name.code}>
+            <Name {...name} />: {describeTurns(responses)}
             {afterLast === 'block' && ', hết lượt thì chặn'}
           </li>
         )

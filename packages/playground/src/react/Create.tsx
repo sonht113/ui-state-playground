@@ -1,5 +1,6 @@
 import type { Scenario } from '@ui-state-playground/contracts'
 import { useState } from 'react'
+import { fullNameOf, labelOf } from '../endpoints.ts'
 import type { Session } from '../session.ts'
 import { isSame } from '../storage/ids.ts'
 import type { Library } from '../storage/library.ts'
@@ -12,6 +13,13 @@ const ABOUT: Record<Variant, string> = {
   error: 'Mọi API đều lỗi, thử lại vẫn lỗi.',
   retry: 'Mỗi API lỗi ở lần gọi đầu, lần sau thì được.',
   forbidden: 'Mọi API từ chối người dùng.',
+}
+const ABOUT_ONE: Record<Variant, string> = {
+  empty: 'API này trả lời là không có dòng nào.',
+  slow: 'API này trả lời sau 3 giây.',
+  error: 'API này luôn lỗi, thử lại vẫn lỗi.',
+  retry: 'API này lỗi ở lần gọi đầu, lần sau thì được.',
+  forbidden: 'API này từ chối người dùng.',
 }
 
 type CreateProps = {
@@ -28,9 +36,17 @@ type CreateProps = {
 export function Create({ session, library, onWrite, onCreated, onClose }: CreateProps) {
   const { scenario, drafts } = session.store.getState()
   const all = [...session.presets, ...drafts]
-  const [sourceId, setSourceId] = useState(() => originOf(scenario, session.find).id)
+  const { endpoints } = session
+  const aliases = Object.keys(endpoints)
+  const [sourceId, setSourceId] = useState(() => originOf(scenario, session.find, aliases).id)
+  const [chosen, setChosen] = useState('')
   const [busy, setBusy] = useState(false)
   const source = session.find(sourceId) ?? session.presets[0]
+  // Others are not answered by this scenario, so there is nothing to change.
+  const answered = aliases.filter((alias) => source.rules.some((rule) => rule.endpoint === alias))
+  const only = answered.includes(chosen)
+    ? { alias: chosen, label: labelOf(endpoints, chosen) }
+    : undefined
 
   async function run(made: Scenario) {
     setBusy(true)
@@ -71,9 +87,25 @@ export function Create({ session, library, onWrite, onCreated, onClose }: Create
         </li>
       </ul>
       <h3>Hoặc chọn mẫu, lưu và chạy ngay</h3>
+      <Field label="Áp dụng mẫu cho">
+        {(props) => (
+          <select
+            {...props}
+            value={only?.alias ?? ''}
+            onChange={({ target }) => setChosen(target.value)}
+          >
+            <option value="">Mọi API</option>
+            {answered.map((alias) => (
+              <option key={alias} value={alias}>
+                Chỉ {fullNameOf(endpoints, alias)}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
       <ul className="list">
         {(Object.keys(VARIANTS) as Variant[]).map((kind) => {
-          const made = variantOf(source, kind)
+          const made = variantOf(source, kind, only)
           return (
             <li key={kind}>
               <button
@@ -84,7 +116,11 @@ export function Create({ session, library, onWrite, onCreated, onClose }: Create
               >
                 <span className="name">
                   {VARIANTS[kind]}
-                  <span className="about">{ABOUT[kind]}</span>
+                  <span className="about">
+                    {made
+                      ? (only ? ABOUT_ONE : ABOUT)[kind]
+                      : 'Không có danh sách nào để làm rỗng.'}
+                  </span>
                 </span>
               </button>
             </li>

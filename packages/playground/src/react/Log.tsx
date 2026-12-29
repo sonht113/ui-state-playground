@@ -1,4 +1,7 @@
+import type { Endpoints } from '@ui-state-playground/contracts'
 import type { LogEntry } from '../engine/engine.ts'
+import { describeApi } from './describe.ts'
+import { Name } from './Name.tsx'
 
 const time = new Intl.DateTimeFormat('vi', { timeStyle: 'medium' })
 
@@ -11,8 +14,10 @@ export function describeEntry({ endpoint, turn, status, outcome }: LogEntry) {
   return turn ? `${status}, đã hết lượt` : `${status}, ngoài kịch bản`
 }
 
+type LogProps = { entries: readonly LogEntry[]; endpoints: Endpoints }
+
 /** Newest first, because that is the request the person just caused. */
-export function Log({ entries }: { entries: readonly LogEntry[] }) {
+export function Log({ entries, endpoints }: LogProps) {
   if (entries.length === 0) {
     return (
       <div className="blank">
@@ -37,9 +42,7 @@ export function Log({ entries }: { entries: readonly LogEntry[] }) {
           {entries.toReversed().map((entry) => (
             <tr key={entry.id}>
               <td className="muted">{time.format(entry.at)}</td>
-              <td>
-                <code>{entry.endpoint ?? '—'}</code>
-              </td>
+              <td>{entry.endpoint ? <Name {...describeApi(endpoints, entry.endpoint)} /> : '—'}</td>
               <td>{entry.turn ?? '—'}</td>
               <td>
                 <span className={`tag ${isGood(entry) ? 'good' : 'bad'}`}>

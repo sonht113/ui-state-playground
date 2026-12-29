@@ -8,7 +8,7 @@ import { missingFields, newReport, toReportText } from './report.ts'
 
 const endpoints = {
   'users.list': { method: 'GET', path: '/api/users' },
-  'users.delete': { method: 'DELETE', path: '/api/users/:id' },
+  'users.delete': { method: 'DELETE', path: '/api/users/:id', label: 'Xóa thành viên' },
 } as const
 const parsed = parseScenario(sample, endpoints)
 if (!parsed.ok) throw new Error('bad sample')
@@ -48,7 +48,7 @@ test.each([
 test('lists only what a file changes', () => {
   const [list, remove] = scenario.rules
   if (!list || !remove) throw new Error('bad sample')
-  expect(describeChanges(scenario, scenario)).toEqual([])
+  expect(describeChanges(scenario, scenario, endpoints)).toEqual([])
   const next: Scenario = {
     ...scenario,
     fixtures: { users: scenario.fixtures.users?.map((row) => ({ ...row, name: 'x' })) ?? [] },
@@ -57,11 +57,19 @@ test('lists only what a file changes', () => {
       { ...list, endpoint: 'users.other' },
     ],
   }
-  expect(describeChanges(scenario, next)).toEqual([
-    { target: 'Dữ liệu users', before: '2 dòng', after: '2 dòng (nội dung khác)' },
-    { target: 'users.list', before: '200', after: '503 sau 20 ms' },
-    { target: 'users.delete id=42', before: expect.any(String), after: undefined },
-    { target: 'users.other', before: undefined, after: '200' },
+  expect(describeChanges(scenario, next, endpoints)).toEqual([
+    {
+      name: { label: 'Dữ liệu', code: 'users' },
+      before: '2 dòng',
+      after: '2 dòng (nội dung khác)',
+    },
+    { name: { code: 'users.list' }, before: '200', after: '503 sau 20 ms' },
+    {
+      name: { label: 'Xóa thành viên', code: 'users.delete id=42' },
+      before: expect.any(String),
+      after: undefined,
+    },
+    { name: { code: 'users.other' }, before: undefined, after: '200' },
   ])
 })
 
@@ -75,14 +83,13 @@ test('a report is only complete with everything the tester has to say', () => {
 
   const entry = { at: 0, endpoint: 'users.delete', outcome: 'answered' } as const
   const log = Array.from({ length: 22 }, (_, id) => ({ ...entry, id, turn: id + 1, status: 500 }))
-  const text = toReportText(full, scenario, [
-    ...log,
-    { ...entry, id: 99, turn: null, endpoint: null, status: 501, outcome: 'blocked' },
-  ])
+  const other = { ...entry, id: 99, turn: null, status: 501, outcome: 'blocked' } as const
+  const calls = [...log, { ...other, endpoint: 'users.list' }, { ...other, endpoint: null }]
+  const text = toReportText(full, scenario, calls, endpoints)
   expect(text).toContain('Bản build: abc123')
   expect(text).toContain('File đính kèm: users-delete-retry.v1.json')
-  expect(text).toContain('(bỏ 3 lần gọi đầu)\n- users.delete, lượt 4: 500')
-  expect(text).toContain('- API chưa khai báo: 501')
+  expect(text).toContain('(bỏ 4 lần gọi đầu)\n- Xóa thành viên (users.delete), lượt 5: 500')
+  expect(text).toContain('- users.list: 501\n- API chưa khai báo: 501')
   // Names in the data stay in the file.
   expect(text).not.toContain('Lan Hương')
 })

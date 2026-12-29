@@ -32,8 +32,8 @@ export const config: PlaygroundConfig = {
   api: {
     prefix: '/api/',
     endpoints: {
-      'orders.list': { method: 'GET', path: '/api/orders' },
-      'orders.cancel': { method: 'DELETE', path: '/api/orders/:id' },
+      'orders.list': { method: 'GET', path: '/api/orders', label: 'Danh sách đơn hàng' },
+      'orders.cancel': { method: 'DELETE', path: '/api/orders/:id', label: 'Hủy đơn' },
     },
   },
   scenarios: [

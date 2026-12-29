@@ -4,6 +4,7 @@ import { useStore } from 'zustand'
 import type { StoreApi } from 'zustand/vanilla'
 import type { Bridge } from '../bridge/bridge.ts'
 import { toForm, type ScenarioForm } from '../editor/form.ts'
+import { labelOf } from '../endpoints.ts'
 import type { PeopleConfig } from '../fixtures/people.ts'
 import type { Session } from '../session.ts'
 import { copyOf, idFrom } from '../storage/ids.ts'
@@ -201,6 +202,7 @@ export function Panel(props: PanelProps) {
           <Proposal
             scenario={proposed}
             status={proposal.status}
+            endpoints={session.endpoints}
             onApprove={bridge.approve}
             onReject={bridge.reject}
           />
@@ -244,6 +246,7 @@ export function Panel(props: PanelProps) {
         {view.name === 'share' && (
           <Share
             sharing={view.sharing}
+            endpoints={session.endpoints}
             onChange={(update) =>
               setView((old) => {
                 if (old.name !== 'share') return old
@@ -278,7 +281,7 @@ export function Panel(props: PanelProps) {
                 }}
               />
             )}
-            {tab === 'log' && <Log entries={log} />}
+            {tab === 'log' && <Log entries={log} endpoints={session.endpoints} />}
             {tab === 'claude' && <Connection bridge={bridge} bridgePort={bridgePort} />}
           </>
         )}
@@ -286,7 +289,9 @@ export function Panel(props: PanelProps) {
       {view.name === 'main' && tab === 'scenarios' && latest && (
         <button type="button" className="latest" onClick={() => setTab('log')}>
           <span className="muted">Vừa gọi</span>
-          <code>{latest.endpoint ?? 'API chưa khai báo'}</code>
+          <span className="api" title={latest.endpoint ?? undefined}>
+            {latest.endpoint ? labelOf(session.endpoints, latest.endpoint) : 'API chưa khai báo'}
+          </span>
           <span className={`tag ${isGood(latest) ? 'good' : 'bad'}`}>
             {latest.endpoint ? describeEntry(latest) : latest.status}
           </span>

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import {
   callTool,
   connectClient,
+  expectRunning,
   openLog,
   openTab,
   pair,
@@ -108,6 +109,113 @@ test('không ảnh hưởng CSS, click và phím tắt của app', async ({ page
     ] as [number, number][],
   )
   expect(hits).toEqual([true, false, false, false])
+})
+
+/** Whether the panel is what the person sees and clicks there. */
+const onTop = (page: Page) =>
+  panel(page).evaluate((element) => {
+    const { x, y } = element.getBoundingClientRect()
+    return !!document.elementFromPoint(x + 20, y + 20)?.closest('[data-playground]')
+  })
+
+test('app đang mở hộp thoại của trình duyệt thì panel vẫn dùng được', async ({ page }) => {
+  await page.goto(`${ON}/users`)
+  await launcher(page).click()
+  await page.evaluate(() => {
+    for (const name of ['outer', 'inner']) {
+      const dialog = document.createElement('dialog')
+      dialog.id = name
+      // Both would trap a fixed element that is only moved inside.
+      dialog.style.cssText = 'transform: translateX(10px); overflow: hidden'
+      dialog.innerHTML = `<label>Ghi chú ${name} <input></label>`
+      document.querySelector('#root')?.append(dialog)
+    }
+  })
+  const show = (id: string) =>
+    page.locator(`#${id}`).evaluate((dialog: HTMLDialogElement) => dialog.showModal())
+
+  const box = await panel(page).boundingBox()
+  await openTab(page, 'Claude')
+  await page.getByLabel('Mã ghép').fill('ABCD')
+  for (const id of ['outer', 'inner']) {
+    await show(id)
+    await expect.poll(() => onTop(page)).toBe(true)
+    // Same place, and what was typed is still there.
+    expect(await panel(page).boundingBox()).toEqual(box)
+    await expect(page.getByLabel('Mã ghép')).toHaveValue('ABCD')
+    await page.getByLabel(`Ghi chú ${id}`).pressSequentially('app')
+    await expect(page.getByLabel(`Ghi chú ${id}`)).toHaveValue('app')
+  }
+  await runScenario(page, 'empty')
+  await expectRunning(page, 'empty')
+  await expect(page.locator('dialog:modal')).toHaveCount(2)
+
+  // Esc in the panel is for the panel, in the dialog for the dialog.
+  await page.keyboard.press('Escape')
+  await expect(launcher(page)).toBeFocused()
+  await expect(page.locator('dialog:modal')).toHaveCount(2)
+  await page.getByLabel('Ghi chú inner').press('Escape')
+  await expect(page.locator('dialog:modal')).toHaveCount(1)
+  await launcher(page).click()
+  await expect.poll(() => onTop(page)).toBe(true)
+
+  // Frameworks remove the element instead of closing it, and the panel is inside.
+  await page.locator('#outer').evaluate((dialog) => dialog.remove())
+  await expect(panel(page)).toBeVisible()
+  await expectRunning(page, 'empty')
+  expect(await panel(page).boundingBox()).toEqual(box)
+})
+
+test('hộp thoại giữ focus và đóng khi bấm ra ngoài không coi panel là bên ngoài', async ({
+  page,
+}) => {
+  await page.goto(`${ON}/users`)
+  await launcher(page).click()
+  await page.evaluate(() => {
+    const dialog = document.createElement('div')
+    dialog.role = 'dialog'
+    dialog.style.cssText = 'position: fixed; inset: 0 auto auto 0; background: white'
+    dialog.innerHTML = '<label>Ghi chú <input></label>'
+    document.body.append(dialog)
+    const input = dialog.querySelector('input')
+    input?.focus()
+    const isOutside = (target: EventTarget | null) => !dialog.contains(target as Node | null)
+    const close = () => dialog.remove()
+    // What the usual dialog libraries do, taken together.
+    const keepFocus = (event: FocusEvent) => {
+      if (isOutside(event.type === 'focusin' ? event.target : event.relatedTarget)) input?.focus()
+    }
+    document.addEventListener('focusin', keepFocus)
+    document.addEventListener('focusout', keepFocus)
+    for (const type of ['pointerdown', 'mousedown', 'click']) {
+      document.addEventListener(type, ({ target }) => isOutside(target) && close())
+    }
+    const blockScroll = (event: Event) => isOutside(event.target) && event.preventDefault()
+    document.addEventListener('wheel', blockScroll, { passive: false })
+    document.addEventListener('keydown', ({ key }) => key === 'Escape' && close(), true)
+  })
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+
+  await openTab(page, 'Claude')
+  await page.getByLabel('Mã ghép').pressSequentially('ABCD')
+  await expect(page.getByLabel('Mã ghép')).toHaveValue('ABCD')
+  await runScenario(page, 'empty')
+  await expectRunning(page, 'empty')
+
+  await page.getByRole('button', { name: 'Tạo kịch bản' }).click()
+  const scroller = panel(page).locator('.body')
+  await scroller.hover()
+  await page.mouse.wheel(0, 200)
+  await expect.poll(() => scroller.evaluate(({ scrollTop }) => scrollTop)).toBeGreaterThan(0)
+
+  await page.getByRole('button', { name: 'Đóng', exact: true }).focus()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  await expect(panel(page)).toBeHidden()
+  // The dialog itself works as before.
+  await page.getByLabel('Ghi chú').press('Escape')
+  await expect(dialog).toBeHidden()
 })
 
 for (const [width, height] of [
@@ -249,10 +357,10 @@ test('app tự gọi lại thì nhật ký vẫn cho thấy lượt 500', async 
   await expect(log).not.toContainText(/\/api|Lan Hương/)
   // The id 42 is looked for in this column only: next to it, the time may contain 42 as well.
   await expect(log.locator('td:nth-child(2)')).toHaveText([
-    'users.list',
-    'users.delete',
-    'users.delete',
-    'users.list',
+    'Danh sách thành viên users.list',
+    'Xóa thành viên users.delete',
+    'Xóa thành viên users.delete',
+    'Danh sách thành viên users.list',
   ])
 })
 

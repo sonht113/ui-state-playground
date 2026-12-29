@@ -18,10 +18,12 @@ import {
   type RuleForm,
   type ScenarioForm,
 } from '../editor/form.ts'
+import { fullNameOf } from '../endpoints.ts'
 import type { PeopleConfig } from '../fixtures/people.ts'
-import { describeTarget, describeTurns } from './describe.ts'
+import { describeApi, describeTurns } from './describe.ts'
 import { Field } from './Field.tsx'
 import { Generator } from './Generator.tsx'
+import { Name } from './Name.tsx'
 import { isTable, Rows } from './Rows.tsx'
 
 type EditorProps = {
@@ -262,7 +264,7 @@ function RuleEditor(props: RuleEditorProps) {
   const { rule, path, errors, endpoints, fixtures, onChange, onRemove } = props
   const { key, endpoint, params, responses, afterLast } = rule
   const names = pathParams(endpoints[endpoint]?.path ?? '')
-  const target = describeTarget(endpoint, params)
+  const name = describeApi(endpoints, endpoint, params)
   // rules[1] is also the start of rules[10].
   const broken = errors.some((error) => error.path === path || error.path.startsWith(`${path}.`))
 
@@ -278,7 +280,7 @@ function RuleEditor(props: RuleEditorProps) {
   return (
     <details open={rule.isNew}>
       <summary>
-        <code>{target}</code>: {describeTurns(responses)}
+        <Name {...name} />: {describeTurns(responses)}
         {broken && <span className="field-error"> Có lỗi</span>}
       </summary>
       <Field label="API" error={messageAt(errors, path, `${path}.endpoint`)}>
@@ -299,7 +301,7 @@ function RuleEditor(props: RuleEditorProps) {
           >
             {Object.entries(endpoints).map(([alias, { method }]) => (
               <option key={alias} value={alias}>
-                {alias} ({method})
+                {fullNameOf(endpoints, alias)} – {method}
               </option>
             ))}
           </select>
@@ -394,7 +396,7 @@ function RuleEditor(props: RuleEditorProps) {
           </select>
         )}
       </Field>
-      <button type="button" onClick={onRemove} aria-label={`Bỏ API ${target}`}>
+      <button type="button" onClick={onRemove} aria-label={`Bỏ API ${name.code}`}>
         Bỏ API này
       </button>
     </details>

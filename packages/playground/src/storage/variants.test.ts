@@ -36,8 +36,15 @@ const { scenario } = parsed
 const turns = (made: Scenario | undefined) =>
   made?.rules.map(({ responses }) => responses.slice(0, 2).map(({ status }) => status))
 
+const lists = { alias: 'users.list', label: 'Danh sách thành viên' }
+const deletes = { alias: 'users.delete', label: 'l'.repeat(120) }
+
 test.each(Object.keys(VARIANTS) as Variant[])('%s is a valid scenario', (kind) => {
-  expect(parseScenario(variantOf(scenario, kind), endpoints)).toMatchObject({ ok: true })
+  for (const only of [undefined, lists]) {
+    expect(parseScenario(variantOf(scenario, kind, only), endpoints)).toMatchObject({ ok: true })
+  }
+  if (kind === 'empty') return
+  expect(parseScenario(variantOf(scenario, kind, deletes), endpoints)).toMatchObject({ ok: true })
 })
 
 test('each one does what its name says', () => {
@@ -56,10 +63,30 @@ test('a variant of a variant starts from the original again', () => {
   const original = { ...scenario, id: 'normal' }
   const made = variantOf(original, 'forbidden') as Scenario
   const find = (id: string) => [original, made].find((item) => item.id === id)
-  expect(originOf(made, find)).toBe(original)
-  expect(originOf(original, find)).toBe(original)
+  const aliases = Object.keys(endpoints)
+  expect(originOf(made, find, aliases)).toBe(original)
+  expect(originOf(original, find, aliases)).toBe(original)
   // The original was deleted.
-  expect(originOf(made, () => undefined)).toBe(made)
+  expect(originOf(made, () => undefined, aliases)).toBe(made)
+
+  const forOne = variantOf(original, 'error', deletes) as Scenario
+  expect(forOne.id).toBe('normal-users-delete-error')
+  expect(originOf(forOne, find, aliases)).toBe(original)
+})
+
+test('for one API the others answer as before', () => {
+  const [list, remove] = scenario.rules
+  expect(turns(variantOf(scenario, 'error', deletes))).toEqual([[200], [500]])
+  expect(variantOf(scenario, 'slow', deletes)?.rules[0]).toEqual(list)
+  expect(variantOf(scenario, 'retry', lists)?.rules[1]).toEqual(remove)
+
+  // Both use the same rows, and only one of them may lose them.
+  const taken = { ...scenario, fixtures: { ...scenario.fixtures, empty: [{ id: 1 }] } }
+  expect(variantOf(taken, 'empty', lists)).toMatchObject({
+    fixtures: { users: [{ id: 42 }], empty: [{ id: 1 }], empty2: [] },
+    rules: [{ responses: [{ fixture: 'empty2' }] }, remove],
+  })
+  expect(variantOf(scenario, 'empty', deletes)).toBeUndefined()
 })
 
 test('no empty variant when only deletes are left', () => {

@@ -5,6 +5,7 @@ import { readScenarioFile } from '../storage/file.ts'
 import { copyOf, isSame } from '../storage/ids.ts'
 import type { Library } from '../storage/library.ts'
 import { describeChanges } from './describe.ts'
+import { Name } from './Name.tsx'
 
 const MAX_SHOWN = 10
 
@@ -84,7 +85,11 @@ export function Import({ session, library, endpoints, onDone }: ImportProps) {
           </div>
         )}
         {loaded?.scenario && (
-          <Changes running={session.store.getState().scenario} next={loaded.scenario} />
+          <Changes
+            running={session.store.getState().scenario}
+            next={loaded.scenario}
+            endpoints={endpoints}
+          />
         )}
       </div>
       <div className="row">
@@ -141,8 +146,10 @@ function choices(next: Scenario, { session, library, run, busy }: Actions): Reac
   )
 }
 
-function Changes({ running, next }: { running: Scenario; next: Scenario }) {
-  const changes = describeChanges(running, next)
+type ChangesProps = { running: Scenario; next: Scenario; endpoints: Endpoints }
+
+function Changes({ running, next, endpoints }: ChangesProps) {
+  const changes = describeChanges(running, next, endpoints)
   return (
     <div className="proposal">
       <p>
@@ -154,9 +161,9 @@ function Changes({ running, next }: { running: Scenario; next: Scenario }) {
         <>
           <p>So với kịch bản đang chạy:</p>
           <ul>
-            {changes.map(({ target, before, after }) => (
-              <li key={target}>
-                <code>{target}</code>:{' '}
+            {changes.map(({ name, before, after }) => (
+              <li key={`${name.label} ${name.code}`}>
+                <Name {...name} />:{' '}
                 {after === undefined ? (
                   'bỏ đi'
                 ) : before === undefined ? (
