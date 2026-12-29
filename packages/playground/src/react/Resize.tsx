@@ -1,4 +1,11 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
+import {
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type RefObject,
+} from 'react'
 import type { Side } from './Panel.tsx'
 
 type Size = { width: number; height: number }
@@ -57,6 +64,8 @@ export function Resize({ panel, side, size, onChange }: Props) {
   const drag = useRef<{ x: number; y: number; from: Size; next: Partial<Size> } | null>(null)
 
   const handle = (...axes: Axis[]) => ({
+    // Safari would select the text of the app on the way.
+    onMouseDown: (event: MouseEvent) => event.preventDefault(),
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       const box = panel.current?.getBoundingClientRect()
       if (!box || event.button !== 0) return

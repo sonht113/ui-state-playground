@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 import { DEMO, distOf, EDITOR, PANEL, PILOT } from './tests/e2e/targets.ts'
 
-/** `BROWSER=firefox pnpm test:e2e` needs `pnpm exec playwright install firefox` once. */
+/** Run `pnpm exec playwright install firefox webkit` once, then for example `BROWSER=webkit pnpm test:e2e`. */
 const other = process.env.BROWSER as 'firefox' | 'webkit' | undefined
 
 export default defineConfig({

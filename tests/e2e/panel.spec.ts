@@ -21,7 +21,12 @@ const focused = (page: Page) =>
     return inside?.getAttribute('aria-label') ?? inside?.textContent?.trim() ?? ''
   })
 
-test('dùng hoàn toàn bằng bàn phím, đóng thì trả focus về nút nổi', async ({ page }) => {
+test('dùng hoàn toàn bằng bàn phím, đóng thì trả focus về nút nổi', async ({
+  page,
+  browserName,
+}) => {
+  // Safari skips buttons without the Option key, unless a person changes its settings.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await page.goto(`${ON}/users`)
   await expect(page.getByTestId('total')).toHaveText('2 thành viên')
   await expect(panel(page)).toHaveCount(0)
@@ -30,17 +35,17 @@ test('dùng hoàn toàn bằng bàn phím, đóng thì trả focus về nút n�
   await page.keyboard.press('Enter')
   await expect(panel(page)).toBeVisible()
   await expect.poll(() => focused(page)).toBe('Thu gọn')
-  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press(`Shift+${tab}`)
   expect(await focused(page)).toBe('Sang trái')
   await page.keyboard.press('Enter')
   await expect.poll(async () => (await panel(page).boundingBox())?.x).toBe(12)
   expect(await focused(page)).toBe('Sang phải')
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tab)
 
   // The tabs, making a new one, the file button, the running scenario and what can be done with it.
   const next = async (names: string[]) => {
     for (const name of names) {
-      await page.keyboard.press('Tab')
+      await page.keyboard.press(tab)
       expect(await focused(page)).toMatch(new RegExp(`^${name}`))
     }
   }
@@ -93,6 +98,13 @@ test('không ảnh hưởng CSS, click và phím tắt của app', async ({ page
   // The panel has its own styles for these, and none of them may reach the app.
   expect(await look('main h1')).toMatchObject({ letterSpacing: '9px' })
   expect((await look('main table')).fontSize).toBe('16px')
+
+  // The same after a click on a button, which Safari does not focus.
+  await openTab(page, 'Nhật ký')
+  await page.keyboard.press('Escape')
+  await expect(launcher(page)).toBeFocused()
+  expect(await page.evaluate(() => (window as unknown as { keys: string[] }).keys)).toEqual([])
+  await launcher(page).click()
 
   // Everything outside the visible box still belongs to the app.
   const box = await panel(page).boundingBox()

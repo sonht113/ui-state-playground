@@ -148,6 +148,8 @@ export function Panel(props: PanelProps) {
       ref={root}
       aria-label="Playground"
       className="panel"
+      // Safari does not focus a button that is clicked. The panel gets the keys instead of the app.
+      tabIndex={-1}
       style={{ '--width': `${size.width}px`, '--height': `${size.height}px` } as CSSProperties}
       onKeyDown={(event) => {
         if (event.key === 'Escape') toggle(false)
