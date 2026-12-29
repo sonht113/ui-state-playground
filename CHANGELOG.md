@@ -4,8 +4,6 @@ Ghi những thay đổi mà người dùng `@ui-state-playground/core` và `@ui-
 
 Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang là bản beta, cách khai báo có thể thay đổi giữa các phiên bản.
 
-## [Chưa phát hành]
-
 ## [0.1.0-beta.6] - 2026-12-30
 
 File kịch bản dùng `add`, `update`, `remove` không có `id`, hoặc `networkError` chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.

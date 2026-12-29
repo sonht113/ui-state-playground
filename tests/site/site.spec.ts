@@ -89,6 +89,12 @@ test('trang giới thiệu ghi đúng phiên bản của package', async ({ page
   await expect(page.locator('.warning')).toContainText(`Bản mới nhất là ${core.version}.`)
 })
 
+test('nhật ký thay đổi có bản mới nhất, không có mục nào trống', async ({ page }) => {
+  await page.goto('guide/nhat-ky-thay-doi')
+  await expect(page.locator('.vp-doc h2', { hasText: `${core.version} - ` })).toHaveCount(1)
+  await expect(page.locator('.vp-doc h2 + h2')).toHaveCount(0)
+})
+
 test('mọi trang mở được, link trong trang tới đúng chỗ', async ({ page }) => {
   const problems = watch(page)
   await page.goto('guide/gioi-thieu')
@@ -96,7 +102,7 @@ test('mọi trang mở được, link trong trang tới đúng chỗ', async ({ 
   const pages = await links.evaluateAll((all) =>
     all.map((link) => (link as HTMLAnchorElement).href),
   )
-  expect(pages).toHaveLength(8)
+  expect(pages).toHaveLength(9)
   for (const url of pages) {
     await page.goto(url)
     await expect(page.locator('.vp-doc h1')).toBeVisible()
