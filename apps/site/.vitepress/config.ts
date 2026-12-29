@@ -55,6 +55,8 @@ export default defineConfig({
     ['meta', { property: 'og:description', content: DESCRIPTION }],
   ],
   markdown: {
+    // Code is dark in both modes, on the background set in style.css.
+    theme: { light: 'catppuccin-mocha', dark: 'catppuccin-mocha' },
     anchor: {
       slugify: (text) =>
         plain(text)
@@ -65,7 +67,9 @@ export default defineConfig({
   themeConfig: {
     logo: '/logo.svg',
     nav: [
-      { text: 'Hướng dẫn', link: '/guide/bat-dau', activeMatch: '/guide/' },
+      { text: 'Cài đặt', link: '/guide/bat-dau' },
+      { text: 'Hướng dẫn', link: '/guide/panel', activeMatch: '/guide/(?!bat-dau|claude)' },
+      { text: 'Claude', link: '/guide/claude' },
       { text: 'Demo', link: '/#demo' },
       { text: 'npm', link: 'https://www.npmjs.com/package/@ui-state-playground/core' },
     ],

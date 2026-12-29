@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress'
 import { onMounted, ref } from 'vue'
+import HeroDemo from './HeroDemo.vue'
 
-const INSTALL = 'npm install -D @ui-state-playground/core@beta'
+const REPO = 'https://github.com/sonht113/ui-state-playground'
+
+const tone = ref('good')
+
+const MANAGERS = { npm: 'npm install', pnpm: 'pnpm add', yarn: 'yarn add' }
+const manager = ref<keyof typeof MANAGERS>('npm')
 const copied = ref(false)
 async function copy() {
   try {
-    await navigator.clipboard.writeText(INSTALL)
+    const command = `${MANAGERS[manager.value]} -D @ui-state-playground/core@beta`
+    await navigator.clipboard.writeText(command)
     copied.value = true
     setTimeout(() => {
       copied.value = false
@@ -32,20 +39,6 @@ onMounted(() => {
 })
 const demo = withBase('/demo/index.html')
 
-const roles = [
-  {
-    who: 'Dev',
-    what: 'Làm xong cả màn hình trước khi backend có API. Mở lại đúng lỗi QC gặp bằng một file.',
-  },
-  {
-    who: 'QC',
-    what: 'Tự tạo lỗi 500, mạng chậm, danh sách rỗng mà không phải nhờ ai sửa server.',
-  },
-  {
-    who: 'Designer, PM',
-    what: 'Xem thử các trạng thái ít gặp trên app thật, không phải trên hình vẽ.',
-  },
-]
 const promises = [
   {
     title: 'API thật không bị gọi',
@@ -56,196 +49,282 @@ const promises = [
     text: 'Playground chỉ có mặt khi bạn build với VITE_PLAYGROUND=1. Bản thường không chứa dòng nào của nó.',
   },
   {
-    title: 'Mỗi tab một kịch bản',
-    text: 'Đổi ở tab này không ảnh hưởng tab kia. Tải lại trang vẫn giữ kịch bản đang chạy.',
+    title: 'Không sửa code gọi API',
+    text: 'App vẫn dùng fetch, axios hay React Query như cũ.',
   },
   {
-    title: 'Lỗi rồi thử lại được',
-    text: 'Mỗi API trả lời theo lượt: lần đầu 500, lần sau 200. Xóa xong thì dòng đó mất thật trong dữ liệu giả.',
+    title: 'Mỗi tab một kịch bản',
+    text: 'Đổi ở tab này không ảnh hưởng tab kia. Tải lại trang vẫn giữ kịch bản đang chạy.',
   },
 ]
 </script>
 
 <template>
   <div class="home">
-    <section class="hero">
-      <h1>Thấy mọi trạng thái của giao&nbsp;diện, chỉ bằng một lần bấm</h1>
-      <p class="lead">
-        Danh sách rỗng, mạng chậm, lỗi 500, không có quyền. UI State Playground gắn một panel nhỏ
-        vào app React của bạn để đổi dữ liệu giả ngay trong trình duyệt.
-      </p>
-      <div class="actions">
-        <a class="button main" :href="withBase('/guide/bat-dau')">Cài đặt trong 5 phút</a>
-        <a class="button" href="#demo">Thử ngay bên dưới</a>
+    <section class="hero" :data-tone="tone">
+      <div class="frame hero-grid">
+        <div>
+          <h1>Một màn hình, đủ&nbsp;mọi <em>trạng&nbsp;thái</em></h1>
+          <p class="lead">
+            Rỗng, chậm, lỗi 500, không có quyền. Gắn một panel nhỏ vào app React để đổi dữ liệu giả
+            ngay trong trình duyệt, không đụng tới API thật.
+          </p>
+          <div class="actions">
+            <a class="button main" :href="withBase('/guide/bat-dau')">Cài đặt trong 5 phút</a>
+            <a class="button" href="#demo">Thử trên app thật</a>
+          </div>
+          <p class="note">Cần React 19 và Vite 8 trở lên. Mã nguồn mở, giấy phép MIT.</p>
+        </div>
+        <HeroDemo @tone="tone = $event" />
       </div>
-      <div class="install">
-        <code>{{ INSTALL }}</code>
-        <button type="button" @click="copy">{{ copied ? 'Đã sao chép' : 'Sao chép' }}</button>
-      </div>
+    </section>
 
-      <div class="states" role="img" aria-label="Một màn hình ở năm trạng thái: có dữ liệu, rỗng, đang tải, lỗi 500 và không có quyền 403">
-        <div class="state">
-          <div class="screen">
-            <i class="line" /><i class="line short" /><i class="line" /><i class="line short" />
+    <section id="demo" class="band">
+      <div class="frame">
+        <h2>Thử trên app thật, không cần cài gì</h2>
+        <dl class="tries">
+          <div>
+            <dt>Xem danh sách rỗng</dt>
+            <dd>Bấm <b>Chưa có đơn nào</b> trong panel.</dd>
           </div>
-          <span class="tag good">3 dòng</span>
-        </div>
-        <div class="state">
-          <div class="screen center"><span>Chưa có đơn nào</span></div>
-          <span class="tag">rỗng</span>
-        </div>
-        <div class="state">
-          <div class="screen wait">
-            <i class="line" /><i class="line short" /><i class="line" /><i class="line short" />
+          <div>
+            <dt>Kiểm tra nút thử lại</dt>
+            <dd>Bấm <b>Hủy đơn lỗi một lần rồi được</b>, rồi hủy một đơn hai lần.</dd>
           </div>
-          <span class="tag slow">chờ 3 giây</span>
-        </div>
-        <div class="state">
-          <div class="screen center"><span>Không tải được</span><em>Tải lại</em></div>
-          <span class="tag bad">500</span>
-        </div>
-        <div class="state">
-          <div class="screen center"><span>Bạn không có quyền xem</span></div>
-          <span class="tag bad">403</span>
+          <div>
+            <dt>Tự tạo một tình huống</dt>
+            <dd>Bấm <b>Tạo kịch bản</b>, rồi <b>Lỗi server 500</b>.</dd>
+          </div>
+        </dl>
+        <div ref="frame" class="window">
+          <div class="bar">
+            <span>app-cua-ban.test/don-hang</span>
+            <a :href="demo" target="_blank" rel="noreferrer">Mở tab riêng</a>
+          </div>
+          <iframe v-if="near" :src="demo" title="Demo UI State Playground" allow="clipboard-write" />
+          <div v-else class="placeholder" />
         </div>
       </div>
     </section>
 
-    <section id="demo" class="demo">
-      <h2>Thử ngay, không cần cài gì</h2>
-      <p class="lead">Đây là app thật có gắn Playground, chạy trong trình duyệt của bạn.</p>
-      <ol class="tries">
-        <li>Bấm <b>Chưa có đơn nào</b> để xem danh sách rỗng.</li>
-        <li>Bấm <b>Hủy đơn lỗi một lần rồi được</b>, rồi hủy một đơn hai lần.</li>
-        <li>Bấm <b>Tạo kịch bản</b>, rồi <b>Lỗi server 500</b> để có kịch bản mới.</li>
-      </ol>
-      <div ref="frame" class="window">
-        <div class="bar">
-          <i /><i /><i />
-          <span>app-cua-ban.test/don-hang</span>
-          <a :href="demo" target="_blank" rel="noreferrer">Mở tab riêng</a>
+    <section class="frame setup">
+      <div>
+        <h2>Gắn vào app qua ba file</h2>
+        <p>
+          Cài package, khai báo API nào được giả lập, rồi khởi động trước khi hiện app. Chỉ cần viết
+          kịch bản bình thường, các trạng thái còn lại tạo được ngay trong panel.
+        </p>
+        <div class="install">
+          <div class="managers" role="group" aria-label="Trình quản lý package">
+            <button
+              v-for="(_, name) in MANAGERS"
+              :key="name"
+              type="button"
+              :aria-pressed="manager === name"
+              @click="manager = name"
+            >
+              {{ name }}
+            </button>
+            <button type="button" class="copy" @click="copy">
+              {{ copied ? 'Đã sao chép' : 'Sao chép' }}
+            </button>
+          </div>
+          <code>{{ MANAGERS[manager] }} -D @ui-state-playground/core@beta</code>
         </div>
-        <iframe v-if="near" :src="demo" title="Demo UI State Playground" allow="clipboard-write" />
-        <div v-else class="placeholder" />
+        <a class="more" :href="withBase('/guide/bat-dau')">Hướng dẫn từng bước</a>
+      </div>
+      <!-- The files come from index.md, so they are highlighted like the rest of the guide. -->
+      <div class="vp-doc files"><slot /></div>
+    </section>
+
+    <section class="frame">
+      <h2>Từ lúc gặp lỗi tới lúc sửa xong</h2>
+      <div class="cards">
+        <a class="card wide" :href="withBase('/guide/panel#tao-kich-ban')">
+          <h3>Tạo đúng tình huống bạn cần</h3>
+          <p>Chọn một mẫu và chạy ngay, hoặc tự soạn từng API trả về gì.</p>
+          <div class="art chips" aria-hidden="true">
+            <span class="tag">Danh sách rỗng</span>
+            <span class="tag slow">Tải chậm 3 giây</span>
+            <span class="tag bad">Lỗi server 500</span>
+            <span class="tag bad">Lỗi 500, thử lại thì được</span>
+            <span class="tag bad">Không có quyền 403</span>
+            <span class="tag own">Tự soạn</span>
+          </div>
+        </a>
+        <a class="card" :href="withBase('/guide/panel#xem-app-da-goi-gi')">
+          <h3>Biết app đã gọi gì</h3>
+          <p>Từng lượt gọi và mã trả về, kể cả khi app tự gọi lại.</p>
+          <div class="art log" aria-hidden="true">
+            <span><code>orders.cancel</code> lượt 2 <i class="tag good">204</i></span>
+            <span><code>orders.cancel</code> lượt 1 <i class="tag bad">500</i></span>
+            <span><code>orders.list</code> lượt 1 <i class="tag good">200</i></span>
+          </div>
+        </a>
+        <a class="card" :href="withBase('/guide/chia-se-loi')">
+          <h3>Gửi lỗi cho dev bằng một file</h3>
+          <p>Dev nhập file là mở lại đúng tình huống QC gặp.</p>
+          <div class="art ticket" aria-hidden="true">
+            <code>huy-don-loi-500.json</code>
+            <span><b>Các bước</b> Hủy đơn #1042</span>
+            <span><b>Thực tế</b> Màn hình trắng</span>
+            <span><b>Mong đợi</b> Báo lỗi, cho thử lại</span>
+          </div>
+        </a>
+        <a class="card wide" :href="withBase('/guide/claude')">
+          <h3>Nhờ Claude, bạn vẫn là người quyết định</h3>
+          <p>Tab chỉ đổi khi bạn bấm xác nhận. Không có Claude vẫn dùng đủ mọi thứ.</p>
+          <div class="art chat" aria-hidden="true">
+            <span class="you">Cho tôi xem màn hình khi chưa có đơn nào.</span>
+            <span class="ask">
+              <span>Claude đề xuất <b>Chưa có đơn nào</b></span>
+              <i>Xác nhận</i><i class="plain">Từ chối</i>
+            </span>
+          </div>
+        </a>
       </div>
     </section>
 
-    <section>
-      <h2>Mỗi người bớt một lần phải chờ nhau</h2>
-      <dl class="roles">
-        <div v-for="{ who, what } in roles" :key="who">
-          <dt>{{ who }}</dt>
-          <dd>{{ what }}</dd>
+    <section class="frame">
+      <h2>App thật của bạn vẫn nguyên vẹn</h2>
+      <dl class="rows">
+        <div v-for="{ title, text } in promises" :key="title">
+          <dt>{{ title }}</dt>
+          <dd>{{ text }}</dd>
         </div>
       </dl>
     </section>
 
-    <section class="split">
-      <div>
-        <h2>Gắn vào app mà không sửa code gọi API</h2>
-        <p>
-          App vẫn gọi <code>fetch</code> như bình thường. Bạn khai báo API nào được giả lập và mỗi
-          kịch bản trả về gì. Còn lại panel lo.
-        </p>
-        <a class="more" :href="withBase('/guide/kich-ban')">Cách viết kịch bản</a>
-      </div>
-      <pre class="code"><code><b>scenarios</b>: [{
-  <b>id</b>: 'retry',
-  <b>name</b>: 'Lỗi một lần rồi được',
-  <b>fixtures</b>: { orders: [{ id: 1042, total: 1890000 }] },
-  <b>rules</b>: [{
-    <b>endpoint</b>: 'orders.list',
-    <b>responses</b>: [
-      { status: <u>500</u> },
-      { status: <s>200</s>, fixture: 'orders' },
-    ],
-    <b>afterLast</b>: 'repeatLast',
-  }],
-}]</code></pre>
-    </section>
-
-    <section class="split flip">
-      <div class="chat" aria-label="Ví dụ nhờ Claude đổi dữ liệu">
-        <p class="you">Cho tôi xem màn hình đơn hàng khi chưa có đơn nào.</p>
-        <p class="claude">
-          Tôi đã đề xuất kịch bản <b>Chưa có đơn nào</b>. Bạn bấm Xác nhận trong tab để áp dụng nhé.
-        </p>
-        <div class="approve">
-          <span>Claude đề xuất <b>Chưa có đơn nào</b></span>
-          <em>Xác nhận</em><em class="plain">Từ chối</em>
+    <footer>
+      <div class="frame foot">
+        <div>
+          <p class="brand"><img :src="withBase('/logo.svg')" alt="" width="28" height="28" />UI State Playground</p>
+          <p>Xem mọi trạng thái của giao diện React bằng dữ liệu giả.</p>
         </div>
+        <nav aria-label="Liên kết cuối trang">
+          <a :href="withBase('/guide/bat-dau')">Cài đặt</a>
+          <a :href="withBase('/guide/cau-hinh')">Cấu hình</a>
+          <a :href="withBase('/guide/xu-ly-su-co')">Xử lý sự cố</a>
+          <a href="https://www.npmjs.com/package/@ui-state-playground/core">npm</a>
+          <a :href="REPO">GitHub</a>
+          <a :href="`${REPO}/blob/master/LICENSE`">Giấy phép MIT</a>
+        </nav>
       </div>
-      <div>
-        <h2>Nhờ Claude bằng tiếng Việt, bạn vẫn là người quyết định</h2>
-        <p>
-          Nối một tab với Claude qua MCP server chạy trên máy bạn. Claude chỉ đề xuất, tab chỉ đổi
-          khi bạn bấm xác nhận. Không dùng Claude thì mọi thứ khác vẫn chạy đủ.
-        </p>
-        <a class="more" :href="withBase('/guide/claude')">Cách nối với Claude</a>
-      </div>
-    </section>
-
-    <section>
-      <h2>Những điều bạn có thể yên tâm</h2>
-      <div class="promises">
-        <div v-for="{ title, text } in promises" :key="title">
-          <h3>{{ title }}</h3>
-          <p>{{ text }}</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="last">
-      <h2>Màn hình của bạn trông thế nào khi API lỗi?</h2>
-      <a class="button main" :href="withBase('/guide/bat-dau')">Cài đặt và xem thử</a>
-      <p>Mã nguồn mở, giấy phép MIT. Bản beta, cần React 19 và Vite 8 trở lên.</p>
-    </section>
+    </footer>
   </div>
 </template>
 
 <style scoped>
-.home {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px;
+.frame {
+  width: min(100% - 64px, 1216px);
+  margin-inline: auto;
 }
 section {
-  padding: 56px 0;
+  padding-block: clamp(56px, 7.5vw, 104px);
+}
+/* Two plain sections need no more space than one has around it. */
+section.frame + section.frame {
+  padding-top: 0;
 }
 h1 {
-  max-width: 17em;
+  max-width: 8em;
   margin: 0;
-  font-size: clamp(34px, 5.4vw, 60px);
-  font-weight: 700;
-  line-height: 1.22;
-  letter-spacing: -0.035em;
-  text-wrap: balance;
+  font-size: clamp(44px, 5.4vw, 70px);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.05em;
+}
+h1 em {
+  display: block;
+  font-style: normal;
+  color: var(--vp-c-brand-1);
+  transition: color 0.4s;
 }
 h2 {
-  max-width: 22em;
-  margin: 0 0 14px;
-  font-size: clamp(24px, 3vw, 34px);
+  max-width: 18em;
+  margin: 0;
+  font-size: clamp(28px, 3.2vw, 42px);
   font-weight: 700;
-  line-height: 1.22;
-  letter-spacing: -0.025em;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
+h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
 p,
-dd,
-li {
+dd {
   margin: 0;
   line-height: 1.65;
+  text-wrap: pretty;
   color: var(--vp-c-text-2);
 }
-.lead {
-  max-width: 40em;
-  font-size: 18px;
+dt {
+  font-weight: 600;
 }
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid #a78bfa;
+  outline-offset: 3px;
+}
+
 .hero {
-  padding-top: 72px;
+  --glow: #7c3aed;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-block: clamp(40px, 5.5vw, 80px) clamp(56px, 6vw, 88px);
+  border-bottom: 1px solid var(--vp-c-divider);
 }
-.hero .lead {
-  margin: 22px 0 28px;
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(var(--dots) 1px, transparent 1px) 0 0 / 18px 18px;
+  mask-image: linear-gradient(90deg, transparent 30%, #000 85%);
+}
+/* The light behind the app takes the colour of the state it is in. */
+.hero::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  top: 8%;
+  right: -4%;
+  width: 58%;
+  height: 84%;
+  background: var(--glow);
+  border-radius: 50%;
+  opacity: 0.16;
+  filter: blur(90px);
+  transition: background-color 0.6s;
+}
+.hero[data-tone="slow"] {
+  --glow: #f59e0b;
+}
+.hero[data-tone="slow"] em {
+  color: var(--slow);
+}
+.hero[data-tone="bad"] {
+  --glow: #ef4444;
+}
+.hero[data-tone="bad"] em {
+  color: var(--bad);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  align-items: center;
+  gap: clamp(32px, 4.5vw, 68px);
+}
+.lead {
+  max-width: 27em;
+  margin: 24px 0 30px;
+  font-size: 18px;
 }
 .actions {
   display: flex;
@@ -253,14 +332,16 @@ li {
   gap: 12px;
 }
 .button {
-  display: inline-block;
-  padding: 11px 22px;
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  padding: 0 22px;
   font-weight: 600;
   color: var(--vp-c-text-1);
   background: var(--vp-c-bg);
   border: 1px solid var(--vp-c-divider);
   border-radius: 12px;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, background-color 0.15s;
 }
 .button:hover {
   border-color: var(--vp-c-brand-1);
@@ -269,195 +350,68 @@ li {
   color: #fff;
   background: #6d28d9;
   border-color: #6d28d9;
+  box-shadow: 0 8px 20px -6px rgb(109 40 217 / 0.5);
 }
 .button.main:hover {
   background: #5b21b6;
 }
-.install {
-  display: inline-flex;
-  max-width: 100%;
-  align-items: center;
-  gap: 8px;
-  margin-top: 18px;
-  padding: 4px 4px 4px 16px;
-  background: var(--vp-c-bg-alt);
-  border-radius: 12px;
-}
-.install code {
-  overflow-x: auto;
+.note {
+  margin-top: 20px;
   font-size: 14px;
-  white-space: nowrap;
-}
-.install button {
-  flex: none;
-  padding: 7px 14px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--vp-c-brand-1);
-  border-radius: 9px;
-}
-.install button:hover {
-  background: var(--vp-c-brand-soft);
-}
-a:focus-visible,
-button:focus-visible {
-  outline: 3px solid #a78bfa;
-  outline-offset: 2px;
 }
 
-.states {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 16px;
-  margin-top: 64px;
-}
-.state {
-  display: grid;
-  gap: 12px;
-  justify-items: start;
-}
-.screen {
-  display: flex;
-  width: 100%;
-  height: 138px;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
-  padding: 18px;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-  background: var(--vp-c-bg);
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 14px;
-  box-shadow: 0 1px 2px rgb(20 16 35 / 0.05), 0 10px 28px rgb(20 16 35 / 0.06);
-}
-.center {
-  align-items: center;
-  text-align: center;
-}
-.screen em {
-  padding: 3px 12px;
-  font-size: 12px;
-  font-style: normal;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 7px;
-}
-.line {
-  width: 88%;
-  height: 9px;
-  background: var(--vp-c-text-2);
-  border-radius: 5px;
-}
-.line.short {
-  width: 52%;
-  margin-bottom: 6px;
-  opacity: 0.4;
-}
-.wait .line {
-  background: var(--vp-c-divider);
-  opacity: 1;
-  animation: pulse 1.3s ease-in-out infinite alternate;
-}
-@keyframes pulse {
-  to {
-    opacity: 0.35;
-  }
-}
-.tag {
-  padding: 2px 11px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--vp-c-text-2);
+.band {
   background: var(--vp-c-bg-alt);
-  border-radius: 999px;
-}
-.good {
-  color: var(--good);
-  background: var(--good-bg);
-}
-.bad {
-  color: var(--bad);
-  background: var(--bad-bg);
-}
-.slow {
-  color: var(--slow);
-  background: var(--slow-bg);
-}
-
-.demo {
-  scroll-margin-top: 64px;
+  border-bottom: 1px solid var(--vp-c-divider);
+  scroll-margin-top: var(--vp-nav-height);
 }
 .tries {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px 28px;
-  margin: 26px 0 22px;
-  padding: 0;
-  list-style: none;
-  counter-reset: try;
-}
-.tries li {
-  padding-left: 38px;
-  position: relative;
-  font-size: 15px;
-  counter-increment: try;
-}
-.tries li::before {
-  content: counter(try);
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 26px;
-  height: 26px;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 26px;
-  text-align: center;
-  color: var(--vp-c-brand-1);
-  background: var(--vp-c-brand-soft);
-  border-radius: 50%;
+  gap: 20px 36px;
+  margin: 32px 0 36px;
 }
 .tries b {
+  font-weight: 600;
   color: var(--vp-c-text-1);
+}
+.tries dd {
+  margin-top: 4px;
+  font-size: 15px;
 }
 .window {
   overflow: hidden;
-  background: var(--vp-c-bg-alt);
+  background: var(--vp-c-bg);
   border: 1px solid var(--vp-c-divider);
-  border-radius: 16px;
-  box-shadow: 0 2px 6px rgb(20 16 35 / 0.06), 0 28px 70px rgb(20 16 35 / 0.14);
+  border-radius: 18px;
+  box-shadow: 0 30px 80px -30px rgb(33 20 75 / 0.35);
 }
 .bar {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 10px 16px;
-  font-size: 13px;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  font-size: 14px;
   border-bottom: 1px solid var(--vp-c-divider);
 }
-.bar i {
-  width: 11px;
-  height: 11px;
-  background: var(--vp-c-divider);
-  border-radius: 50%;
-}
 .bar span {
-  flex: 1;
   overflow: hidden;
-  margin-left: 12px;
+  font: 13px / 1.5 var(--vp-font-family-mono);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--vp-c-text-2);
 }
 .bar a,
 .more {
+  flex: none;
   font-weight: 600;
   color: var(--vp-c-brand-1);
 }
 .bar a:hover,
 .more:hover {
   text-decoration: underline;
+  text-underline-offset: 4px;
 }
 iframe,
 .placeholder {
@@ -465,113 +419,213 @@ iframe,
   width: 100%;
   height: 690px;
   border: 0;
-  /* The page inside follows the system, not the switch of this site. */
-  color-scheme: light dark;
+  color-scheme: light;
+}
+.dark iframe {
+  color-scheme: dark;
 }
 
-.roles {
+.setup {
   display: grid;
-  margin: 28px 0 0;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: clamp(32px, 5vw, 76px);
 }
-.roles div {
+.setup > :first-child {
+  position: sticky;
+  top: calc(var(--vp-nav-height) + 40px);
+}
+.setup p {
+  margin: 18px 0 26px;
+  font-size: 17px;
+}
+.install {
+  overflow: hidden;
+  margin-bottom: 22px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 14px;
+}
+.managers {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  background: var(--vp-c-bg-alt);
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+.managers button {
+  padding: 5px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+  border: 1px solid transparent;
+  border-radius: 9px;
+}
+.managers button:hover {
+  color: var(--vp-c-text-1);
+}
+.managers button[aria-pressed="true"] {
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg);
+  border-color: var(--vp-c-divider);
+}
+.managers .copy {
+  margin-left: auto;
+  color: var(--vp-c-brand-1);
+}
+.install code {
+  display: block;
+  overflow-x: auto;
+  padding: 16px 18px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.files {
+  min-width: 0;
+}
+.files :deep(.vp-code-group) {
+  margin: 0;
+}
+/* Files differ in length, and changing between them should not move the page. */
+.files :deep(div[class*="language-"]) {
+  min-height: 574px;
+}
+
+.cards {
   display: grid;
-  grid-template-columns: 220px 1fr;
-  gap: 8px 32px;
-  padding: 20px 0;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 18px;
+  margin-top: 40px;
+}
+.card {
+  display: flex;
+  grid-column: span 5;
+  flex-direction: column;
+  padding: 28px;
+  background: var(--vp-c-bg-alt);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 18px;
+  transition: border-color 0.15s;
+}
+.card.wide {
+  grid-column: span 7;
+}
+.card:hover {
+  border-color: var(--vp-c-brand-1);
+}
+.card:hover h3 {
+  color: var(--vp-c-brand-1);
+}
+.card p {
+  margin: 6px 0 28px;
+}
+.art {
+  margin-top: auto;
+  font-size: 14px;
+}
+.tag {
+  padding: 2px 11px;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+  background: var(--plain-bg);
+  border-radius: 999px;
+}
+.tag.good {
+  color: var(--good);
+  background: var(--good-bg);
+}
+.tag.slow {
+  color: var(--slow);
+  background: var(--slow-bg);
+}
+.tag.bad {
+  color: var(--bad);
+  background: var(--bad-bg);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.chips .tag {
+  padding: 8px 16px;
+  font-size: 15px;
+}
+.chips .own {
+  color: #fff;
+  background: #6d28d9;
+}
+.log,
+.ticket {
+  display: grid;
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+}
+.log span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  color: var(--vp-c-text-2);
+}
+.log span + span {
   border-top: 1px solid var(--vp-c-divider);
 }
-dt {
-  font-size: 18px;
-  font-weight: 600;
+.log code {
+  color: var(--vp-c-text-1);
 }
-dd {
-  max-width: 42em;
-  font-size: 17px;
+.log .tag {
+  margin-left: auto;
 }
-
-.split {
+.ticket {
+  gap: 6px;
+  padding: 16px;
+}
+.ticket code {
+  justify-self: start;
+  margin-bottom: 6px;
+  padding: 4px 10px;
+  font-size: 13px;
+  color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+  border-radius: 7px;
+}
+.ticket span {
   display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  align-items: center;
-  gap: 56px;
+  grid-template-columns: 5.6em 1fr;
+  color: var(--vp-c-text-2);
 }
-.flip {
-  grid-template-columns: 1.15fr 1fr;
-}
-.split p {
-  font-size: 17px;
-}
-.split p code {
-  padding: 2px 6px;
-  font-size: 0.88em;
-  background: var(--vp-c-bg-alt);
-  border-radius: 6px;
-}
-.more {
-  display: inline-block;
-  margin-top: 16px;
-}
-.code {
-  margin: 0;
-  padding: 26px;
-  overflow-x: auto;
-  font-size: 14px;
-  line-height: 1.75;
-  color: #d9d4ea;
-  background: #1d1a29;
-  border-radius: 16px;
-}
-.code b {
-  font-weight: 400;
-  color: #c4b5fd;
-}
-.code u {
-  text-decoration: none;
-  color: #fca5a5;
-}
-.code s {
-  text-decoration: none;
-  color: #86efac;
+.ticket b {
+  font-weight: 600;
+  color: var(--vp-c-text-1);
 }
 .chat {
   display: grid;
   gap: 12px;
-  padding: 26px;
-  background: var(--vp-c-bg-alt);
-  border-radius: 16px;
-}
-.chat p {
-  max-width: 88%;
-  padding: 11px 16px;
-  font-size: 15px;
-  color: var(--vp-c-text-1);
-  border-radius: 14px;
 }
 .you {
   justify-self: end;
+  padding: 10px 16px;
   background: var(--vp-c-brand-soft);
+  border-radius: 14px 14px 4px 14px;
 }
-.claude {
-  background: var(--vp-c-bg);
-  border: 1px solid var(--vp-c-divider);
-}
-.approve {
+.ask {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
-  padding: 13px 16px;
-  font-size: 14px;
+  padding: 12px 14px 12px 18px;
   background: var(--vp-c-bg);
   border: 1px solid var(--vp-c-brand-1);
   border-radius: 14px;
 }
-.approve span {
-  flex: 1 1 180px;
+.ask span {
+  flex: 1 1 190px;
 }
-.approve em {
-  padding: 5px 13px;
+.ask i {
+  padding: 6px 14px;
   font-style: normal;
   font-weight: 600;
   color: #fff;
@@ -579,65 +633,113 @@ dd {
   border: 1px solid #6d28d9;
   border-radius: 9px;
 }
-.approve .plain {
+.ask .plain {
   color: inherit;
   background: none;
   border-color: var(--vp-c-divider);
 }
 
-.promises {
+.rows {
+  margin: 36px 0 0;
+}
+.rows div {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px 56px;
-  margin-top: 28px;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 6px clamp(32px, 5vw, 76px);
+  padding: 22px 0;
+  border-top: 1px solid var(--vp-c-divider);
 }
-h3 {
-  margin: 0 0 6px;
+.rows dt {
   font-size: 18px;
-  font-weight: 600;
-}
-.last {
-  padding: 72px 0 96px;
-  text-align: center;
-}
-.last h2 {
-  margin: 0 auto 24px;
-}
-.last p {
-  margin-top: 20px;
-  font-size: 14px;
 }
 
-@media (max-width: 860px) {
-  section {
-    padding: 40px 0;
-  }
-  .hero {
-    padding-top: 40px;
-  }
-  .states {
-    grid-template-columns: repeat(5, 172px);
-    margin-inline: -24px;
-    padding: 0 24px 28px;
-    overflow-x: auto;
-    margin-top: 40px;
-  }
-  .tries,
-  .split,
-  .promises,
-  .roles div {
+footer {
+  padding: 36px 0;
+  background: var(--vp-c-bg-alt);
+  border-top: 1px solid var(--vp-c-divider);
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+  font-size: 14px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--vp-c-text-1);
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+nav a {
+  padding-block: 4px;
+  color: var(--vp-c-text-2);
+}
+nav a:hover {
+  color: var(--vp-c-brand-1);
+}
+
+@media (max-width: 940px) {
+  .hero-grid,
+  .setup {
     grid-template-columns: minmax(0, 1fr);
   }
-  .split {
-    gap: 28px;
+  .setup > :first-child {
+    position: static;
   }
-  .flip > :first-child {
-    order: 1;
+  h1 {
+    max-width: none;
+  }
+  .hero::after {
+    top: 45%;
+    right: 10%;
+    width: 80%;
+    height: 50%;
+  }
+  .hero::before {
+    mask-image: linear-gradient(transparent 30%, #000 80%);
+  }
+  .card,
+  .card.wide {
+    grid-column: span 12;
+  }
+}
+@media (max-width: 720px) {
+  .frame {
+    width: calc(100% - 40px);
+  }
+  .tries,
+  .rows div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card {
+    padding: 22px;
+  }
+  .files :deep(div[class*="language-"]) {
+    min-height: 0;
+  }
+}
+/* Below this width VitePress runs code to the edges, which are closer here. */
+@media (max-width: 639px) {
+  .files :deep(.tabs),
+  .files :deep(div[class*="language-"]) {
+    margin-inline: -20px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wait .line {
-    animation: none;
+  h1 em,
+  .hero::after {
+    transition: none;
   }
 }
 </style>

@@ -9,8 +9,27 @@ const root = createRoot(document.getElementById('root') as HTMLElement)
 if (innerWidth > 860 && !sessionStorage.getItem('playground:open')) {
   sessionStorage.setItem('playground:open', '1')
 }
+
+/** The site around the demo has its own light and dark switch. By itself the panel follows the system. */
+function followSite() {
+  const site = frameElement?.ownerDocument.documentElement
+  const host = document.querySelector<HTMLElement>('[data-playground]')
+  if (!site || !host?.shadowRoot) return
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync('.launcher, .panel { color-scheme: inherit; }')
+  host.shadowRoot.adoptedStyleSheets.push(sheet)
+  const paint = () => {
+    const scheme = site.classList.contains('dark') ? 'dark' : 'light'
+    document.documentElement.dataset.theme = scheme
+    host.style.setProperty('color-scheme', scheme, 'important')
+  }
+  new MutationObserver(paint).observe(site, { attributeFilter: ['class'] })
+  paint()
+}
+
 try {
   await startPlayground(config)
+  followSite()
   root.render(<App />)
 } catch (error) {
   root.render(

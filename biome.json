@@ -7,7 +7,7 @@
       "includes": ["**/*.vue"],
       "linter": {
         "rules": {
-          "correctness": { "noUnusedVariables": "off" },
+          "correctness": { "noUnusedImports": "off", "noUnusedVariables": "off" },
           "style": { "useVueMultiWordComponentNames": "off" }
         }
       }
