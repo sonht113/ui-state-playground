@@ -19,6 +19,8 @@ const IN_TAB = 'Chưa lưu, chỉ có trong tab này'
 test.describe.configure({ mode: 'parallel' })
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+/** On the create screen the description is part of the name. */
+const option = (page: Page, name: string) => page.getByRole('button', { name })
 const group = (page: Page, label: string) =>
   page.getByRole('group', { name: label }).locator('.name')
 const total = (page: Page) => page.getByTestId('total')
@@ -352,14 +354,16 @@ test('màn hình 360x640: nhập và chia sẻ không tràn ngang', async ({ bro
   await context.close()
 })
 
-test('tạo nhanh: một lần bấm ra trạng thái mới, bấm lại thì không nhân đôi', async ({
+test('tạo từ mẫu: một lần bấm ra trạng thái mới, bấm lại thì không nhân đôi', async ({
   browser,
 }) => {
   const context = await newPerson(browser)
   const page = await openUsers(await context.newPage())
-  await button(page, 'Lỗi 500, thử lại thì được').click()
+  await button(page, 'Tạo kịch bản').click()
+  await option(page, 'Lỗi 500, thử lại thì được').click()
   await expectRunning(page, 'normal-retry')
   // The new one is at the end of the list, and still in view.
+  await expect(running(page)).toBeFocused()
   await expect(running(page)).toBeInViewport()
   // This app tries again by itself, so only the log shows the error.
   await expect(total(page)).toHaveText('2 thành viên')
@@ -368,8 +372,43 @@ test('tạo nhanh: một lần bấm ra trạng thái mới, bấm lại thì kh
   await expect(log.getByRole('row', { name: 'users.list 2 200' })).toBeVisible()
 
   await runScenario(page, 'normal')
-  await button(page, 'Lỗi 500, thử lại thì được').click()
+  await button(page, 'Tạo kịch bản').click()
+  await option(page, 'Lỗi 500, thử lại thì được').click()
   await expectRunning(page, 'normal-retry')
   await expect(group(page, LIBRARY)).toHaveText(['Lỗi 500, thử lại thì được (Bình thường)'])
+  await context.close()
+})
+
+test('tự soạn: chỉ lưu khi bấm Tạo và chạy, id lấy từ tên, trùng tên không ghi đè', async ({
+  browser,
+}) => {
+  const context = await newPerson(browser)
+  const page = await openUsers(await context.newPage())
+  const name = page.getByLabel('Tên kịch bản')
+  const write = async () => {
+    await button(page, 'Tạo kịch bản').click()
+    await page.getByLabel('Dựa trên dữ liệu và API của').selectOption('Danh sách rỗng')
+    await option(page, 'Tự soạn').click()
+    // Typing replaces the suggested name.
+    await expect(name).toBeFocused()
+    await page.keyboard.type('Đội chưa có ai')
+  }
+
+  await write()
+  await button(page, 'Hủy').click()
+  await button(page, 'Đóng').click()
+  await expect(button(page, 'Tạo kịch bản')).toBeFocused()
+  await expectRunning(page, 'normal')
+  await expect(group(page, LIBRARY)).toHaveCount(0)
+
+  await write()
+  await button(page, 'Tạo và chạy').click()
+  await expectRunning(page, 'doi-chua-co-ai')
+  await expect(total(page)).toHaveText('0 thành viên')
+
+  await write()
+  await button(page, 'Tạo và chạy').click()
+  await expectRunning(page, 'doi-chua-co-ai-2')
+  await expect(group(page, LIBRARY)).toHaveText(['Đội chưa có ai', 'Đội chưa có ai'])
   await context.close()
 })

@@ -31,6 +31,8 @@ type EditorProps = {
   people?: PeopleConfig
   /** A row the app itself uses for that list. */
   sampleRow: (fixture: string) => FixtureRow | undefined
+  /** A scenario that does not exist yet. */
+  isNew: boolean
   onApply: (scenario: Scenario) => void
   onCancel: () => void
 }
@@ -46,7 +48,9 @@ const under = (errors: readonly ScenarioError[], path: string) =>
 
 /** Edits a copy. The running scenario stays as it is until the whole copy is valid and applied. */
 export function Editor(props: EditorProps) {
-  const { form, onChange, endpoints, people, sampleRow, onApply, onCancel } = props
+  const { form, onChange, endpoints, people, sampleRow, isNew, onApply, onCancel } = props
+  const title = isNew ? 'Soạn kịch bản mới' : 'Sửa kịch bản'
+  const submit = isNew ? 'Tạo và chạy' : 'Áp dụng'
   const root = useRef<HTMLElement>(null)
   const result = useMemo(() => checkForm(form, endpoints), [form, endpoints])
   const errors = result.ok ? [] : result.errors
@@ -75,9 +79,9 @@ export function Editor(props: EditorProps) {
   }
 
   return (
-    <section ref={root} className="editor" aria-label="Sửa kịch bản">
-      <h2>Sửa kịch bản</h2>
-      <p className="muted">Kịch bản đang chạy chỉ đổi khi bấm Áp dụng.</p>
+    <section ref={root} className="editor" aria-label={title}>
+      <h2>{title}</h2>
+      <p className="muted">App chỉ đổi khi bấm {submit}.</p>
       <div data-form>
         <Field label="Tên kịch bản" error={messageAt(errors, 'name')}>
           {(props) => (
@@ -146,10 +150,10 @@ export function Editor(props: EditorProps) {
             disabled={!result.ok}
             onClick={() => result.ok && onApply(result.scenario)}
           >
-            Áp dụng
+            {submit}
           </button>
           <button type="button" onClick={onCancel}>
-            Bỏ thay đổi
+            {isNew ? 'Hủy' : 'Bỏ thay đổi'}
           </button>
           <span role="status">{errors.length > 0 && `Còn ${errors.length} lỗi`}</span>
           {errors.some(({ path }) => path !== '' && path !== 'rules') && (

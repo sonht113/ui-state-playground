@@ -20,5 +20,16 @@ export function copyOf(scenario: Scenario, idSuffix: string, nameSuffix: string)
   }
 }
 
+/** Readable in the name of a shared file. The id may still need `freeId`. */
+export const idFrom = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 50)
+    .replace(/^-|-$/g, '') || 'kich-ban'
+
 /** Both have been through `parseScenario`, which puts the fields in a fixed order. */
 export const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)

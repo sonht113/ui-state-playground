@@ -119,8 +119,9 @@ a { color: var(--accent); }
 .latest code { overflow: hidden; text-overflow: ellipsis; }
 .latest .tag { margin-left: auto; }
 
-.intro { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.intro p { flex: 1; margin: 0; font-size: 13px; }
+.intro { margin-bottom: 8px; font-size: 13px; }
+.starts { margin-bottom: 14px; }
+.starts button { flex: 1; }
 .list { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
 .list li { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
 .list li.active { background: var(--tint); border-color: var(--accent); }
@@ -139,6 +140,7 @@ a { color: var(--accent); }
 .active .pick:hover:enabled { background: none; }
 .pick .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .active .name { font-weight: 600; }
+.about { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
 .radio { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--edge); border-radius: 50%; }
 .active .radio { border: 5px solid var(--accent); }
 .tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 50%; }

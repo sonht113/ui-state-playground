@@ -6,10 +6,11 @@ import type { Bridge } from '../bridge/bridge.ts'
 import { type ScenarioForm, toForm } from '../editor/form.ts'
 import type { PeopleConfig } from '../fixtures/people.ts'
 import type { Session } from '../session.ts'
-import { copyOf } from '../storage/ids.ts'
+import { copyOf, idFrom } from '../storage/ids.ts'
 import type { Library } from '../storage/library.ts'
 import { newReport } from '../storage/report.ts'
 import { Connection } from './Connection.tsx'
+import { Create } from './Create.tsx'
 import { Editor } from './Editor.tsx'
 import { Icon } from './Icon.tsx'
 import { Import } from './Import.tsx'
@@ -27,7 +28,8 @@ type Tab = 'scenarios' | 'log' | 'claude'
 type View =
   | { name: 'main' }
   /** `base` is the saved version that the edit replaces. */
-  | { name: 'edit'; form: ScenarioForm; base?: Scenario }
+  | { name: 'edit'; form: ScenarioForm; base?: Scenario; isNew?: boolean }
+  | { name: 'create' }
   | { name: 'import' }
   | { name: 'share'; sharing: Sharing }
 
@@ -94,6 +96,11 @@ export function Panel(props: PanelProps) {
     show({ name: 'edit', form: toForm(draft, draft.id), base }, 'name')
   }
 
+  const write = (source: Scenario) => {
+    const form = toForm({ ...source, name: 'Kịch bản mới' }, source.id)
+    show({ name: 'edit', form, isNew: true }, 'name')
+  }
+
   async function save(draft: Scenario, base?: Scenario) {
     show({ name: 'main' }, null)
     const { id } = await library.save(draft, base)
@@ -102,11 +109,15 @@ export function Panel(props: PanelProps) {
     setFocusOn('edit')
   }
 
+  const isNew = view.name === 'edit' && !!view.isNew
   useEffect(() => {
     if (!focusOn) return
-    root.current?.querySelector<HTMLElement>(`[data-focus="${focusOn}"]`)?.focus()
+    const target = root.current?.querySelector<HTMLElement>(`[data-focus="${focusOn}"]`)
+    target?.focus()
+    // The suggested name is there to be replaced.
+    if (isNew && target instanceof HTMLInputElement) target.select()
     setFocusOn(null)
-  }, [focusOn])
+  }, [focusOn, isNew])
 
   const waiting = proposal?.status === 'pending'
   useEffect(() => {
@@ -201,8 +212,20 @@ export function Panel(props: PanelProps) {
             endpoints={session.endpoints}
             people={people}
             sampleRow={(name) => session.presets.flatMap(({ fixtures }) => fixtures[name] ?? [])[0]}
-            onApply={(draft) => save(draft, view.base)}
-            onCancel={() => back('edit')}
+            isNew={isNew}
+            onApply={(draft) =>
+              save(isNew ? { ...draft, id: idFrom(draft.name) } : draft, view.base)
+            }
+            onCancel={() => (isNew ? show({ name: 'create' }, 'source') : back('edit'))}
+          />
+        )}
+        {view.name === 'create' && (
+          <Create
+            session={session}
+            library={library}
+            onWrite={write}
+            onCreated={() => back('running')}
+            onClose={() => back('create-open')}
           />
         )}
         {view.name === 'import' && (
@@ -239,6 +262,7 @@ export function Panel(props: PanelProps) {
               <Scenarios
                 session={session}
                 library={library}
+                onCreate={() => show({ name: 'create' }, 'source')}
                 onEdit={edit}
                 onImport={() => show({ name: 'import' }, null)}
                 onShare={() => {
