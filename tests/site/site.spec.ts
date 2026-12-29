@@ -122,14 +122,18 @@ for (const words of ['ghép tab', 'ghep tab']) {
   })
 }
 
-test('điện thoại: không tràn ngang, demo thu gọn mà vẫn mở được', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 740 })
+test('điện thoại và máy tính bảng: không tràn ngang, demo thu gọn mà vẫn mở được', async ({
+  page,
+}) => {
   for (const path of ['./', 'guide/bat-dau', 'guide/cau-hinh']) {
     await page.goto(path)
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(overflow, path).toBe(0)
+    for (const width of [320, 768, 1000, 375]) {
+      await page.setViewportSize({ width, height: 740 })
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow, `${path} ${width}px`).toBe(0)
+    }
   }
   await page.goto('./')
   await page.locator('.window').scrollIntoViewIfNeeded()

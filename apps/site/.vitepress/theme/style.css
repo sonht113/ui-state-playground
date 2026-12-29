@@ -179,7 +179,7 @@
   }
 }
 /* Next to a full search box there is no room for all pages. */
-@media (min-width: 960px) and (max-width: 1100px) {
+@media (min-width: 768px) and (max-width: 1100px) {
   #app .DocSearch-Button-Placeholder,
   #app .DocSearch-Button-Keys {
     display: none;
@@ -192,6 +192,11 @@
   #app .DocSearch-Search-Icon {
     top: 0;
     margin: 0;
+  }
+}
+@media (max-width: 374px), (min-width: 768px) and (max-width: 959px) {
+  #app .VPNavBarTitle .beta {
+    display: none;
   }
 }
 /* A page without a list of guides has nothing to show in the second bar. */

@@ -64,10 +64,10 @@ const promises = [
     <section class="hero" :data-tone="tone">
       <div class="frame hero-grid">
         <div>
-          <h1>Một màn hình, đủ&nbsp;mọi <em>trạng&nbsp;thái</em></h1>
+          <h1>Thấy <em>màn hình lỗi</em> <br />trước người dùng</h1>
           <p class="lead">
-            Rỗng, chậm, lỗi 500, không có quyền. Gắn một panel nhỏ vào app React để đổi dữ liệu giả
-            ngay trong trình duyệt, không đụng tới API thật.
+            Lỗi 500, mạng chậm, danh sách rỗng, không có quyền. Gắn một panel nhỏ vào app React để
+            đổi dữ liệu giả ngay trong trình duyệt, không đụng tới API thật.
           </p>
           <div class="actions">
             <a class="button main" :href="withBase('/guide/bat-dau')">Cài đặt trong 5 phút</a>
@@ -227,15 +227,13 @@ section.frame + section.frame {
   padding-top: 0;
 }
 h1 {
-  max-width: 8em;
   margin: 0;
-  font-size: clamp(44px, 5.4vw, 70px);
+  font-size: clamp(42px, 4.6vw, 60px);
   font-weight: 800;
   line-height: 1.14;
   letter-spacing: -0.05em;
 }
 h1 em {
-  display: block;
   font-style: normal;
   color: var(--vp-c-brand-1);
   transition: color 0.4s;
@@ -317,7 +315,7 @@ button:focus-visible {
 }
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: center;
   gap: clamp(32px, 4.5vw, 68px);
 }
@@ -689,16 +687,16 @@ nav a:hover {
   color: var(--vp-c-brand-1);
 }
 
-@media (max-width: 940px) {
-  .hero-grid,
-  .setup {
+/* Below this width the orders no longer fit beside the panel. */
+@media (max-width: 1099px) {
+  .hero-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .setup > :first-child {
-    position: static;
+  .play {
+    max-width: 720px;
   }
   h1 {
-    max-width: none;
+    font-size: clamp(30px, 10vw, 60px);
   }
   .hero::after {
     top: 45%;
@@ -708,6 +706,14 @@ nav a:hover {
   }
   .hero::before {
     mask-image: linear-gradient(transparent 30%, #000 80%);
+  }
+}
+@media (max-width: 940px) {
+  .setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setup > :first-child {
+    position: static;
   }
   .card,
   .card.wide {
