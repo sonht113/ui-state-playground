@@ -6,6 +6,7 @@ import {
   type Endpoint,
   type FixtureRow,
   type Scenario,
+  type Status,
 } from '@ui-state-playground/contracts'
 import { createRows } from './rows.ts'
 
@@ -41,7 +42,7 @@ export type MockRequest = {
 }
 
 export type MockReply = {
-  status: number
+  status: Status
   /** Left out when the response has no content. */
   body?: unknown
 }
@@ -56,7 +57,7 @@ export type LogEntry = {
   /** 1 for the first request a rule receives. null when no rule matches. */
   turn: number | null
   /** null when the request was cancelled. */
-  status: number | null
+  status: Status | null
   outcome: 'answered' | 'blocked' | 'cancelled'
 }
 

@@ -1,3 +1,4 @@
+import { NETWORK_ERROR } from '@ui-state-playground/contracts'
 import { http, HttpResponse, type JsonBodyType } from 'msw'
 import { setupWorker } from 'msw/browser'
 import type { Session } from '../session.ts'
@@ -203,6 +204,7 @@ export async function startMock(options: {
           url,
           readBody: () => readBody(request),
         })
+        if (status === NETWORK_ERROR) return HttpResponse.error()
         return body === undefined
           ? new HttpResponse(null, { status })
           : HttpResponse.json(body as JsonBodyType, { status })

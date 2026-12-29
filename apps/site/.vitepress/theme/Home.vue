@@ -151,6 +151,7 @@ const promises = [
           <div class="art chips" aria-hidden="true">
             <span class="tag">Danh sách rỗng</span>
             <span class="tag slow">Tải chậm 3 giây</span>
+            <span class="tag bad">Mất mạng</span>
             <span class="tag bad">Lỗi server 500</span>
             <span class="tag bad">Lỗi 500, thử lại thì được</span>
             <span class="tag bad">Không có quyền 403</span>

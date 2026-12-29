@@ -1,4 +1,5 @@
 import type { Endpoints, Scenario } from '@ui-state-playground/contracts'
+import { describeStatus, isFailure } from '../status.ts'
 import type { NameProps } from './Name.tsx'
 
 /** An API and the path params it is limited to. */
@@ -20,7 +21,9 @@ type Turn = { status: number | string; delayMs: number | string }
 
 export const describeTurns = (turns: readonly Turn[]) =>
   turns
-    .map(({ status, delayMs }) => (Number(delayMs) ? `${status} sau ${delayMs} ms` : status))
+    .map(({ status, delayMs }) =>
+      [describeStatus(status), Number(delayMs) && `sau ${delayMs} ms`].filter(Boolean).join(' '),
+    )
     .join(' → ')
 
 type Part = { name: NameProps; text: string; content: string }
@@ -62,8 +65,8 @@ type Tag = { text: string; tone: '' | 'good' | 'bad' | 'slow' }
 export function describeTags({ fixtures, rules }: Scenario): Tag[] {
   const turns = rules.flatMap(({ responses }) => responses)
   const failing = rules
-    .filter(({ responses }) => responses.some(({ status }) => status >= 400))
-    .map(({ responses }) => responses.map(({ status }) => status).join(' → '))
+    .filter(({ responses }) => responses.some(({ status }) => isFailure(status)))
+    .map(({ responses }) => responses.map(({ status }) => describeStatus(status)).join(' → '))
   const delay = Math.max(...turns.map(({ delayMs }) => delayMs))
   const rows = Object.values(fixtures).reduce((sum, items) => sum + items.length, 0)
   const tags: Tag[] = [...new Set(failing)].slice(0, 2).map((text) => ({ text, tone: 'bad' }))

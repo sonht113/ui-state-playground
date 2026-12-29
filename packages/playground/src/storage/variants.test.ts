@@ -1,5 +1,6 @@
 import { parseScenario, type Endpoints, type Scenario } from '@ui-state-playground/contracts'
 import { expect, test } from 'vitest'
+import { describeTags } from '../react/describe.ts'
 import { originOf, variantOf, VARIANTS, type Variant } from './variants.ts'
 
 const endpoints: Endpoints = {
@@ -57,6 +58,7 @@ test('each one does what its name says', () => {
   expect(variantOf(scenario, 'empty')).toMatchObject({ fixtures: { users: [] } })
   expect(turns(variantOf(scenario, 'empty'))).toEqual([[200]])
   expect(variantOf(scenario, 'slow')?.rules[0]?.responses[0]?.delayMs).toBe(3000)
+  expect(turns(variantOf(scenario, 'offline'))).toEqual([['networkError'], ['networkError']])
   expect(turns(variantOf(scenario, 'error'))).toEqual([[500], [500]])
   expect(turns(variantOf(scenario, 'forbidden'))).toEqual([[403], [403]])
   expect(turns(variantOf(scenario, 'retry'))).toEqual([
@@ -98,4 +100,13 @@ test('for one API the others answer as before', () => {
 test('no empty variant when only deletes are left', () => {
   const onlyDelete = { ...scenario, rules: scenario.rules.slice(1) }
   expect(variantOf(onlyDelete, 'empty')).toBeUndefined()
+})
+
+test('the list says what each one does', () => {
+  const tags = (kind: Variant) => describeTags(variantOf(scenario, kind)!).map(({ text }) => text)
+  expect(tags('empty')).toEqual(['rỗng'])
+  expect(tags('slow')).toEqual(['chờ 3 giây'])
+  expect(tags('offline')).toEqual(['mất mạng'])
+  expect(tags('error')).toEqual(['500'])
+  expect(tags('retry')[0]).toBe('500 → 200')
 })

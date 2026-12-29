@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import { cancelOrder, loadOrders, useOrders, type Order } from './orders.ts'
+import { cancelOrder, loadOrders, OFFLINE, useOrders, type Order } from './orders.ts'
 
 const money = new Intl.NumberFormat('vi', { style: 'currency', currency: 'VND' })
-const reload = () => loadOrders().catch(() => {})
+const reload = () => void loadOrders()
+const reason = (code: number) => (code === OFFLINE ? 'mất kết nối' : `HTTP ${code}`)
 
 export function App() {
   const state = useOrders()
   const [failed, setFailed] = useState<{ order: Order; code: number } | null>(null)
   const [busy, setBusy] = useState<number | null>(null)
   useEffect(() => {
-    void reload()
+    reload()
   }, [])
   // What failed belongs to the list that was shown then.
   useEffect(() => {
@@ -19,12 +20,8 @@ export function App() {
   async function cancel(order: Order) {
     setBusy(order.id)
     setFailed(null)
-    try {
-      const code = await cancelOrder(order.id)
-      if (code) setFailed({ order, code })
-    } catch {
-      // The scenario was changed meanwhile.
-    }
+    const code = await cancelOrder(order.id)
+    if (code !== null) setFailed({ order, code })
     setBusy(null)
   }
 
@@ -39,7 +36,7 @@ export function App() {
         <div role="alert" className="notice bad">
           {failed.code === 403
             ? `Bạn không có quyền hủy đơn của ${failed.order.customer}.`
-            : `Chưa hủy được đơn của ${failed.order.customer} (HTTP ${failed.code}).`}
+            : `Chưa hủy được đơn của ${failed.order.customer} (${reason(failed.code)}).`}
           {failed.code !== 403 && (
             <button type="button" onClick={() => cancel(failed.order)}>
               Thử lại
@@ -66,7 +63,9 @@ export function App() {
           <p>
             {state.code === 403
               ? 'Hãy nhờ quản trị viên cấp quyền.'
-              : `Máy chủ báo lỗi ${state.code}.`}
+              : state.code === OFFLINE
+                ? 'Hãy kiểm tra kết nối mạng.'
+                : `Máy chủ báo lỗi ${state.code}.`}
           </p>
           <button type="button" onClick={reload}>
             Tải lại

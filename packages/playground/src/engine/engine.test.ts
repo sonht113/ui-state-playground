@@ -87,8 +87,8 @@ test('waits for the delay and removes the row only when the 204 is delivered', a
 
 test('requests sent together take turns in order, even when a later one answers first', async () => {
   const { send } = start()
-  const answered: number[] = []
-  const track = async (reply: Promise<{ status: number }>) => answered.push((await reply).status)
+  const answered: unknown[] = []
+  const track = async (reply: Promise<{ status: unknown }>) => answered.push((await reply).status)
   const both = [track(send('DELETE', '/api/users/42')), track(send('DELETE', '/api/users/42'))]
   await vi.runAllTimersAsync()
   await Promise.all(both)
@@ -366,6 +366,29 @@ test('a cancelled request adds nothing, and nothing sent ends up in the scenario
   const { write, getLog } = startWriting({})
   await write('POST', '/api/users', { name: 'bi-mat' })
   expect(JSON.stringify(getLog())).not.toContain('bi-mat')
+})
+
+test('a lost connection waits, uses a turn and is logged like an answer', async () => {
+  const { send, list, getLog } = start({
+    ...sample,
+    rules: [
+      {
+        endpoint: 'users.list',
+        responses: [
+          { status: 'networkError', delayMs: 100 },
+          { status: 200, fixture: 'users' },
+        ],
+        afterLast: 'block',
+      },
+    ],
+  })
+  const lost = send('GET', '/api/users')
+  await vi.advanceTimersByTimeAsync(99)
+  expect(getLog()).toEqual([])
+  await vi.advanceTimersByTimeAsync(1)
+  expect(await lost).toEqual({ status: 'networkError' })
+  expect(getLog()).toMatchObject([{ turn: 1, status: 'networkError', outcome: 'answered' }])
+  expect(await list()).toEqual([7, 42])
 })
 
 test('only reads what was sent when it is needed', async () => {

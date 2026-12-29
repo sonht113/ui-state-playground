@@ -4,7 +4,7 @@ Claude đề xuất một kịch bản API giả, người dùng duyệt trong t
 
 Panel là nút nổi **Dữ liệu giả** ở góc dưới màn hình. Bấm để mở, **Esc** hoặc nút mũi tên xuống để thu gọn, nút mũi tên ngang để chuyển góc khi nó che mất nút cần bấm. Kéo cạnh trên, cạnh bên hoặc góc để đổi kích thước, bấm đúp để về cỡ gốc. Panel có ba mục:
 
-- **Kịch bản**: bấm một kịch bản thì app đổi theo ngay. Nhãn bên phải cho biết kịch bản làm gì, ví dụ `500 → 204` hay `chờ 3 giây`. **Tạo kịch bản** ở đầu danh sách làm ra trạng thái rỗng, chậm, lỗi 500, lỗi rồi thử lại được và 403 từ kịch bản bạn chọn, hoặc mở màn hình **Tự soạn**. App tự gọi lại thì có thể không kịp thấy lỗi 500 trên màn hình, xem ở **Nhật ký**.
+- **Kịch bản**: bấm một kịch bản thì app đổi theo ngay. Nhãn bên phải cho biết kịch bản làm gì, ví dụ `500 → 204` hay `chờ 3 giây`. **Tạo kịch bản** ở đầu danh sách làm ra trạng thái rỗng, chậm, mất mạng, lỗi 500, lỗi rồi thử lại được và 403 từ kịch bản bạn chọn, hoặc mở màn hình **Tự soạn**. App tự gọi lại thì có thể không kịp thấy lỗi 500 trên màn hình, xem ở **Nhật ký**.
 - **Nhật ký**: từng lượt gọi API, mới nhất ở trên, nên app tự gọi lại vẫn thấy được lượt lỗi.
 - **Claude**: các bước ghép tab, có sẵn lệnh để sao chép.
 

@@ -80,7 +80,7 @@ VITE_PLAYGROUND=1 npx vite
 
 Trên Windows PowerShell: `$env:VITE_PLAYGROUND = '1'; npx vite`.
 
-Bấm nút **Dữ liệu giả** ở góc dưới để đổi kịch bản, hoặc **Tạo kịch bản** để thêm trạng thái rỗng, chậm, lỗi 500, 403.
+Bấm nút **Dữ liệu giả** ở góc dưới để đổi kịch bản, hoặc **Tạo kịch bản** để thêm trạng thái rỗng, chậm, mất mạng, lỗi 500, 403.
 
 Mọi request dưới `prefix` được trả lời bằng dữ liệu giả. Request không có trong kịch bản bị chặn và báo 501.
 

@@ -119,6 +119,29 @@ const change = (endpoint: string, response: object) => (s: Loose) =>
   s.rules.push({ endpoint, responses: [response], afterLast: 'repeatLast' })
 const users = { fixture: 'users' }
 
+test('a request can fail without an answer, but then nothing comes back or changes', () => {
+  const lost = { status: 'networkError' }
+  expect(errorsOf(change('users.create', { ...lost, delayMs: 3000 }))).toEqual([])
+  expect(errorsOf(change('users.create', { ...lost, body: {} }))).toEqual([
+    { path: 'rules[2].responses[0].body', message: 'Mất mạng thì không được có nội dung.' },
+  ])
+  expect(pathsOf(change('users.create', { ...lost, add: users }))).toEqual([
+    'rules[2].responses[0].add',
+  ])
+})
+
+test.each([
+  [undefined, 'Thiếu trường bắt buộc.'],
+  [99, 'Phải từ 200.'],
+  [600, 'Phải không quá 599.'],
+  [200.5, 'Phải là số nguyên.'],
+  ['offline', 'Phải là số.'],
+])('explains the status %s', (status, message) => {
+  expect(errorsOf((s) => (s.rules[0].responses[0].status = status))).toEqual([
+    { path: 'rules[0].responses[0].status', message },
+  ])
+})
+
 test('accepts responses that add, update and remove any row', () => {
   const valid = (s: Loose) => {
     s.rules.pop()

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
-import { expectRunning, runScenario, startWithPanelOpen } from './helpers.ts'
+import { expectRunning, openLog, runScenario, startWithPanelOpen } from './helpers.ts'
 import { test } from './servers.ts'
 
 const row = (page: Page, name: string) => page.getByRole('row', { name })
@@ -189,6 +189,39 @@ test.describe('có Playground', () => {
       await page.getByRole('button', { name: 'Xóa Thu Hà Mới' }).click()
       await expect(total(page)).toHaveText(`${before} thành viên`)
     }
+    expect(await realRequests(request)).toBe(0)
+  })
+
+  test('mất mạng: fetch và XHR đều hỏng mà không có mã, nhật ký ghi rõ', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/users')
+    await expect(total(page)).toHaveText('2 thành viên')
+    await page.getByRole('button', { name: 'Tạo kịch bản' }).click()
+    await page.getByRole('button', { name: 'Mất mạng' }).click()
+    await expect(page.locator('[data-scenario][aria-current]')).toContainText('mất mạng')
+    // After the app has tried again by itself.
+    await expect(page.getByRole('alert')).toContainText('Có lỗi xảy ra')
+    await expect(total(page)).toHaveCount(0)
+    const log = await openLog(page)
+    await expect(log.getByRole('row', { name: 'users.list 3 mất mạng' })).toBeVisible()
+
+    const results = await page.evaluate(async () => {
+      const failed = await fetch('/api/users', { method: 'POST', body: '{}' }).then(
+        () => 'answered',
+        (error: Error) => error.name,
+      )
+      const xhr = new XMLHttpRequest()
+      const ended = new Promise((resolve) => {
+        xhr.onload = () => resolve('load')
+        xhr.onerror = () => resolve('error')
+      })
+      xhr.open('GET', '/api/users')
+      xhr.send()
+      return [failed, await ended, xhr.status]
+    })
+    expect(results).toEqual(['TypeError', 'error', 0])
     expect(await realRequests(request)).toBe(0)
   })
 

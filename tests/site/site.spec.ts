@@ -40,6 +40,9 @@ test('trang chủ: demo chạy thật trong khung, mọi kịch bản đúng nh�
   await demo.getByRole('button', { name: 'Tạo kịch bản' }).click()
   await demo.getByRole('button', { name: 'Lỗi server 500' }).click()
   await expect(demo.getByText('Không tải được đơn hàng')).toBeVisible()
+  await demo.getByRole('button', { name: 'Tạo kịch bản' }).click()
+  await demo.getByRole('button', { name: 'Mất mạng' }).click()
+  await expect(demo.getByText('Hãy kiểm tra kết nối mạng.')).toBeVisible()
   expect(problems).toEqual([])
 })
 
