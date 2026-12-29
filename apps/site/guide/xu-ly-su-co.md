@@ -18,7 +18,7 @@ Request nằm dưới `prefix` nhưng kịch bản không có câu trả lời. 
 
 ## Chọn lỗi 500 mà app không hiện lỗi
 
-App tự gọi lại và lượt sau đã thành công. Xem **Nhật ký** để thấy lượt 500. Muốn giữ lỗi trên màn hình, dùng **Tạo nhanh → Lỗi server 500**, kịch bản này lỗi mọi lần.
+App tự gọi lại và lượt sau đã thành công. Xem **Nhật ký** để thấy lượt 500. Muốn giữ lỗi trên màn hình, dùng **Tạo kịch bản → Lỗi server 500**, kịch bản này lỗi mọi lần.
 
 ## Không chạy được mockServiceWorker.js
 

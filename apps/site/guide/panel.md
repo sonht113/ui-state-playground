@@ -17,9 +17,16 @@ Bấm một kịch bản, app đổi theo ngay. Nhãn bên phải cho biết k�
 
 **Chạy lại** đưa dữ liệu và số lượt về ban đầu. Dùng nó sau mỗi lần thử.
 
-## Tạo nhanh trạng thái mới
+Nhóm **Có sẵn trong app** do dev viết trong config, ai mở app cũng thấy. Kịch bản bạn tạo nằm ở nhóm **Đã lưu trên trình duyệt này**, chỉ mình bạn thấy cho tới khi bạn bấm **Chia sẻ**.
 
-Phần **Tạo nhanh** ở cuối danh sách tạo kịch bản mới từ kịch bản đang chạy: danh sách rỗng, chậm 3 giây, lỗi 500, lỗi rồi thử lại được, không có quyền. Bấm một lần là lưu và chạy luôn.
+## Tạo kịch bản
+
+Bấm **Tạo kịch bản** ở đầu danh sách. Kịch bản mới lấy dữ liệu và API của một kịch bản có sẵn, bạn đổi được ở ô đầu tiên. Rồi chọn một trong hai cách:
+
+- **Tự soạn**: đặt tên, chọn từng API trả về gì, sửa dữ liệu, rồi bấm **Tạo và chạy**.
+- **Chọn mẫu**: danh sách rỗng, chậm 3 giây, lỗi 500, lỗi rồi thử lại được, không có quyền. Bấm một lần là lưu và chạy luôn.
+
+![Màn hình tạo kịch bản, có ô chọn kịch bản gốc, nút Tự soạn và các mẫu](/images/create.png)
 
 ## Sửa kịch bản
 

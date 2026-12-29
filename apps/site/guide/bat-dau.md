@@ -100,7 +100,7 @@ refresh: () => queryClient.resetQueries(),
 ```
 
 ::: tip Chỉ cần viết kịch bản bình thường
-Rỗng, chậm, 500, 403 và lỗi rồi thử lại được đều tạo được bằng **Tạo nhanh** trong panel.
+Rỗng, chậm, 500, 403 và lỗi rồi thử lại được đều tạo được bằng nút **Tạo kịch bản** trong panel.
 :::
 
 ## 4. Khởi động trước khi hiện app

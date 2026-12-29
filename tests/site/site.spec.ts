@@ -36,6 +36,7 @@ test('trang chủ: demo chạy thật trong khung, mọi kịch bản đúng nh�
   await expect(demo.getByText('3 đơn')).toBeVisible()
   await cancel.last().click()
   await expect(demo.getByRole('alert')).toContainText('không có quyền')
+  await demo.getByRole('button', { name: 'Tạo kịch bản' }).click()
   await demo.getByRole('button', { name: 'Lỗi server 500' }).click()
   await expect(demo.getByText('Không tải được đơn hàng')).toBeVisible()
   expect(problems).toEqual([])

@@ -36,14 +36,15 @@ test('dùng hoàn toàn bằng bàn phím, đóng thì trả focus về nút n�
   expect(await focused(page)).toBe('Sang phải')
   await page.keyboard.press('Tab')
 
-  // The tabs, the file button, the running scenario and what can be done with it.
+  // The tabs, making a new one, the file button, the running scenario and what can be done with it.
   const next = async (names: string[]) => {
     for (const name of names) {
       await page.keyboard.press('Tab')
       expect(await focused(page)).toMatch(new RegExp(`^${name}`))
     }
   }
-  await next(['Kịch bản', 'Nhật ký', 'Claude', 'Nhập file', 'Bình thường', 'Chạy lại'])
+  await next(['Kịch bản', 'Nhật ký', 'Claude', 'Tạo kịch bản', 'Nhập file'])
+  await next(['Bình thường', 'Chạy lại'])
   await page.keyboard.press('Enter')
   await next(['Sửa', 'Chia sẻ', 'Thao tác khác'])
   await page.keyboard.press('Enter')

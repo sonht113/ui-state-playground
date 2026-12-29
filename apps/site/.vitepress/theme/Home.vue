@@ -117,7 +117,7 @@ const promises = [
       <ol class="tries">
         <li>Bấm <b>Chưa có đơn nào</b> để xem danh sách rỗng.</li>
         <li>Bấm <b>Hủy đơn lỗi một lần rồi được</b>, rồi hủy một đơn hai lần.</li>
-        <li>Bấm <b>Lỗi server 500</b> ở phần Tạo nhanh để có kịch bản mới.</li>
+        <li>Bấm <b>Tạo kịch bản</b>, rồi <b>Lỗi server 500</b> để có kịch bản mới.</li>
       </ol>
       <div ref="frame" class="window">
         <div class="bar">

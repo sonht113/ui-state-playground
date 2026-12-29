@@ -2,9 +2,8 @@ import type { Scenario } from '@ui-state-playground/contracts'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import type { Session } from '../session.ts'
-import { copyOf, isSame } from '../storage/ids.ts'
+import { copyOf } from '../storage/ids.ts'
 import type { Library } from '../storage/library.ts'
-import { originOf, VARIANTS, type Variant, variantOf } from '../storage/variants.ts'
 import { describeTags } from './describe.ts'
 import { Icon } from './Icon.tsx'
 
@@ -13,11 +12,19 @@ type ScenariosProps = {
   library: Library
   onEdit: () => void
   onImport: () => void
+  onCreate: () => void
   onShare: () => void
 }
 
 /** Chooses the scenario that runs, and manages it. */
-export function Scenarios({ session, library, onEdit, onImport, onShare }: ScenariosProps) {
+export function Scenarios({
+  session,
+  library,
+  onCreate,
+  onEdit,
+  onImport,
+  onShare,
+}: ScenariosProps) {
   const { scenario, drafts, applying } = useStore(session.store)
   const { status, unsaved, hidden, note } = useStore(library.store)
   // Tied to one scenario, so choosing another one closes it.
@@ -42,7 +49,6 @@ export function Scenarios({ session, library, onEdit, onImport, onShare }: Scena
   const ask = (what: 'more' | 'rename' | 'remove') =>
     setAsking(open === what ? null : { what, id: scenario.id })
   const current = session.find(scenario.id) ?? scenario
-  const origin = originOf(current, session.find)
 
   const isUnsaved = ({ id }: Scenario) => unsaved.some((item) => item.id === id)
   const groups = [
@@ -57,12 +63,6 @@ export function Scenarios({ session, library, onEdit, onImport, onShare }: Scena
     setBusy(false)
     setAsking(null)
   }
-  const saveAndRun = (made: Scenario) =>
-    work(async () => {
-      const existing = session.find(made.id)
-      const { id } = existing && isSame(existing, made) ? existing : await library.save(made)
-      session.apply(id)
-    })
 
   const tools = (
     <div className="tools">
@@ -184,8 +184,12 @@ export function Scenarios({ session, library, onEdit, onImport, onShare }: Scena
 
   return (
     <section ref={list}>
-      <div className="intro">
-        <p className="muted">Bấm một kịch bản, app đổi theo ngay. API thật không bị gọi.</p>
+      <p className="muted intro">Bấm một kịch bản, app đổi theo ngay. API thật không bị gọi.</p>
+      <div className="row starts">
+        <button type="button" className="primary" data-focus="create-open" onClick={onCreate}>
+          <Icon name="plus" />
+          Tạo kịch bản
+        </button>
         <button type="button" data-focus="import-open" onClick={onImport}>
           <Icon name="import" />
           Nhập file
@@ -218,8 +222,7 @@ export function Scenarios({ session, library, onEdit, onImport, onShare }: Scena
           items.length > 0 && (
             // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form fields.
             <div key={label} role="group" aria-label={label}>
-              {/* With one group there is nothing to tell apart. */}
-              {drafts.length > 0 && <h2>{label}</h2>}
+              <h2>{label}</h2>
               <ul className="list">
                 {items.map((item) => {
                   const active = item.id === scenario.id
@@ -229,6 +232,7 @@ export function Scenarios({ session, library, onEdit, onImport, onShare }: Scena
                         type="button"
                         className="pick"
                         data-scenario={item.id}
+                        data-focus={active ? 'running' : undefined}
                         aria-current={active || undefined}
                         onClick={() => session.apply(item.id)}
                       >
@@ -259,23 +263,6 @@ export function Scenarios({ session, library, onEdit, onImport, onShare }: Scena
           Có {hidden} kịch bản đã lưu không hợp với bản app này nên không hiện. Dữ liệu vẫn còn.
         </p>
       )}
-
-      <h2>Tạo nhanh từ “{origin.name}”</h2>
-      <div className="row chips">
-        {(Object.keys(VARIANTS) as Variant[]).map((kind) => {
-          const made = variantOf(origin, kind)
-          return (
-            <button
-              key={kind}
-              type="button"
-              disabled={busy || !made}
-              onClick={() => made && saveAndRun(made)}
-            >
-              {VARIANTS[kind]}
-            </button>
-          )
-        })}
-      </div>
     </section>
   )
 }
