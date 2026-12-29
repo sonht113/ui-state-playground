@@ -9,6 +9,7 @@ on:
     paths:
       - apps/site/**
       - packages/**
+      - CHANGELOG.md
       - pnpm-lock.yaml
       - .github/workflows/pages.yml
 

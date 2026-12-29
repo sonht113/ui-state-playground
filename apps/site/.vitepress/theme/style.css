@@ -270,6 +270,13 @@
 .vp-doc h2 .header-anchor {
   top: 0;
 }
+/* Version and date stay on one line on a phone. */
+.changelog .vp-doc h2 {
+  font-size: clamp(20px, 6.2vw, 27px);
+}
+.changelog .vp-doc h2 a {
+  font-weight: inherit;
+}
 .vp-doc h3 {
   letter-spacing: -0.02em;
 }

@@ -26,11 +26,11 @@ App vẫn gọi `fetch`, axios hay React Query như bình thường.
 
 |             | Phiên bản                                     |
 | ----------- | --------------------------------------------- |
-| React       | 19 trở lên                                    |
-| Vite        | 8 trở lên                                     |
+| React       | 18 trở lên                                    |
+| Vite        | 7 trở lên                                     |
 | Trình duyệt | Đã thử trên Chrome và Firefox                 |
 | Địa chỉ     | `localhost` hoặc HTTPS, vì service worker cần |
 
 ::: warning Bản beta
-Bản mới nhất là <Version />. Cách khai báo có thể thay đổi giữa các phiên bản, nên xem [nhật ký thay đổi](https://github.com/sonht113/ui-state-playground/blob/master/CHANGELOG.md) trước khi nâng cấp.
+Bản mới nhất là <Version />. Cách khai báo có thể thay đổi giữa các phiên bản, nên xem [nhật ký thay đổi](./nhat-ky-thay-doi) trước khi nâng cấp.
 :::

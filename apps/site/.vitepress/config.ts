@@ -35,6 +35,7 @@ const guide = [
     items: [
       { text: 'Cấu hình', link: '/guide/cau-hinh' },
       { text: 'Xử lý sự cố', link: '/guide/xu-ly-su-co' },
+      { text: 'Nhật ký thay đổi', link: '/guide/nhat-ky-thay-doi' },
     ],
   },
 ]
