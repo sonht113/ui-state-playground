@@ -1,8 +1,16 @@
 # @ui-state-playground/core
 
-Giả lập API theo kịch bản ngay trong một tab trình duyệt, để thấy mọi trạng thái của giao diện: danh sách rỗng, tải chậm, không có quyền, lỗi rồi thử lại được. Có panel để chọn, sửa, chạy lại kịch bản, xem từng lượt gọi API và chuyển kịch bản cho người khác bằng file.
+**Thấy màn hình lỗi trước người dùng.** Gắn một panel nhỏ vào app React để đổi dữ liệu giả ngay trong trình duyệt: lỗi 500, mạng chậm, danh sách rỗng, không có quyền.
 
-Bản beta, có thể thay đổi giữa các phiên bản. Cần React 19 và Vite 8 trở lên. Đã thử trên Chrome.
+[Chạy thử, không cần cài](https://sonht113.github.io/ui-state-playground/#demo) · [Hướng dẫn đầy đủ](https://sonht113.github.io/ui-state-playground/guide/bat-dau) · [Mã nguồn](https://github.com/sonht113/ui-state-playground)
+
+![Panel mở cạnh trang Đơn hàng, liệt kê các kịch bản có sẵn](https://sonht113.github.io/ui-state-playground/images/panel.png)
+
+- Đổi kịch bản bằng một lần bấm, hoặc tự tạo từ mẫu ngay trong panel.
+- Xem từng lượt gọi API và mã trả về.
+- Chuyển kịch bản cho người khác bằng một file.
+
+Cần React 19 và Vite 8 trở lên. Đã thử trên Chrome và Firefox. Đang là bản beta, cách khai báo có thể thay đổi giữa các phiên bản.
 
 ## Cài đặt
 
@@ -20,7 +28,7 @@ import { defineConfig } from 'vite'
 export default defineConfig({ plugins: [react(), playground()] })
 ```
 
-**2. Khai báo API và kịch bản trong `src/playground.config.ts`.**
+**2. Khai báo API và một kịch bản trong `src/playground.config.ts`.** Các trạng thái khác tạo được trong panel.
 
 ```ts
 import type { PlaygroundConfig } from '@ui-state-playground/core'
@@ -34,22 +42,19 @@ export const config: PlaygroundConfig = {
   scenarios: [
     {
       version: 1,
-      id: 'retry',
-      name: 'Lỗi 500 một lần rồi thành công',
+      id: 'normal',
+      name: 'Bình thường',
       fixtures: { tasks: [{ id: 1, title: 'Viết báo cáo lỗi' }] },
       rules: [
         {
           endpoint: 'tasks.list',
-          responses: [
-            { status: 500, body: { code: 'SERVER_ERROR' } },
-            { status: 200, fixture: 'tasks' },
-          ],
+          responses: [{ status: 200, fixture: 'tasks' }],
           afterLast: 'repeatLast',
         },
       ],
     },
   ],
-  // Bỏ dữ liệu cũ và tải lại. Được gọi mỗi khi một kịch bản bắt đầu.
+  // Hàm tải lại dữ liệu của app, trả về Promise. Được gọi mỗi khi đổi kịch bản.
   refresh: loadTasks,
 }
 ```
@@ -73,7 +78,11 @@ Viết điều kiện `=== '1'` ngay tại đó để bản build thường bỏ
 VITE_PLAYGROUND=1 npx vite
 ```
 
-Mọi request dưới `prefix` được trả lời bằng dữ liệu giả. Request không có trong kịch bản bị chặn và báo 501. Bấm nút **Dữ liệu giả** ở góc dưới để đổi kịch bản.
+Trên Windows PowerShell: `$env:VITE_PLAYGROUND = '1'; npx vite`.
+
+Bấm nút **Dữ liệu giả** ở góc dưới để đổi kịch bản, hoặc **Tạo kịch bản** để thêm trạng thái rỗng, chậm, lỗi 500, 403.
+
+Mọi request dưới `prefix` được trả lời bằng dữ liệu giả. Request không có trong kịch bản bị chặn và báo 501.
 
 **App nằm dưới đường dẫn con** (Vite `base` khác `/`): thêm `workerUrl` vào config.
 
@@ -83,9 +92,14 @@ workerUrl: `${import.meta.env.BASE_URL}mockServiceWorker.js`,
 
 ## Dùng với Claude
 
-Cài thêm [`@ui-state-playground/mcp`](https://www.npmjs.com/package/@ui-state-playground/mcp). Claude chỉ đề xuất, người dùng duyệt trong tab thì mới áp dụng.
+Cài thêm [`@ui-state-playground/mcp`](https://www.npmjs.com/package/@ui-state-playground/mcp). Claude đề xuất một kịch bản đã có, bạn xác nhận trong tab thì mới áp dụng.
 
-Hướng dẫn đầy đủ và demo chạy thử: https://sonht113.github.io/ui-state-playground/
+## Xem thêm
+
+- [Viết kịch bản](https://sonht113.github.io/ui-state-playground/guide/kich-ban)
+- [Dùng panel](https://sonht113.github.io/ui-state-playground/guide/panel)
+- [Cấu hình](https://sonht113.github.io/ui-state-playground/guide/cau-hinh)
+- [Xử lý sự cố](https://sonht113.github.io/ui-state-playground/guide/xu-ly-su-co)
 
 ## Giấy phép
 
