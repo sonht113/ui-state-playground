@@ -3,6 +3,7 @@
 //   node scripts/example.ts            into example/, to try by hand
 //   node scripts/example.ts --outside  into a copy outside the repo, for the tests: inside it,
 //                                      a missing dependency could still be found in the repo
+//   … --oldest                       with the oldest React and Vite that the package allows
 import { execFileSync } from 'node:child_process'
 import { cpSync, readFileSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -37,6 +38,11 @@ const example = join(base, 'example')
 rmSync(join(example, 'node_modules'), { recursive: true, force: true })
 // Not saved, so package.json keeps asking for the published ones.
 const files = ['core', 'mcp'].map((name) => join(base, 'dist-packages', `${name}.tgz`))
+const oldest = [
+  ...['react@18.0.0', 'react-dom@18.0.0', '@types/react@18', '@types/react-dom@18'],
+  ...['vite@7.0.0', '@vitejs/plugin-react@5.0.0'],
+]
+if (process.argv.includes('--oldest')) files.push(...oldest)
 run(
   'npm',
   ['install', '--no-save', '--no-audit', '--no-fund', '--prefer-offline', ...files],

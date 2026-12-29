@@ -1,6 +1,6 @@
 # Cài đặt trong 5 phút
 
-Bạn cần một app React 19 chạy bằng Vite 8 trở lên.
+Bạn cần một app dùng React 18 trở lên, chạy bằng Vite 7 trở lên.
 
 ## 1. Cài package
 
@@ -32,7 +32,7 @@ export default defineConfig({
 })
 ```
 
-Plugin chỉ hoạt động khi có biến môi trường `VITE_PLAYGROUND=1`.
+Plugin chỉ hoạt động khi có biến môi trường `VITE_PLAYGROUND=1`. Đặt nó lúc chạy lệnh như ở [bước 5](#5-chay), đừng ghi vào file `.env`.
 
 ## 3. Khai báo API và kịch bản
 

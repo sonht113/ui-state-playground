@@ -18,6 +18,23 @@ Cũng có thể màn hình đang mở không gọi API nào của kịch bản. 
 - Dòng mới nằm ở cuối danh sách, có thể ở trang sau. Muốn nó lên đầu thì sắp xếp trong `respond`, như server thật.
 - App nhận 400 `MOCK_UNREADABLE`: app không gửi JSON hoặc form. Dùng [`toRow`](./kich-ban#form-gui-len-khac-cau-truc-du-lieu) để tạo dòng từ thứ khác.
 
+## Build báo Top-level await is not available
+
+App đặt `build.target` cho trình duyệt cũ, nên không viết `await` ngoài hàm được. Đưa phần khởi động vào một hàm:
+
+```tsx [src/main.tsx]
+async function start() {
+  if (import.meta.env.VITE_PLAYGROUND === '1') {
+    const { startPlayground } = await import('@ui-state-playground/core')
+    const { config } = await import('./playground.config')
+    await startPlayground(config)
+  }
+  root.render(<App />)
+}
+
+void start()
+```
+
 ## API trả về 501
 
 Request nằm dưới `prefix` nhưng kịch bản không có câu trả lời. Mục **Nhật ký** nói rõ lý do, xem [bảng kết quả](./panel#xem-app-da-goi-gi).

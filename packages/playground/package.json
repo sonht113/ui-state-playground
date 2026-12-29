@@ -34,9 +34,9 @@
     "zustand": "^5.1.1"
   },
   "peerDependencies": {
-    "react": ">=19",
-    "react-dom": ">=19",
-    "vite": ">=8"
+    "react": ">=18",
+    "react-dom": ">=18",
+    "vite": ">=7"
   },
   "peerDependenciesMeta": {
     "vite": {

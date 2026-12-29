@@ -73,7 +73,7 @@ const promises = [
             <a class="button main" :href="withBase('/guide/bat-dau')">Cài đặt trong 5 phút</a>
             <a class="button" href="#demo">Thử trên app thật</a>
           </div>
-          <p class="note">Cần React 19 và Vite 8 trở lên. Mã nguồn mở, giấy phép MIT.</p>
+          <p class="note">Cần React 18 và Vite 7 trở lên. Mã nguồn mở, giấy phép MIT.</p>
         </div>
         <HeroDemo @tone="tone = $event" />
       </div>
