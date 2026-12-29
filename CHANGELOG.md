@@ -6,6 +6,10 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- `core`: trên Safari, mở nhiều tab của app cùng lúc ở lần đầu tiên thì có tab trắng trang 10 giây rồi báo service worker chưa sẵn sàng. Bản này tự tải lại tab đó sau khoảng 1 giây.
+
 ## [0.1.0-beta.5] - 2026-12-29
 
 ### Thay đổi
