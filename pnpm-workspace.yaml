@@ -1,18 +1,19 @@
 packages:
   - apps/*
   - packages/*
+  - tools/*
 
 catalog:
-  "@types/react": ^19.3.4
-  "@types/react-dom": ^19.3.0
+  '@types/react': ^19.3.4
+  '@types/react-dom': ^19.3.0
   react: ^19.3.1
   react-dom: ^19.3.1
   tsdown: 0.23.13
   zod: ^4.6.7
 
 minimumReleaseAgeExclude:
-  - "@tanstack/query-core@5.109.0"
-  - "@tanstack/react-query@5.109.0"
+  - '@tanstack/query-core@5.109.0'
+  - '@tanstack/react-query@5.109.0'
 
 # Comes with VitePress and works without its install script.
 allowBuilds:

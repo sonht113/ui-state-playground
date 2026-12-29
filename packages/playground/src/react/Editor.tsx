@@ -1,19 +1,19 @@
 import {
-  type Endpoints,
-  type FixtureRow,
   pathParams,
   SCENARIO_LIMITS,
+  type Endpoints,
+  type FixtureRow,
   type Scenario,
   type ScenarioError,
 } from '@ui-state-playground/contracts'
-import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {
   checkForm,
   editFixture,
-  type FixtureForm,
   fixtureForm,
   newResponse,
   newRule,
+  type FixtureForm,
   type ResponseForm,
   type RuleForm,
   type ScenarioForm,
@@ -195,7 +195,7 @@ function FixtureEditor({ name, fixture, errors, people, sample, onChange }: Fixt
         <code>{name}</code>: {rows.length} dòng
         {first && <span className="field-error"> Có lỗi</span>}
       </summary>
-      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would draw a box. */}
+      {/* Not a fieldset, which would draw a box. */}
       <div className="row chips" role="group" aria-label={`Cách sửa ${name}`}>
         <button
           type="button"
@@ -435,7 +435,7 @@ function ResponseEditor(props: ResponseEditorProps) {
 
   return (
     <>
-      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would draw a box. */}
+      {/* Not a fieldset, which would draw a box. */}
       <div className="row chips" role="group" aria-label="Chọn nhanh">
         <button
           type="button"

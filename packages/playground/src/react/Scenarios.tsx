@@ -37,7 +37,7 @@ export function Scenarios({
   // The button that was pressed goes away together with the scenario it belongs to.
   const moveFocus = useRef(false)
   // A scenario made just now is at the end of the list.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again for another scenario.
+  // Runs again for another scenario.
   useEffect(() => {
     const active = list.current?.querySelector('.active')
     active?.scrollIntoView({ block: 'nearest' })
@@ -99,7 +99,7 @@ export function Scenarios({
               work(async () => {
                 const { id } = await library.save(copyOf(current, 'copy', '(bản sao)'))
                 moveFocus.current = true
-                session.apply(id)
+                void session.apply(id)
               })
             }
           >
@@ -137,12 +137,12 @@ export function Scenarios({
           className="row"
           onSubmit={(event) => {
             event.preventDefault()
-            work(() => library.rename(scenario.id, name.trim()))
+            void work(() => library.rename(scenario.id, name.trim()))
           }}
         >
           <input
             aria-label="Tên mới"
-            // biome-ignore lint/a11y/noAutofocus: opened by the button right before it.
+            // eslint-disable-next-line jsx-a11y-x/no-autofocus -- opened by the button right before it.
             autoFocus
             value={name}
             maxLength={120}
@@ -220,7 +220,7 @@ export function Scenarios({
       {groups.map(
         ([label, items]) =>
           items.length > 0 && (
-            // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form fields.
+            // Not a fieldset, which is for form fields.
             <div key={label} role="group" aria-label={label}>
               <h2>{label}</h2>
               <ul className="list">

@@ -1,6 +1,6 @@
 import { request as httpRequest } from 'node:http'
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { WebSocket } from 'ws'
 import {
   callTool,

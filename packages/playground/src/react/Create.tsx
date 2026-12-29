@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Session } from '../session.ts'
 import { isSame } from '../storage/ids.ts'
 import type { Library } from '../storage/library.ts'
-import { originOf, VARIANTS, type Variant, variantOf } from '../storage/variants.ts'
+import { originOf, variantOf, VARIANTS, type Variant } from '../storage/variants.ts'
 import { Field } from './Field.tsx'
 
 const ABOUT: Record<Variant, string> = {
@@ -36,7 +36,7 @@ export function Create({ session, library, onWrite, onCreated, onClose }: Create
     setBusy(true)
     const existing = session.find(made.id)
     const { id } = existing && isSame(existing, made) ? existing : await library.save(made)
-    session.apply(id)
+    void session.apply(id)
     onCreated()
   }
 

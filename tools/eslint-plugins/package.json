@@ -1,0 +1,13 @@
+{
+  "name": "@ui-state-playground/eslint-plugins",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.js",
+  "dependencies": {
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-x": "^5.30.10",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { type LabOption, lab, setLab } from './lab.ts'
+import { lab, setLab, type LabOption } from './lab.ts'
 
 const OPTIONS: Record<LabOption, string> = {
   brokenDelete: 'Bản lỗi: xóa thất bại nhưng dòng không hiện lại',
@@ -19,7 +19,7 @@ export function LabPanel({ playground }: { playground: boolean }) {
         setCount(null)
       }
     }
-    poll()
+    void poll()
     const timer = setInterval(poll, 1000)
     return () => clearInterval(timer)
   }, [])

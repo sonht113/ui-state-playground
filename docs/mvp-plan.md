@@ -63,7 +63,7 @@ example/                            App mẫu cài từ npm, test thì cài tarb
 tests/example/                      Kiểm tra app đó ngoài repo
 ```
 
-- TypeScript strict, tsdown, pnpm, Biome, Vitest và Playwright. Khóa phiên bản sau khi thử cài với React và Node của team. React và ReactDOM là peer dependencies của phần giao diện. Không bundle thêm React.
+- TypeScript strict, tsdown, pnpm, ESLint, Prettier, Vitest và Playwright. Khóa phiên bản sau khi thử cài với React và Node của team. React và ReactDOM là peer dependencies của phần giao diện. Không bundle thêm React.
 - Core nhận cấu hình và request đã chuẩn hóa, trả quyết định mock hoặc chặn. Không đọc DOM, không dùng singleton. Dùng Zustand vanilla cho trạng thái phiên và panel. Mỗi phiên có bộ đếm độc lập.
 - React mount bằng root riêng trong Shadow DOM, inject CSS đã build vào root. Chỉ dùng một số icon Lucide nếu cần. Không kế thừa theme app ngoài các biến có chủ đích.
 - Faker chỉ nạp khi tạo dữ liệu. Lưu snapshot dữ liệu giả khi export để tái hiện chính xác. Dexie cho thư viện scenario trên từng trình duyệt. Khi IndexedDB lỗi, cho phép chạy trong RAM và tải file, hiển thị rõ chưa lưu.

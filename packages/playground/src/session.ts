@@ -5,7 +5,7 @@ import {
   type Scenario,
 } from '@ui-state-playground/contracts'
 import { createStore } from 'zustand/vanilla'
-import { type Api, createEngine, type LogEntry, type MockRequest } from './engine/engine.ts'
+import { createEngine, type Api, type LogEntry, type MockRequest } from './engine/engine.ts'
 import type { PlaygroundConfig } from './index.ts'
 
 type SessionState = {

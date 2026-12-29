@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { type Endpoints, pathParams } from './endpoints.ts'
+import { pathParams, type Endpoints } from './endpoints.ts'
 
 export const SCENARIO_LIMITS = {
   fileBytes: 1024 * 1024,

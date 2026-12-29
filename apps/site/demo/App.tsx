@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { cancelOrder, loadOrders, type Order, useOrders } from './orders.ts'
+import { cancelOrder, loadOrders, useOrders, type Order } from './orders.ts'
 
 const money = new Intl.NumberFormat('vi', { style: 'currency', currency: 'VND' })
 const reload = () => loadOrders().catch(() => {})
@@ -9,7 +9,7 @@ export function App() {
   const [failed, setFailed] = useState<{ order: Order; code: number } | null>(null)
   const [busy, setBusy] = useState<number | null>(null)
   useEffect(() => {
-    reload()
+    void reload()
   }, [])
   // What failed belongs to the list that was shown then.
   useEffect(() => {

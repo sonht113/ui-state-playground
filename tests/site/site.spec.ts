@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 /** Collects what a visitor would never see but should not happen. */
 function watch(page: Page) {
@@ -40,6 +40,44 @@ test('trang chủ: demo chạy thật trong khung, mọi kịch bản đúng nh�
   await demo.getByRole('button', { name: 'Lỗi server 500' }).click()
   await expect(demo.getByText('Không tải được đơn hàng')).toBeVisible()
   expect(problems).toEqual([])
+})
+
+test('đầu trang: bấm kịch bản thì app mô phỏng đổi theo', async ({ page }) => {
+  const problems = watch(page)
+  await page.goto('./')
+  const hero = page.locator('.play')
+  const pick = (name: string) => hero.getByRole('button', { name }).click()
+  const orders = hero.getByRole('listitem')
+  await pick('Chưa có đơn nào')
+  await expect(hero.getByText('Chưa có đơn hàng nào')).toBeVisible()
+  await pick('Lỗi rồi thử lại được')
+  await expect(hero.getByText('Không tải được đơn hàng')).toBeVisible()
+  await hero.getByRole('button', { name: 'Tải lại' }).click()
+  await expect(orders).toHaveCount(3)
+  await pick('Mạng chậm')
+  await expect(hero.getByRole('img', { name: 'Đang tải' })).toBeVisible()
+  await expect(orders).toHaveCount(3)
+  await pick('Không có quyền')
+  await expect(hero.getByText('Bạn không có quyền xem')).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('nút đổi nền sáng tối đổi cả demo bên trong', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('.window').scrollIntoViewIfNeeded()
+  const demo = page.frameLocator('iframe')
+  // The colours themselves, because the build rewrites how they are chosen.
+  const isDark = (selector: string) =>
+    demo.locator(selector).evaluate((node) => {
+      const [red = 0] = getComputedStyle(node).backgroundColor.match(/\d+/g) ?? []
+      return Number(red) < 128
+    })
+  await expect(demo.getByText('3 đơn')).toBeVisible()
+  await expect.poll(() => isDark('.panel')).toBe(false)
+  expect(await isDark('html')).toBe(false)
+  await page.getByRole('switch', { name: 'Chuyển sang giao diện tối' }).click()
+  await expect.poll(() => isDark('.panel')).toBe(true)
+  expect(await isDark('html')).toBe(true)
 })
 
 test('mọi trang mở được, link trong trang tới đúng chỗ', async ({ page }) => {
@@ -84,14 +122,18 @@ for (const words of ['ghép tab', 'ghep tab']) {
   })
 }
 
-test('điện thoại: không tràn ngang, demo thu gọn mà vẫn mở được', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 740 })
+test('điện thoại và máy tính bảng: không tràn ngang, demo thu gọn mà vẫn mở được', async ({
+  page,
+}) => {
   for (const path of ['./', 'guide/bat-dau', 'guide/cau-hinh']) {
     await page.goto(path)
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(overflow, path).toBe(0)
+    for (const width of [320, 768, 1000, 375]) {
+      await page.setViewportSize({ width, height: 740 })
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow, `${path} ${width}px`).toBe(0)
+    }
   }
   await page.goto('./')
   await page.locator('.window').scrollIntoViewIfNeeded()

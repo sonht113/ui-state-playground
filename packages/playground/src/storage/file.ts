@@ -1,7 +1,7 @@
 import {
-  type Endpoints,
   parseScenarioFile,
   SCENARIO_LIMITS,
+  type Endpoints,
   type Scenario,
   type ScenarioResult,
 } from '@ui-state-playground/contracts'

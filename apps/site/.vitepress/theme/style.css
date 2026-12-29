@@ -1,28 +1,64 @@
 :root {
-  --vp-font-family-base: "Be Vietnam Pro", system-ui, sans-serif;
-  --vp-font-family-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --vp-font-family-base: 'Be Vietnam Pro', system-ui, sans-serif;
+  --vp-font-family-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --vp-nav-height: 68px;
   --vp-c-brand-1: #6d28d9;
   --vp-c-brand-2: #7c3aed;
   --vp-c-brand-3: #6d28d9;
-  --vp-c-brand-soft: rgb(109 40 217 / 0.1);
-  --vp-c-bg-alt: #f8f7f4;
-  --vp-c-bg-soft: #f8f7f4;
+  --vp-c-brand-soft: rgb(109 40 217 / 0.09);
+  /* The same colours as the panel. */
+  --vp-c-text-1: #1d1a29;
+  --vp-c-text-2: #5f596f;
+  --vp-c-bg-alt: #f8f7fc;
+  --vp-c-bg-soft: #f8f7fc;
+  --vp-c-divider: #e5e2ee;
+  --vp-c-gutter: #e5e2ee;
+  --vp-sidebar-bg-color: var(--vp-c-bg);
+  --edge: #8f89a3;
+  --dots: rgb(109 40 217 / 0.2);
+  --plain-bg: #eae7f3;
   --good: #14663a;
-  --good-bg: #e6f6ec;
-  --bad: #a81c1c;
-  --bad-bg: #fdeeee;
+  --good-bg: #dff3e7;
+  --bad: #b01e1e;
+  --bad-bg: #fce7e7;
   --slow: #864a08;
-  --slow-bg: #fdf2dc;
+  --slow-bg: #fbecd0;
+
+  /* Code is dark in both modes. */
+  --vp-code-block-bg: #1a1626;
+  --vp-code-block-color: #e4dff2;
+  --vp-code-block-divider-color: #322c45;
+  --vp-code-lang-color: #9d95b5;
+  --vp-code-line-highlight-color: rgb(167 139 250 / 0.17);
+  --vp-code-line-number-color: #8a82a3;
+  --vp-code-tab-bg: #211c30;
+  --vp-code-tab-divider: #322c45;
+  --vp-code-tab-text-color: #a79fbe;
+  --vp-code-tab-hover-text-color: #fff;
+  --vp-code-tab-active-text-color: #fff;
+  --vp-code-tab-active-bar-color: #a78bfa;
+  --vp-code-copy-code-bg: #2a243c;
+  --vp-code-copy-code-hover-bg: #352e4b;
+  --vp-code-copy-code-border-color: #3f3757;
+  --vp-code-copy-code-hover-border-color: #5a4f7a;
+  --vp-code-copy-code-active-text: #e4dff2;
 }
 .dark {
   --vp-c-brand-1: #c4b5fd;
   --vp-c-brand-2: #a78bfa;
   --vp-c-brand-3: #7c3aed;
   --vp-c-brand-soft: rgb(167 139 250 / 0.16);
-  --vp-c-bg: #15141a;
-  --vp-c-bg-alt: #1b1922;
-  --vp-c-bg-soft: #1f1d27;
-  --vp-c-bg-elv: #1f1d27;
+  --vp-c-text-1: #f1eff7;
+  --vp-c-text-2: #aea7c0;
+  --vp-c-bg: #121019;
+  --vp-c-bg-alt: #18161f;
+  --vp-c-bg-soft: #211e2b;
+  --vp-c-bg-elv: #211e2b;
+  --vp-c-divider: #322e40;
+  --vp-c-gutter: #322e40;
+  --edge: #77708f;
+  --dots: rgb(196 181 253 / 0.2);
+  --plain-bg: #2c2839;
   --good: #86e0ae;
   --good-bg: #173729;
   --bad: #fca5a5;
@@ -30,12 +66,251 @@
   --slow: #f8cd80;
   --slow-bg: #3e2f15;
 }
-.vp-doc h1,
-.vp-doc h2,
+
+/* Top bar: the name, the pages in the middle, then search and settings.
+   #app is there to win over the styles of VitePress. */
+#app .VPNavBarTitle .title {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  border-bottom: 0;
+}
+#app .VPNavBarTitle .beta {
+  margin-left: 10px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0;
+  color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+  border-radius: 6px;
+}
+#app .VPNavBarMenuLink {
+  font-weight: 600;
+}
+@media (min-width: 768px) {
+  #app .DocSearch-Button {
+    height: 38px;
+    background: var(--vp-c-bg);
+    border: 1px solid var(--vp-c-divider);
+    border-radius: 10px;
+  }
+  #app .DocSearch-Button:hover {
+    border-color: var(--vp-c-brand-1);
+  }
+}
+@media (min-width: 960px) {
+  /* One bar across every page, also above the list of guides. */
+  #app .VPNavBar {
+    background: var(--vp-nav-bg-color);
+  }
+  #app .VPNavBar .wrapper {
+    padding: 0 32px;
+  }
+  #app .VPNavBar .container {
+    position: relative;
+    max-width: calc(var(--vp-layout-max-width) - 64px);
+  }
+  #app .VPNavBar .container > .title {
+    position: static;
+    width: auto;
+    padding: 0;
+  }
+  /* Not a frame of reference, so the pages are in the middle of the whole bar. */
+  #app .VPNavBar .container > .content,
+  #app .VPNavBar .content-body {
+    position: static;
+    padding: 0;
+  }
+  #app .VPNavBar .divider {
+    padding: 0;
+  }
+  #app .VPNavBarMenu {
+    position: absolute;
+    left: 50%;
+    translate: -50%;
+  }
+  #app .VPNavBarSearch {
+    justify-content: flex-end;
+  }
+  #app .VPNavBarExtra {
+    display: none;
+  }
+  #app .VPNavBarAppearance,
+  #app .VPNavBarSocialLinks {
+    display: flex;
+    align-items: center;
+  }
+  #app .VPNavBarAppearance {
+    margin: 0 4px 0 10px;
+  }
+  #app .VPNavBarAppearance::before,
+  #app .VPNavBarSocialLinks::before {
+    display: none;
+  }
+  /* The switch as one button with the icon of the current mode. */
+  #app .VPNavBarAppearance .VPSwitch {
+    width: 38px;
+    height: 38px;
+    background: none;
+    border-color: var(--vp-c-divider);
+    border-radius: 10px;
+  }
+  #app .VPNavBarAppearance .VPSwitch:hover {
+    border-color: var(--vp-c-brand-1);
+  }
+  #app .VPNavBarAppearance .check {
+    inset: 0;
+    width: auto;
+    height: auto;
+    background: none;
+    box-shadow: none;
+    transform: none;
+  }
+  #app .VPNavBarAppearance .icon {
+    width: 100%;
+    height: 100%;
+  }
+  #app .VPNavBarAppearance .icon [class^='vpi-'] {
+    inset: 0;
+    width: 17px;
+    height: 17px;
+    margin: auto;
+  }
+}
+/* Next to a full search box there is no room for all pages. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  #app .DocSearch-Button-Placeholder,
+  #app .DocSearch-Button-Keys {
+    display: none;
+  }
+  #app .DocSearch-Button {
+    width: 38px;
+    justify-content: center;
+    padding: 0;
+  }
+  #app .DocSearch-Search-Icon {
+    top: 0;
+    margin: 0;
+  }
+}
+@media (max-width: 374px), (min-width: 768px) and (max-width: 959px) {
+  #app .VPNavBarTitle .beta {
+    display: none;
+  }
+}
+/* A page without a list of guides has nothing to show in the second bar. */
+#app .VPLocalNav.fixed {
+  display: none;
+}
+
+/* The list of guides. */
+.VPSidebar .group + .group {
+  border-top: 0;
+  padding-top: 0;
+}
+.VPSidebar .VPSidebarItem.level-0 {
+  padding-bottom: 20px;
+}
+.VPSidebar .VPSidebarItem.level-1 .link {
+  margin: 1px 0 1px -12px;
+  padding: 3px 12px;
+  border-radius: 9px;
+}
+.VPSidebar .VPSidebarItem.level-1 .link:hover {
+  background: var(--vp-c-bg-alt);
+}
+.VPSidebar .VPSidebarItem.level-1.is-active .link {
+  background: var(--vp-c-brand-soft);
+}
+.VPSidebar .VPSidebarItem.level-1.is-active .text {
+  font-weight: 600;
+}
+@media (min-width: 960px) {
+  .VPSidebar.VPSidebar {
+    border-right: 1px solid var(--vp-c-divider);
+  }
+}
+
+/* The guides. */
+.vp-doc h1 {
+  font-size: clamp(32px, 4vw, 42px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+}
+.vp-doc h1 + p {
+  margin-top: 18px;
+  font-size: 18px;
+  line-height: 1.65;
+  color: var(--vp-c-text-2);
+}
+.vp-doc h2 {
+  margin-top: 56px;
+  padding-top: 0;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  border-top: 0;
+}
+.vp-doc h2 .header-anchor {
+  top: 0;
+}
 .vp-doc h3 {
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 .vp-doc img {
   border: 1px solid var(--vp-c-divider);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px -28px rgb(33 20 75 / 0.35);
+}
+.vp-doc .custom-block {
+  padding: 16px 18px 10px;
+  border-radius: 14px;
+}
+.vp-doc kbd {
+  padding: 2px 7px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.82em;
+  background: var(--vp-c-bg-alt);
+  border: 1px solid var(--vp-c-divider);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+}
+.vp-doc thead tr {
+  border-top: 0;
+}
+.vp-doc tbody tr,
+.vp-doc tbody tr:nth-child(2n) {
+  background: none;
+}
+.vp-doc th,
+.vp-doc td {
+  padding: 12px 16px 12px 0;
+  border: 0;
+}
+.vp-doc th {
+  font-size: 14px;
+  color: var(--vp-c-text-2);
+  background: none;
+}
+@media (min-width: 640px) {
+  .vp-doc table {
+    display: table;
+    width: 100%;
+  }
+  .vp-doc div[class*='language-'],
+  .vp-doc .vp-code-group .tabs {
+    border-radius: 14px;
+  }
+  .vp-doc .vp-code-group .tabs {
+    border-radius: 14px 14px 0 0;
+  }
+  .vp-doc .vp-code-group div[class*='language-'] {
+    border-radius: 0 0 14px 14px;
+  }
+}
+.VPDocFooter .pager-link.pager-link {
+  padding: 14px 18px;
   border-radius: 14px;
 }

@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { test as base } from '@playwright/test'
 import { createApi as demoApi } from '../../apps/demo-react/server/api.ts'
 import { createApi as pilotApi } from '../../apps/pilot/server/api.ts'
-import { type FakeApi, serve } from '../support/serve.ts'
+import { serve, type FakeApi } from '../support/serve.ts'
 import { DEMO, distOf, PILOT, type Target } from './targets.ts'
 
 type Servers = {
@@ -25,7 +25,7 @@ async function start({ app, bridgePort }: Target, createApi: () => FakeApi) {
  */
 export const test = base.extend<object, { demo: Servers; pilot: Servers }>({
   demo: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright needs the braces.
+    // eslint-disable-next-line no-empty-pattern -- Playwright needs the braces.
     async ({}, use) => {
       const { on, off } = await start(DEMO, demoApi)
       await use({ onUrl: on.url, offUrl: off.url })
@@ -35,7 +35,7 @@ export const test = base.extend<object, { demo: Servers; pilot: Servers }>({
     { scope: 'worker' },
   ],
   pilot: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright needs the braces.
+    // eslint-disable-next-line no-empty-pattern -- Playwright needs the braces.
     async ({}, use) => {
       const { on, off } = await start(PILOT, pilotApi)
       await use({ onUrl: on.url, offUrl: off.url })

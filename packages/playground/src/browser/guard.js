@@ -74,7 +74,7 @@ self.fetch = async (input, init) => {
 }
 
 /** Added after MSW's own listener, for requests that it leaves to the browser. */
-// biome-ignore lint/correctness/noUnusedVariables: used by the line that plugin.ts puts last.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- used by the line that plugin.ts puts last.
 function guardUnanswered(event) {
   if (guardReady && !isGuarded(event.clientId, event.request.url)) return
   try {

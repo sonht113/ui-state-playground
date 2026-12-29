@@ -1,7 +1,7 @@
 import {
-  type Endpoints,
   parseScenarioFile,
   pathParams,
+  type Endpoints,
   type Scenario,
   type ScenarioError,
   type ScenarioResponse,

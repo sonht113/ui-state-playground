@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import type { StoreApi } from 'zustand/vanilla'
 import type { Bridge } from '../bridge/bridge.ts'
-import { type ScenarioForm, toForm } from '../editor/form.ts'
+import { toForm, type ScenarioForm } from '../editor/form.ts'
 import type { PeopleConfig } from '../fixtures/people.ts'
 import type { Session } from '../session.ts'
 import { copyOf, idFrom } from '../storage/ids.ts'
@@ -104,7 +104,7 @@ export function Panel(props: PanelProps) {
   async function save(draft: Scenario, base?: Scenario) {
     show({ name: 'main' }, null)
     const { id } = await library.save(draft, base)
-    session.apply(id)
+    void session.apply(id)
     // Not earlier: the buttons move to the scenario that was saved.
     setFocusOn('edit')
   }
@@ -140,6 +140,7 @@ export function Panel(props: PanelProps) {
   }
 
   return (
+    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- Escape closes it from anywhere inside.
     <aside
       ref={root}
       aria-label="Playground"

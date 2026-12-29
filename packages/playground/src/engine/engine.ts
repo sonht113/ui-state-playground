@@ -1,8 +1,8 @@
 import {
   assertEndpoints,
+  pathSegments,
   type Endpoint,
   type FixtureRow,
-  pathSegments,
   type Scenario,
 } from '@ui-state-playground/contracts'
 

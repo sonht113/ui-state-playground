@@ -22,7 +22,7 @@ export function Log({ entries }: { entries: readonly LogEntry[] }) {
     )
   }
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable area must be reachable by keyboard.
+    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a scrollable area must be reachable by keyboard.
     <section className="log" tabIndex={0} aria-label="Nhật ký gọi API">
       <table>
         <thead>
