@@ -6,6 +6,22 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ## [Chưa phát hành]
 
+## [0.1.0-beta.5] - 2026-12-29
+
+### Thay đổi
+
+- `mcp`: chỉ tăng số phiên bản cho khớp với `core`.
+
+### Sửa
+
+- `core`: trên Firefox, request mà app gửi đúng lúc trang đang đóng, tải lại hoặc chuyển trang có thể tới API thật. Bản này chặn cả những request đó.
+- `core`: trên Safari, request đang gửi đúng lúc tab khác đăng ký service worker riêng của app có thể tới API thật. Bản này hủy những request đó.
+- `core`: trên Safari, bấm chuột trong panel rồi bấm Esc không thu gọn được panel, và có thể đóng hộp thoại của app.
+- `core`: trên Safari, kéo để đổi kích thước panel làm bôi đen chữ của app.
+- `core`: trên Firefox, bấm Esc trong panel không thu gọn được panel. Lỗi này chỉ có ở `0.1.0-beta.4`.
+- `core`: khi soạn JSON trên Firefox và Safari, thông báo chỉ đúng dòng và cột bị sai như trên Chrome.
+- `core`: trang HTTPS mở bằng Safari không ghép được với Claude, vì Safari chặn. Panel giờ nói rõ lý do này.
+
 ## [0.1.0-beta.4] - 2026-12-29
 
 ### Thêm
@@ -75,7 +91,8 @@ Bản đầu tiên trên npm, giấy phép MIT.
 - `core`: plugin Vite, chỉ hoạt động khi có `VITE_PLAYGROUND=1`.
 - `mcp`: MCP server chạy trên máy, có ba công cụ `list_endpoints`, `get_scenario_state` và `apply_scenario`. Đề xuất của Claude chỉ áp dụng khi người dùng xác nhận trong tab.
 
-[Chưa phát hành]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.4...master
+[Chưa phát hành]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.5...master
+[0.1.0-beta.5]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.4...v0.1.0-beta.5
 [0.1.0-beta.4]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.3...v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.2...v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.1...v0.1.0-beta.2

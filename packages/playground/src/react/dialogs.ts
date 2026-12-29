@@ -46,12 +46,12 @@ export function workWithDialogs(host: HTMLElement): () => void {
     'keydown',
     (event) => {
       if (event.target !== host || event.key !== 'Escape' || event.isComposing) return
-      // It closes the panel only. Sent again, but not to the outside.
+      // It closes the panel only. Sent again, but not to the outside. A plain event, because
+      // Firefox lets every KeyboardEvent out of the panel.
       event.stopImmediatePropagation()
       event.preventDefault()
-      event
-        .composedPath()[0]
-        ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      const again = Object.assign(new Event('keydown', { bubbles: true }), { key: event.key })
+      event.composedPath()[0]?.dispatchEvent(again)
     },
     first,
   )

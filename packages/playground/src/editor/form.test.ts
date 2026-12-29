@@ -188,7 +188,14 @@ test.each([
   ['[1] x', 'dòng 1, cột 5'],
   ["['a']", 'dòng 1, cột 2'],
   [`[\n${'  { "id": 1 },\n'.repeat(2000)}  { "id": x }\n]`, 'dòng 2002, cột 11'],
+  ['{ "a": { "b": [] ] }', 'dòng 1, cột 18'],
+  ['{ "a": [1, {}], "b" 2 }', 'dòng 1, cột 21'],
+  ['["a\nb"]', 'dòng 1, cột 2'],
+  ['[01]', 'dòng 1, cột 3'],
   ['["a', 'thiếu phần cuối'],
+  ['{ "a": [1, tr', 'thiếu phần cuối'],
+  ['{ "a": "x\\', 'thiếu phần cuối'],
+  ['{ "a": [{}, -', 'thiếu phần cuối'],
 ])('says where JSON is wrong: %#', (text, place) => {
   const errors = errorsOf(({ failure }) => {
     failure.body = text

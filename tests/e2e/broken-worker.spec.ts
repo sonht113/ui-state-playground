@@ -7,6 +7,9 @@ import { test } from './servers.ts'
 test.describe.configure({ mode: 'parallel' })
 test.use({ baseURL: ({ demo }, use) => use(demo.onUrl) })
 
+// Elsewhere Playwright does not see the request for the worker script.
+test.skip(({ browserName }) => browserName !== 'chromium', 'only Chrome')
+
 test.beforeEach(async ({ context, request }) => {
   await startWithPanelOpen(context)
   await request.post('/__test/reset')

@@ -290,7 +290,6 @@ test('IndexedDB bị khóa: báo chưa lưu, vẫn chạy, tải lại và tải
 
 test('bản nháp Backlog: bắt điền đủ, chụp lại nhật ký, sao chép được', async ({ browser }) => {
   const context = await newPerson(browser)
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const page = await context.newPage()
   await page.goto(`${ON}/users?q=lan`)
   await choose(page, 'delete-retry')
@@ -317,7 +316,12 @@ test('bản nháp Backlog: bắt điền đủ, chụp lại nhật ký, sao ch�
   await page.getByLabel('Kết quả mong đợi').fill('Dòng vẫn còn')
   await copy.click()
   await expect(page.getByText('Đã sao chép')).toBeVisible()
-  const text = await page.evaluate(() => navigator.clipboard.readText())
+  // Pasted like a person does, because reading the clipboard is not allowed in every browser.
+  const paper = await context.newPage()
+  await paper.setContent('<textarea></textarea>')
+  await paper.locator('textarea').press('ControlOrMeta+V')
+  const text = await paper.locator('textarea').inputValue()
+  await paper.close()
   expect(text).toContain('3. Bấm Xóa ở dòng Lan Hương')
   expect(text).toContain('Kết quả mong đợi:\nDòng vẫn còn')
   expect(text).toContain('File đính kèm: delete-retry.v1.json')

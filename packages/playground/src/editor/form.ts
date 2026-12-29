@@ -7,6 +7,7 @@ import {
   type ScenarioResponse,
   type ScenarioResult,
 } from '@ui-state-playground/contracts'
+import { findJsonError } from './json.ts'
 
 /** What the person typed, kept as text so that half-finished input is not lost. */
 export type ResponseForm = {
@@ -100,29 +101,11 @@ export function toForm({ name, fixtures, rules }: Scenario, id: string): Scenari
   }
 }
 
-/** Whether the text is wrong already, not just unfinished. */
-function isBroken(text: string): boolean {
-  try {
-    JSON.parse(text)
-    return false
-  } catch (error) {
-    if (/end of JSON|Unterminated/.test(String(error))) return false
-    const position = /position (\d+)/.exec(String(error))?.[1]
-    return position === undefined || Number(position) < text.length
-  }
-}
-
-/** Chrome seldom says where JSON is wrong, so this looks for the first wrong character. */
 function describeJsonError(text: string): string {
-  if (!isBroken(text)) return 'JSON thiếu phần cuối.'
-  let [good, broken] = [0, text.length]
-  while (broken - good > 1) {
-    const middle = (good + broken) >> 1
-    if (isBroken(text.slice(0, middle))) broken = middle
-    else good = middle
-  }
-  const lines = text.slice(0, broken).split('\n')
-  return `JSON sai ở dòng ${lines.length}, cột ${lines.at(-1)?.length || 1}.`
+  const index = findJsonError(text)
+  if (index === null) return 'JSON thiếu phần cuối.'
+  const lines = text.slice(0, index).split('\n')
+  return `JSON sai ở dòng ${lines.length}, cột ${(lines.at(-1)?.length ?? 0) + 1}.`
 }
 
 function parseJson(text: string): { value?: unknown; error?: string } {

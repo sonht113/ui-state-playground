@@ -69,6 +69,12 @@ function Problem({ problem, bridgePort }: { problem: BridgeProblem; bridgePort: 
             <b>Mở được:</b> cho phép trình duyệt truy cập ứng dụng trên máy, và kiểm tra danh sách
             địa chỉ ở trang đó có <code>{location.origin}</code>.
           </li>
+          {location.protocol === 'https:' && (
+            <li>
+              <b>Đang dùng Safari:</b> Safari chặn trang HTTPS nối tới Claude trên máy. Mở app bằng
+              Chrome hoặc Firefox để ghép.
+            </li>
+          )}
         </ul>
       </div>
     )

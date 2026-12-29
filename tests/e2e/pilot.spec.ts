@@ -184,7 +184,9 @@ test.describe('có Playground', () => {
     page,
     context,
     request,
+    browserName,
   }) => {
+    test.skip(browserName !== 'chromium', 'only Chrome can be told to stop a worker')
     await page.goto('/users')
     await expect(page.getByTestId('total')).toHaveText('2 thành viên')
     const cdp = await context.newCDPSession(page)
@@ -239,12 +241,20 @@ test.describe('có Playground', () => {
       },
     ],
   ] as const) {
-    test(`${how} khi app đang gửi: không lọt request thật`, async ({ context, request }) => {
+    test(`${how} khi app đang gửi: không lọt request thật`, async ({
+      context,
+      request,
+      browserName,
+    }) => {
+      const needsChrome = how.includes('Chrome') && browserName !== 'chromium'
+      test.skip(needsChrome, 'only Chrome can be told to stop a worker')
       const page = await context.newPage()
       await page.goto('/users')
       await expect(page.getByTestId('total')).toHaveText('2 thành viên')
       await page.evaluate(() => {
-        setInterval(() => fetch('/api/users/42', { method: 'DELETE' }).catch(() => {}), 3)
+        // Some libraries keep the function from the start.
+        const kept = window.fetch
+        setInterval(() => kept('/api/users/7', { method: 'DELETE' }).catch(() => {}), 3)
         // Apps also send on purpose at this moment, for example to save a draft.
         addEventListener('pagehide', () => {
           navigator.sendBeacon('/api/users', 'bye')

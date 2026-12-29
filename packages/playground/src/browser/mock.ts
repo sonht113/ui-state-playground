@@ -25,13 +25,43 @@ async function assertNoOtherWorker() {
 
 const RELOAD_AFTER_MS = 3000
 let leaving = false
+const silence = new AbortController()
 
-/** From here on nothing the page sends can reach the real API. */
+/** From here on nothing the page sends can reach the real API, nor what is still on its way. */
 function stopSending() {
   document.documentElement.inert = true
-  window.fetch = () => new Promise(() => {})
-  XMLHttpRequest.prototype.send = () => {}
   navigator.sendBeacon = () => false
+  silence.abort()
+}
+
+/** Set on start, because libraries may keep the functions they find then. */
+function watchRequests() {
+  const { signal } = silence
+  const { fetch } = window
+  const { prototype } = XMLHttpRequest
+  const { send } = prototype
+
+  const watchedFetch: typeof fetch = async (input, init) => {
+    if (signal.aborted) return new Promise<never>(() => {})
+    const request = new Request(input, init)
+    return fetch(request, { signal: AbortSignal.any([request.signal, signal]) })
+  }
+  const watchedSend: typeof send = function (this: XMLHttpRequest, body) {
+    if (signal.aborted) return
+    send.call(this, body)
+    const cancel = () => this.abort()
+    signal.addEventListener('abort', cancel)
+    this.addEventListener('loadend', () => signal.removeEventListener('abort', cancel), {
+      once: true,
+    })
+  }
+  window.fetch = watchedFetch
+  prototype.send = watchedSend
+  return () => {
+    // Left alone when something else has wrapped them since. They work as usual then.
+    if (window.fetch === watchedFetch) window.fetch = fetch
+    if (prototype.send === watchedSend) prototype.send = send
+  }
 }
 
 /** The reload can take a second to begin, so the page is silenced first. */
@@ -80,6 +110,10 @@ function keepControl(
   const onShow = (event: PageTransitionEvent) => {
     if (event.persisted) reloadSafely()
   }
+  const unwatch = watchRequests()
+  // Firefox sends what a page asks for while it is being left straight to the server, past the
+  // worker. Added before the app is loaded, so this runs before the app's own listeners.
+  window.addEventListener('pagehide', stopSending, true)
   registration?.addEventListener('updatefound', onUpdate)
   onUpdate()
   container.addEventListener('controllerchange', onChange)
@@ -89,6 +123,8 @@ function keepControl(
     registration?.removeEventListener('updatefound', onUpdate)
     container.removeEventListener('controllerchange', onChange)
     window.removeEventListener('pageshow', onShow)
+    window.removeEventListener('pagehide', stopSending, true)
+    unwatch()
   }
 }
 

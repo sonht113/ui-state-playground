@@ -40,6 +40,8 @@ Claude Desktop: mở **Settings → Developer → Edit Config**, dán vào, rồ
 
 Mã dùng một lần và hết hạn sau 2 phút. Đừng gửi mã cho Claude. Nếu trình duyệt hỏi quyền truy cập ứng dụng trên máy, chọn **Cho phép**.
 
+Safari chặn trang HTTPS nối tới Claude trên máy. App chạy ở `localhost` thì không bị, còn app đặt trên HTTPS thì ghép bằng Chrome hoặc Firefox.
+
 ## 3. Nhờ Claude
 
 Thử các câu này:

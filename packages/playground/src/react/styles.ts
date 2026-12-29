@@ -54,6 +54,7 @@ button.primary.danger { color: #fff; background: #b91c1c; border-color: #b91c1c;
 button.square { width: 34px; padding: 0; }
 button[aria-pressed="true"] { color: var(--accent); background: var(--tint); border-color: var(--accent); }
 :focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
+.panel:focus { outline: none; }
 a { color: var(--accent); }
 .icon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
