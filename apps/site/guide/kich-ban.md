@@ -77,6 +77,57 @@ responses: [{ status: 403, body: { code: 'FORBIDDEN' } }],
 
 Giá trị trong `params` luôn là chuỗi, vì nó nằm trên đường dẫn.
 
+## Thêm, sửa và xóa dữ liệu
+
+Một phản hồi thành công có thể làm danh sách đổi theo, giống server thật:
+
+```ts
+rules: [
+  { endpoint: 'users.create', responses: [{ status: 201, add: { fixture: 'users' } }], afterLast: 'repeatLast' },
+  { endpoint: 'users.update', responses: [{ status: 200, update: { fixture: 'users' } }], afterLast: 'repeatLast' },
+  { endpoint: 'users.delete', responses: [{ status: 204, remove: { fixture: 'users' } }], afterLast: 'repeatLast' },
+],
+```
+
+| Trường   | Dùng cho       | Việc xảy ra                                                             |
+| -------- | -------------- | ----------------------------------------------------------------------- |
+| `add`    | `POST`         | Thêm một dòng từ dữ liệu app gửi lên. Không có `id` thì tự đặt `id` mới |
+| `update` | `PUT`, `PATCH` | Sửa các trường app gửi lên, trường khác giữ nguyên                      |
+| `remove` | `DELETE`       | Xóa dòng đó                                                             |
+
+Dòng cần sửa hoặc xóa là dòng có `id` trùng với tham số cuối trên đường dẫn, ví dụ `42` trong `/api/users/42`. Không có dòng đó thì app nhận 404.
+
+`add` và `update` trả về dòng vừa lưu. Muốn trả về thứ khác thì ghi `body` hoặc `fixture`, hoặc dùng status 204 để không trả về gì.
+
+Muốn thử lưu lỗi rồi thử lại, đặt lượt lỗi trước:
+
+```ts
+responses: [
+  { status: 422, body: { code: 'EMAIL_TAKEN' } },
+  { status: 201, add: { fixture: 'users' } },
+],
+```
+
+Dữ liệu gõ vào form chỉ nằm trong tab đang mở. Nó không có trong file chia sẻ, và mất khi bấm **Chạy lại** hoặc tải lại trang.
+
+### Form gửi lên khác cấu trúc dữ liệu
+
+Form thường gửi ít trường hơn một dòng dữ liệu, hoặc bọc trong object khác. Thêm `toRow` vào khai báo API để đổi:
+
+```ts
+'users.create': {
+  method: 'POST',
+  path: '/api/users',
+  toRow: (input) => ({
+    active: true,
+    joinedAt: new Date().toISOString(),
+    ...(input as { name: string; email: string }),
+  }),
+},
+```
+
+API trả về dòng đã lưu trong object khác thì dùng `respond`, ví dụ `respond: ([row]) => ({ data: row })`.
+
 ## API không trả thẳng một danh sách
 
 `fixture` gửi nguyên các dòng dữ liệu. Nếu API thật bọc trong object, hoặc có tìm kiếm và phân trang, thêm `respond` vào khai báo API:
@@ -117,4 +168,6 @@ Playground kiểm tra kịch bản khi khởi động và nói rõ chỗ sai.
 | `status`          | 200 đến 599. 204, 205 và 304 không có nội dung                              |
 | `delayMs`         | 0 đến 10000                                                                 |
 | `body`, `fixture` | Chỉ dùng một trong hai                                                      |
-| `remove`          | Chỉ cho API `DELETE` trả 204. `id` phải trùng với giá trị trong `params`    |
+| `add`             | Chỉ cho API `POST` trả 2xx                                                  |
+| `update`          | Chỉ cho API `PUT`, `PATCH` trả 2xx, đường dẫn có tham số                    |
+| `remove`          | Chỉ cho API `DELETE` trả 204. Có `id` thì phải trùng giá trị trong `params` |

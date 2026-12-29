@@ -1,5 +1,5 @@
 import type { ApiEndpoint, PlaygroundConfig } from '@ui-state-playground/core'
-import { pageOfUsers, type User } from '../shared/users.ts'
+import { newUser, pageOfUsers, type User, type UserInput } from '../shared/users.ts'
 import { queryClient } from './api.ts'
 import { toUser } from './people.ts'
 import { scenarios } from './scenarios.ts'
@@ -26,6 +26,13 @@ export const config: PlaygroundConfig = {
         label: 'Chi tiết thành viên',
         respond: (rows, { params }) => users(rows).find(({ id }) => String(id) === params.id),
       },
+      'users.create': {
+        method: 'POST',
+        path: '/api/users',
+        label: 'Thêm thành viên',
+        toRow: (input) => newUser(input as UserInput),
+      },
+      'users.update': { method: 'PATCH', path: '/api/users/:id', label: 'Sửa thành viên' },
       'users.delete': { method: 'DELETE', path: '/api/users/:id', label: 'Xóa thành viên' },
       'stats.total': {
         method: 'GET',

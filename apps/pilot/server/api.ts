@@ -1,5 +1,5 @@
 import type { FakeApi } from '../../../tests/support/serve.ts'
-import { pageOfUsers, type Role, type User } from '../shared/users.ts'
+import { newUser, pageOfUsers, type Role, type User, type UserInput } from '../shared/users.ts'
 
 const LAST = ['An', 'Bình', 'Chi', 'Dũng', 'Giang', 'Hà']
 const roleOf = (id: number): Role => (id === 1 ? 'owner' : id % 6 === 0 ? 'admin' : 'member')
@@ -25,7 +25,7 @@ export function createApi(): FakeApi {
     reset: () => {
       users = seed()
     },
-    api: (req, url) => {
+    api: (req, url, body) => {
       const notFound = { status: 404, body: { code: 'NOT_FOUND' } }
       const id = /^\/api\/users\/(\d+)$/.exec(url.pathname)?.[1]
       const user = users.find((item) => String(item.id) === id)
@@ -35,6 +35,20 @@ export function createApi(): FakeApi {
         if (user.role === 'owner') return { status: 403, body: { code: 'FORBIDDEN' } }
         users = users.filter((item) => item !== user)
         return { status: 204 }
+      }
+      if (req.method === 'POST' && url.pathname === '/api/users') {
+        const created = {
+          ...newUser(body as UserInput),
+          id: Math.max(...users.map((u) => u.id)) + 1,
+        }
+        users = [...users, created]
+        return { status: 201, body: created }
+      }
+      if (req.method === 'PATCH') {
+        if (!user) return notFound
+        const changed = { ...user, ...(body as Partial<UserInput>) }
+        users = users.map((item) => (item === user ? changed : item))
+        return { status: 200, body: changed }
       }
       if (req.method !== 'GET') return notFound
       if (id) return user ? { status: 200, body: user } : notFound

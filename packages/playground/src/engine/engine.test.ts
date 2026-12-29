@@ -9,6 +9,8 @@ const endpoints: Record<string, ApiEndpoint> = {
   'users.detail': { method: 'GET', path: '/api/users/:id' },
   'users.me': { method: 'GET', path: '/api/users/me' },
   'users.delete': { method: 'DELETE', path: '/api/users/:id' },
+  'users.create': { method: 'POST', path: '/api/users' },
+  'users.update': { method: 'PUT', path: '/api/users/:id' },
   'stats.total': { method: 'GET', path: '/api/stats/total' },
 }
 const sample = JSON.parse(readFileSync('docs/delete-retry.v1.json', 'utf8'))
@@ -220,4 +222,156 @@ test('keeps the log short', async () => {
   for (let i = 0; i < 205; i++) await list()
   expect(getLog()).toHaveLength(200)
   expect(getLog().at(-1)?.turn).toBe(205)
+})
+
+const users = { fixture: 'users' }
+const always = (endpoint: string, response: object, params?: object) => ({
+  endpoint,
+  ...(params && { params }),
+  responses: [response],
+  afterLast: 'repeatLast',
+})
+/** `rows` replaces the two people. */
+function startWriting(
+  { rows = sample.fixtures.users, ...responses }: { rows?: object[] } & Record<string, unknown>,
+  hooks: Record<string, Partial<ApiEndpoint>> = {},
+) {
+  const { create, update } = {
+    create: { status: 201, add: users },
+    update: { status: 200, update: users },
+    ...responses,
+  } as Record<string, object>
+  const custom = Object.fromEntries(
+    Object.entries(endpoints).map(([alias, endpoint]) => [alias, { ...endpoint, ...hooks[alias] }]),
+  )
+  const engine = start(
+    {
+      ...sample,
+      fixtures: { users: rows },
+      rules: [
+        sample.rules[0],
+        always('users.create', create!),
+        always('users.update', update!),
+        always('users.delete', { status: 204, remove: users }),
+      ],
+    },
+    custom,
+  )
+  const write = (method: string, path: string, body?: unknown, signal?: AbortSignal) =>
+    engine.handle({
+      method,
+      url: new URL(path, ORIGIN).href,
+      signal,
+      readBody: async () => body,
+    })
+  return { ...engine, write }
+}
+
+test('adds, updates and removes rows, and answers with the saved row', async () => {
+  const { write, send, list, countRows, reset } = startWriting({})
+  expect(await write('POST', '/api/users', { name: 'Thu Hà' })).toEqual({
+    status: 201,
+    body: { id: 43, name: 'Thu Hà' },
+  })
+  expect(await write('PUT', '/api/users/43', { id: 7, email: 'ha@test.example' })).toEqual({
+    status: 200,
+    body: { id: 43, name: 'Thu Hà', email: 'ha@test.example' },
+  })
+  expect(await list()).toEqual([7, 42, 43])
+  expect(await send('DELETE', '/api/users/43')).toEqual({ status: 204 })
+  expect(await send('DELETE', '/api/users/7')).toEqual({ status: 204 })
+  expect(await list()).toEqual([42])
+  // A server does not give an id out twice.
+  expect((await write('POST', '/api/users', {})).body).toEqual({ id: 44 })
+  reset()
+  expect(countRows()).toEqual({ users: 2 })
+  expect((await write('POST', '/api/users', {})).body).toEqual({ id: 43 })
+})
+
+test('answers 404 for a row that is not there, and 400 when nothing readable was sent', async () => {
+  const { write, send, list, getLog } = startWriting({})
+  const missing = { status: 404, body: { code: 'NOT_FOUND' } }
+  expect(await write('PUT', '/api/users/9', { name: 'x' })).toEqual(missing)
+  expect(await send('DELETE', '/api/users/9')).toEqual(missing)
+  for (const body of [undefined, null, 'text', [{}]]) {
+    expect(await write('POST', '/api/users', body)).toEqual({
+      status: 400,
+      body: { code: 'MOCK_UNREADABLE' },
+    })
+  }
+  expect(await list()).toEqual([7, 42])
+  expect(
+    getLog()
+      .slice(0, 3)
+      .map(({ status }) => status),
+  ).toEqual([404, 404, 400])
+})
+
+test.each<[string, object[], unknown, unknown]>([
+  ['the first row', [], undefined, 1],
+  ['numbers', [{ id: 3 }], undefined, 4],
+  ['numbers kept as text', [{ id: '3' }], undefined, '4'],
+  ['other text', [{ id: 'ab' }, { id: 'new-1' }], undefined, 'new-2'],
+  ['an id made by the app', [{ id: 'ab' }], 'cd', 'cd'],
+  ['an id that is taken', [{ id: 3 }], 3, 4],
+  ['an empty id', [{ id: 3 }], 0, 4],
+])('picks an id: %s', async (_name, rows, id, expected) => {
+  const { write } = startWriting({ rows })
+  expect((await write('POST', '/api/users', { id })).body).toEqual({ id: expected })
+})
+
+test('the app shapes what is kept and what is answered', async () => {
+  const joinedAt = new Date(0)
+  const { write, send } = startWriting(
+    {},
+    {
+      'users.create': {
+        toRow: (input) => ({ joinedAt, ...(input as { user: object }).user }),
+        respond: ([row]) => ({ data: row }),
+      },
+      'users.update': {
+        toRow: (_input, { row, params }) => ({ name: `${row?.name} (${params.id})` }),
+      },
+    },
+  )
+  const row = { id: 43, name: 'Thu Hà', joinedAt: '1970-01-01T00:00:00.000Z' }
+  expect(await write('POST', '/api/users', { user: { name: 'Thu Hà' } })).toEqual({
+    status: 201,
+    body: { data: row },
+  })
+  expect((await write('PUT', '/api/users/7')).body).toEqual({ id: 7, name: 'Minh Anh (7)' })
+  expect((await send('GET', '/api/users')).body).toHaveLength(3)
+})
+
+test.each([
+  ['a body', { status: 200, add: users, body: { ok: true } }, { status: 200, body: { ok: true } }],
+  ['no content', { status: 204, add: users }, { status: 204 }],
+])('answers with %s when the scenario says so', async (_name, create, expected) => {
+  const { write, countRows } = startWriting({ create })
+  expect(await write('POST', '/api/users', { name: 'x' })).toEqual(expected)
+  expect(countRows()).toEqual({ users: 3 })
+})
+
+test('a cancelled request adds nothing, and nothing sent ends up in the scenario', async () => {
+  const slow = startWriting({ create: { status: 201, delayMs: 100, add: users } })
+  const controller = new AbortController()
+  const cancelled = slow.write('POST', '/api/users', { name: 'x' }, controller.signal)
+  cancelled.catch(() => {})
+  await vi.advanceTimersByTimeAsync(50)
+  controller.abort()
+  await expect(cancelled).rejects.toThrow()
+  await vi.runAllTimersAsync()
+  expect(slow.countRows()).toEqual({ users: 2 })
+
+  const { write, getLog } = startWriting({})
+  await write('POST', '/api/users', { name: 'bi-mat' })
+  expect(JSON.stringify(getLog())).not.toContain('bi-mat')
+})
+
+test('only reads what was sent when it is needed', async () => {
+  const { handle } = start(withRules(always('users.create', { status: 422 })))
+  const readBody = vi.fn(async () => ({}))
+  const url = `${ORIGIN}/api/users`
+  expect(await handle({ method: 'POST', url, readBody })).toEqual({ status: 422 })
+  expect(readBody).not.toHaveBeenCalled()
 })

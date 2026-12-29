@@ -1,6 +1,8 @@
 import {
+  changeOf,
   parseScenarioFile,
   pathParams,
+  pathSegments,
   type Endpoints,
   type Scenario,
   type ScenarioError,
@@ -17,8 +19,11 @@ export type ResponseForm = {
   /** `none`, `body` or `fixture:<name>`. */
   content: string
   body: string
-  /** Removes the row whose id is the value of this path param. */
-  remove: { fixture: string; param: string } | null
+  /**
+   * The list that a request adds to, changes or removes from, depending on its method. `param`
+   * holds the id of the row to remove, when the rule is for one row.
+   */
+  change: { fixture: string; param?: string } | null
 }
 export type RuleForm = {
   key: number
@@ -44,6 +49,8 @@ export type ScenarioForm = {
 
 let lastKey = 0
 const newKey = () => ++lastKey
+/** Start of `ResponseForm.content` when it is a list. */
+const FIXTURE = 'fixture:'
 const pretty = (value: unknown) => JSON.stringify(value, null, 2)
 
 export const newResponse = (): ResponseForm => ({
@@ -52,7 +59,7 @@ export const newResponse = (): ResponseForm => ({
   delayMs: '0',
   content: 'none',
   body: '{\n  "code": "ERROR"\n}',
-  remove: null,
+  change: null,
 })
 
 export const newRule = (endpoint: string): RuleForm => ({
@@ -72,15 +79,16 @@ export function editFixture(text: string, { rows }: FixtureForm): FixtureForm {
 }
 
 function toResponseForm(response: ScenarioResponse, params: Record<string, string>): ResponseForm {
-  const { status, delayMs, body, fixture, remove } = response
+  const { status, delayMs, body, fixture, add, update, remove } = response
   const param = Object.keys(params).find((name) => params[name] === String(remove?.id))
+  const change = add ?? update ?? remove
   return {
     ...newResponse(),
     status: String(status),
     delayMs: String(delayMs),
-    content: fixture !== undefined ? `fixture:${fixture}` : body !== undefined ? 'body' : 'none',
+    content: fixture !== undefined ? `${FIXTURE}${fixture}` : body !== undefined ? 'body' : 'none',
     ...(body !== undefined && { body: pretty(body) }),
-    remove: remove && param ? { fixture: remove.fixture, param } : null,
+    change: change ? { fixture: change.fixture, param } : null,
   }
 }
 
@@ -124,6 +132,26 @@ function toNumber(text: string) {
   return Number.isFinite(value) ? value : text
 }
 
+/**
+ * The list an API most likely works on: the one shown by the GET with the most similar path, such
+ * as `/api/users` for `/api/users/:id`.
+ */
+export function listFor(form: ScenarioForm, endpoints: Endpoints, alias: string) {
+  const segmentsOf = (name: string) => pathSegments(endpoints[name]?.path ?? '')
+  const own = segmentsOf(alias)
+  const [best] = form.rules
+    .flatMap(({ endpoint, responses }) => {
+      const shown = responses.find(({ content }) => content.startsWith(FIXTURE))
+      if (!shown || endpoints[endpoint]?.method !== 'GET') return []
+      const other = segmentsOf(endpoint)
+      const differs = own.findIndex((segment, index) => segment !== other[index])
+      const shared = differs === -1 ? own.length : differs
+      return [{ shared, fixture: shown.content.slice(FIXTURE.length) }]
+    })
+    .toSorted((a, b) => b.shared - a.shared)
+  return best?.fixture ?? Object.keys(form.fixtures)[0]
+}
+
 const idOf = (row: unknown) => (row as { id?: unknown } | null)?.id
 
 /** Checks the whole form with the same rules as a scenario file. */
@@ -142,7 +170,7 @@ export function checkForm(form: ScenarioForm, endpoints: Endpoints): ScenarioRes
     ) as Record<string, string>
 
     const responses = rule.responses.map((response, index) => {
-      const { status, delayMs, content, remove } = response
+      const { status, delayMs, content, change } = response
       const path = `rules[${ruleIndex}].responses[${index}]`
       const result: Record<string, unknown> = {
         status: toNumber(status),
@@ -153,16 +181,14 @@ export function checkForm(form: ScenarioForm, endpoints: Endpoints): ScenarioRes
         if (error) errors.push({ path: `${path}.body`, message: error })
         result.body = value ?? null
       } else if (content !== 'none') {
-        result.fixture = content.slice('fixture:'.length)
+        result.fixture = content.slice(FIXTURE.length)
       }
-      if (remove) {
-        const id = params[remove.param]
-        if (!id) {
-          const message = `Điền ${remove.param} của API này trước, để biết xóa dòng nào.`
-          errors.push({ path: `${path}.remove.id`, message })
-        }
-        const row = form.fixtures[remove.fixture]?.rows.find((item) => String(idOf(item)) === id)
-        result.remove = { fixture: remove.fixture, id: idOf(row) ?? id ?? '' }
+      const kind = changeOf(endpoints[rule.endpoint]?.method)
+      if (change && kind) {
+        const { fixture, param } = change
+        const id = kind === 'remove' && param ? params[param] : undefined
+        const row = form.fixtures[fixture]?.rows.find((item) => String(idOf(item)) === id)
+        result[kind] = { fixture, ...(id && { id: idOf(row) ?? id }) }
       }
       return result
     })

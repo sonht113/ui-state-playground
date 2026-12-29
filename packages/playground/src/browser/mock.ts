@@ -1,6 +1,7 @@
 import { http, HttpResponse, type JsonBodyType } from 'msw'
 import { setupWorker } from 'msw/browser'
 import type { Session } from '../session.ts'
+import { readBody } from './body.ts'
 
 // Set once on start, from the address where the app serves the worker.
 let workerUrl = '/mockServiceWorker.js'
@@ -196,7 +197,12 @@ export async function startMock(options: {
   const worker = setupWorker(
     http.all(`${options.baseUrl}*`, async ({ request }) => {
       try {
-        const { status, body } = await options.handle({ method: request.method, url: request.url })
+        const { method, url } = request
+        const { status, body } = await options.handle({
+          method,
+          url,
+          readBody: () => readBody(request),
+        })
         return body === undefined
           ? new HttpResponse(null, { status })
           : HttpResponse.json(body as JsonBodyType, { status })

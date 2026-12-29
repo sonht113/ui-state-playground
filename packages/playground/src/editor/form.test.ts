@@ -1,11 +1,24 @@
 import { parseScenario, type Endpoints, type Scenario } from '@ui-state-playground/contracts'
 import { expect, test } from 'vitest'
 import sample from '../../../../docs/delete-retry.v1.json'
-import { checkForm, editFixture, newResponse, toForm, type ScenarioForm } from './form.ts'
+import {
+  checkForm,
+  editFixture,
+  listFor,
+  newResponse,
+  newRule,
+  toForm,
+  type ScenarioForm,
+} from './form.ts'
 
 const endpoints: Endpoints = {
   'users.list': { method: 'GET', path: '/api/users' },
   'users.delete': { method: 'DELETE', path: '/api/users/:id' },
+  'users.create': { method: 'POST', path: '/api/users' },
+  'users.update': { method: 'PUT', path: '/api/users/:id' },
+  'teams.list': { method: 'GET', path: '/api/teams' },
+  'teams.create': { method: 'POST', path: '/api/teams' },
+  login: { method: 'POST', path: '/login' },
 }
 const parsed = parseScenario(sample, endpoints)
 if (!parsed.ok) throw new Error('bad sample')
@@ -71,6 +84,53 @@ test('the row to remove follows the param', () => {
   })
 })
 
+test('without a param any row can be removed', () => {
+  const result = edited(({ deletes }) => {
+    deletes.params = {}
+  })
+  if (!result.ok) throw new Error(JSON.stringify(result.errors))
+  expect(result.scenario.rules[1]).not.toHaveProperty('params')
+  expect(result.scenario.rules[1]?.responses[1]?.remove).toEqual({ fixture: 'users' })
+})
+
+test('adding and updating survive the form, with or without an id in the rule', () => {
+  const users = { fixture: 'users' }
+  const rule = (endpoint: string, response: object, params?: object) => ({
+    endpoint,
+    ...(params && { params }),
+    responses: [{ delayMs: 0, ...response }],
+    afterLast: 'repeatLast',
+  })
+  const parsed = parseScenario(
+    {
+      ...scenario,
+      rules: [
+        rule('users.create', { status: 201, add: users }),
+        rule('users.update', { status: 200, update: users }, { id: '7' }),
+        rule('users.delete', { status: 204, remove: users }, { id: '7' }),
+      ],
+    },
+    endpoints,
+  )
+  if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors))
+  expect(checkForm(toForm(parsed.scenario, scenario.id), endpoints)).toEqual(parsed)
+})
+
+test('suggests the list that is shown at the most similar path', () => {
+  const form = toForm(scenario, 'draft')
+  const teams = newRule('teams.list')
+  teams.responses = [{ ...newResponse(), status: '200', content: 'fixture:teams' }]
+  form.rules.unshift(teams)
+  form.fixtures = { teams: { text: '[]', rows: [] }, ...form.fixtures }
+  expect(listFor(form, endpoints, 'users.create')).toBe('users')
+  expect(listFor(form, endpoints, 'users.delete')).toBe('users')
+  expect(listFor(form, endpoints, 'teams.create')).toBe('teams')
+  form.rules = []
+  expect(listFor(form, endpoints, 'login')).toBe('teams')
+  form.fixtures = {}
+  expect(listFor(form, endpoints, 'login')).toBeUndefined()
+})
+
 test.each<[string, Parameters<typeof edited>[0], Record<string, string>]>([
   [
     'numbers',
@@ -112,15 +172,6 @@ test.each<[string, Parameters<typeof edited>[0], Record<string, string>]>([
       success.status = '200'
     },
     { 'rules[1].responses[1].remove': 'Chỉ dùng được với phản hồi 204 của endpoint DELETE.' },
-  ],
-  [
-    'removing without a param',
-    ({ deletes }) => {
-      deletes.params = {}
-    },
-    {
-      'rules[1].responses[1].remove.id': 'Điền id của API này trước, để biết xóa dòng nào.',
-    },
   ],
   [
     'removing a row that is gone',

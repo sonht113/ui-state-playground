@@ -1,17 +1,29 @@
 import {
   assertEndpoints,
+  NO_BODY_STATUSES,
+  pathParams,
   pathSegments,
   type Endpoint,
   type FixtureRow,
   type Scenario,
 } from '@ui-state-playground/contracts'
+import { createRows } from './rows.ts'
 
 export type ApiEndpoint = Endpoint & {
   /**
    * Builds the body from the current fixture rows, the way the real API would.
-   * Without it the rows are sent as they are. Return undefined to answer 404.
+   * Without it the rows are sent as they are. Return undefined to answer 404. After adding or
+   * updating a row it gets only that row.
    */
   respond?(rows: FixtureRow[], request: { url: URL; params: Record<string, string> }): unknown
+  /**
+   * Turns what the app sent into fields of a fixture row, for responses that add or update one.
+   * Without it they are taken as they are. `row` is the row being updated.
+   */
+  toRow?(
+    input: unknown,
+    request: { url: URL; params: Record<string, string>; row?: FixtureRow },
+  ): object
 }
 
 export type Api = {
@@ -20,7 +32,13 @@ export type Api = {
   endpoints: Record<string, ApiEndpoint>
 }
 
-export type MockRequest = { method: string; url: string; signal?: AbortSignal }
+export type MockRequest = {
+  method: string
+  url: string
+  signal?: AbortSignal
+  /** What the app sent. Only read when it ends up in a row. */
+  readBody?: () => Promise<unknown>
+}
 
 export type MockReply = {
   status: number
@@ -81,6 +99,10 @@ function matchSegments(expected: string[], actual: string[]) {
   return params
 }
 
+/** The id of the row that a request is about, for example 42 in `/api/users/42`. */
+const idIn = (path: string, params: ReadonlyMap<string, string>) =>
+  params.get(pathParams(path).at(-1) ?? '')
+
 function decode(segment: string) {
   try {
     return decodeURIComponent(segment)
@@ -115,7 +137,7 @@ export function createEngine(api: Api, scenario: Scenario, onLog?: () => void) {
 
   const startSession = () => ({
     turns: new Map<Rule, number>(),
-    fixtures: new Map<string, FixtureRow[]>(Object.entries(original.fixtures)),
+    rows: createRows(original.fixtures),
     log: [] as LogEntry[],
     logged: 0,
     ended: new AbortController(),
@@ -123,11 +145,12 @@ export function createEngine(api: Api, scenario: Scenario, onLog?: () => void) {
   let session = startSession()
 
   /** Rejects when the request is cancelled or the scenario is reset while it waits. */
-  async function handle({ method, url: address, signal }: MockRequest): Promise<MockReply> {
+  async function handle(request: MockRequest): Promise<MockReply> {
+    const { method, url: address, signal, readBody } = request
     const url = new URL(address)
     // Kept for the whole request, so one that outlives a reset cannot touch the new session.
     const own = session
-    const { turns, fixtures, log, ended } = own
+    const { turns, rows, log, ended } = own
     const write = (entry: Omit<LogEntry, 'id' | 'at'>) => {
       log.push({ id: ++own.logged, at: Date.now(), ...entry })
       if (log.length > LOG_LIMIT) log.shift()
@@ -155,40 +178,59 @@ export function createEngine(api: Api, scenario: Scenario, onLog?: () => void) {
       rule.responses[turn - 1] ?? (rule.afterLast === 'repeatLast' ? rule.responses.at(-1) : null)
     if (!response) return block('MOCK_EXHAUSTED', alias, turn)
 
+    const { status, body, fixture, add, update, remove } = response
+    let input: unknown
     try {
+      if (add || update) input = await readBody?.()
       await wait(response.delayMs, signal ? AbortSignal.any([signal, ended.signal]) : ended.signal)
     } catch (reason) {
       write({ endpoint: alias, turn, status: null, outcome: 'cancelled' })
       throw reason
     }
 
-    const { status, body, fixture, remove } = response
-    if (remove) {
-      const rows = fixtures.get(remove.fixture) ?? []
-      fixtures.set(
-        remove.fixture,
-        rows.filter((row) => row.id !== remove.id),
-      )
-    }
     const answer = (reply: MockReply) => {
       write({ endpoint: alias, turn, status: reply.status, outcome: 'answered' })
       return reply
     }
-    // Copied, so the caller cannot change the data of later responses.
-    if (fixture !== undefined) {
-      const rows = structuredClone(fixtures.get(fixture) ?? [])
-      const respond = api.endpoints[alias]?.respond
-      const content = respond ? respond(rows, { url, params: Object.fromEntries(params) }) : rows
-      if (content === undefined) return answer({ status: 404, body: { code: 'NOT_FOUND' } })
-      return answer({ status, body: content })
+    const notFound = () => answer({ status: 404, body: { code: 'NOT_FOUND' } })
+    const { path = '/', respond, toRow } = api.endpoints[alias] ?? {}
+    const about = { url, params: Object.fromEntries(params) }
+
+    let saved: FixtureRow | undefined
+    if (remove) {
+      const row = rows.find(remove.fixture, remove.id ?? idIn(path, params))
+      if (row) rows.remove(remove.fixture, row)
+      // A rule for one row keeps its answer when that row is gone already.
+      else if (remove.id === undefined) return notFound()
+    }
+    if (add || update) {
+      const row = update && rows.find(update.fixture, idIn(path, params))
+      if (update && !row) return notFound()
+      const sent = toRow ? toRow(input, { ...about, row: structuredClone(row) }) : input
+      if (typeof sent !== 'object' || sent === null || Array.isArray(sent)) {
+        return answer({ status: 400, body: { code: 'MOCK_UNREADABLE' } })
+      }
+      // Kept the way a server would: dates become text and functions are dropped.
+      const fields = JSON.parse(JSON.stringify(sent))
+      if (add) saved = rows.add(add.fixture, fields)
+      else if (update && row) saved = rows.update(update.fixture, row, fields)
+    }
+
+    // An app usually gets back what it saved.
+    const isSilent = body !== undefined || NO_BODY_STATUSES.includes(status)
+    const one = fixture === undefined && !isSilent ? saved : undefined
+    if (fixture !== undefined || one) {
+      // Copied, so the caller cannot change the data of later responses.
+      const shown = structuredClone(one ? [one] : [...rows.get(fixture ?? '')])
+      const content = respond ? respond(shown, about) : one ? shown[0] : shown
+      return content === undefined ? notFound() : answer({ status, body: content })
     }
     return answer(body === undefined ? { status } : { status, body: structuredClone(body) })
   }
 
   return {
     handle,
-    countRows: () =>
-      Object.fromEntries([...session.fixtures].map(([name, rows]) => [name, rows.length])),
+    countRows: () => session.rows.count(),
     getLog: (): readonly LogEntry[] => [...session.log],
     /** Back to the first turn with the original rows. Waiting requests are cancelled. */
     reset() {
