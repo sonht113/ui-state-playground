@@ -6,11 +6,12 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ## [Chưa phát hành]
 
-File kịch bản dùng `add`, `update`, hoặc `remove` không có `id` chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
+File kịch bản dùng `add`, `update`, `remove` không có `id`, hoặc `networkError` chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
 
 ### Thêm
 
 - `core`: thêm và sửa dữ liệu giả như app thật. App gọi POST thì danh sách có dòng mới, gọi PUT hoặc PATCH thì dòng đó đổi theo. Trong kịch bản dùng `add` và `update`, trong panel bấm **Thành công** ở API tương ứng.
+- `core`: giả lập mất mạng. Request hỏng mà app không nhận được mã nào, như khi rớt kết nối. Trong panel có mẫu và nút chọn nhanh **Mất mạng**, trong kịch bản ghi `status: 'networkError'`.
 - `core`: `remove` không cần `id`. Khi đó API xóa đúng dòng mà app yêu cầu, kể cả dòng vừa thêm.
 - `core`: trường `toRow` cho từng API, để đổi thứ app gửi lên thành một dòng dữ liệu.
 

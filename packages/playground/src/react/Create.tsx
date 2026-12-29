@@ -10,6 +10,7 @@ import { Field } from './Field.tsx'
 const ABOUT: Record<Variant, string> = {
   empty: 'Mọi danh sách không có dòng nào.',
   slow: 'Mọi API trả lời sau 3 giây.',
+  offline: 'Mọi API mất kết nối, app không nhận được mã nào.',
   error: 'Mọi API đều lỗi, thử lại vẫn lỗi.',
   retry: 'Mỗi API lỗi ở lần gọi đầu, lần sau thì được.',
   forbidden: 'Mọi API từ chối người dùng.',
@@ -17,6 +18,7 @@ const ABOUT: Record<Variant, string> = {
 const ABOUT_ONE: Record<Variant, string> = {
   empty: 'API này trả lời là không có dòng nào.',
   slow: 'API này trả lời sau 3 giây.',
+  offline: 'API này mất kết nối, app không nhận được mã nào.',
   error: 'API này luôn lỗi, thử lại vẫn lỗi.',
   retry: 'API này lỗi ở lần gọi đầu, lần sau thì được.',
   forbidden: 'API này từ chối người dùng.',

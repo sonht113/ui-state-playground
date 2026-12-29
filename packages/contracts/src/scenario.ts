@@ -9,13 +9,14 @@ export const SCENARIO_LIMITS = {
   delayMs: 10_000,
 } as const
 
-export const NO_BODY_STATUSES: readonly number[] = [204, 205, 304]
+/** Instead of a status: the request fails without an answer, as when the connection is lost. */
+export const NETWORK_ERROR = 'networkError'
 
 const RowId = z.union([z.int(), z.string().min(1).max(100)])
 const FixtureRow = z.object({ id: RowId }).catchall(z.json())
 
 const ScenarioResponse = z.strictObject({
-  status: z.int().min(200).max(599),
+  status: z.union([z.int().min(200).max(599), z.literal(NETWORK_ERROR)]),
   delayMs: z.int().min(0).max(SCENARIO_LIMITS.delayMs).default(0),
   body: z.json().optional(),
   /** Answers with the current rows of this fixture. */
@@ -38,12 +39,15 @@ const Rule = z.strictObject({
   afterLast: z.enum(['repeatLast', 'block']),
 })
 
+export type Status = z.infer<typeof ScenarioResponse>['status']
+export const NO_BODY_STATUSES: readonly Status[] = [204, 205, 304, NETWORK_ERROR]
+
 type ChangeKind = 'add' | 'update' | 'remove'
 
-const isSuccess = (status: number) => status >= 200 && status < 300
+const isSuccess = (status: Status) => typeof status === 'number' && status >= 200 && status < 300
 const CHANGES: Record<
   ChangeKind,
-  { methods: readonly Method[]; fits: (status: number) => boolean; message: string }
+  { methods: readonly Method[]; fits: (status: Status) => boolean; message: string }
 > = {
   add: {
     methods: ['POST'],
@@ -133,6 +137,13 @@ function describe(issue: z.core.$ZodIssue): ScenarioError[] {
         'Tên chỉ gồm chữ không dấu và số, dài tối đa 64 ký tự. id của scenario dùng thêm được dấu -.',
       )
     case 'invalid_union':
+      if (issue.path[0] === 'rules' && issue.path.at(-1) === 'status') {
+        // What is wrong with it as a number helps most.
+        const [asNumber = []] = issue.errors
+        return asNumber.flatMap((e) =>
+          describe({ ...e, path: issue.path, input: issue.input } as z.core.$ZodIssue),
+        )
+      }
       return at('Phải là số nguyên hoặc chuỗi khác rỗng, dài tối đa 100 ký tự.')
     default:
       return at('Giá trị không hợp lệ.')
@@ -191,7 +202,8 @@ function checkReferences({ fixtures, rules }: Scenario, endpoints: Endpoints): S
       }
       if (NO_BODY_STATUSES.includes(status)) {
         const name = body !== undefined ? 'body' : fixture !== undefined ? 'fixture' : undefined
-        if (name) report(field(name), `Phản hồi ${status} không được có nội dung.`)
+        const what = status === NETWORK_ERROR ? 'Mất mạng thì' : `Phản hồi ${status}`
+        if (name) report(field(name), `${what} không được có nội dung.`)
       }
       if (fixture !== undefined && !idsOf.has(fixture)) {
         report(field('fixture'), `Không có fixture "${fixture}".`)

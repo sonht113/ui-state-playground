@@ -1,15 +1,16 @@
 import type { Endpoints } from '@ui-state-playground/contracts'
 import type { LogEntry } from '../engine/engine.ts'
+import { describeStatus, isFailure } from '../status.ts'
 import { describeApi } from './describe.ts'
 import { Name } from './Name.tsx'
 
 const time = new Intl.DateTimeFormat('vi', { timeStyle: 'medium' })
 
-export const isGood = ({ status }: LogEntry) => !!status && status < 400
+export const isGood = ({ status }: LogEntry) => !isFailure(status)
 
 export function describeEntry({ endpoint, turn, status, outcome }: LogEntry) {
   if (outcome === 'cancelled') return 'đã hủy'
-  if (outcome === 'answered') return String(status)
+  if (outcome === 'answered') return describeStatus(status)
   if (!endpoint) return `${status}, API chưa khai báo`
   return turn ? `${status}, đã hết lượt` : `${status}, ngoài kịch bản`
 }

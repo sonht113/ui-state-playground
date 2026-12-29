@@ -61,6 +61,16 @@ fixtures: { users: [] },
 responses: [{ status: 200, fixture: 'users', delayMs: 3000 }],
 ```
 
+### Mất mạng
+
+```ts
+responses: [{ status: 'networkError' }],
+```
+
+Request hỏng như khi rớt kết nối: `fetch` báo lỗi, app không nhận được mã nào. Thêm `delayMs: 10000` để giống lúc chờ lâu rồi mới đứt.
+
+`navigator.onLine` vẫn là `true`, nên app nào dựa vào đó để hiện thông báo mất mạng thì tắt mạng trong DevTools của trình duyệt.
+
 ### Không có quyền
 
 ```ts
@@ -158,16 +168,16 @@ Nhiều API có thể đọc chung một fixture. Xóa một người ở danh s
 
 Playground kiểm tra kịch bản khi khởi động và nói rõ chỗ sai.
 
-| Trường            | Quy tắc                                                                     |
-| ----------------- | --------------------------------------------------------------------------- |
-| `id`              | Chữ thường không dấu, số và dấu `-`, tối đa 64 ký tự                        |
-| `name`            | Tối đa 120 ký tự                                                            |
-| `fixtures`        | Tên bắt đầu bằng chữ thường, tối đa 1000 dòng. Mỗi dòng có `id` không trùng |
-| `rules`           | 1 đến 50 rule. Hai rule không được khớp cùng một request                    |
-| `responses`       | 1 đến 10 lượt                                                               |
-| `status`          | 200 đến 599. 204, 205 và 304 không có nội dung                              |
-| `delayMs`         | 0 đến 10000                                                                 |
-| `body`, `fixture` | Chỉ dùng một trong hai                                                      |
-| `add`             | Chỉ cho API `POST` trả 2xx                                                  |
-| `update`          | Chỉ cho API `PUT`, `PATCH` trả 2xx, đường dẫn có tham số                    |
-| `remove`          | Chỉ cho API `DELETE` trả 204. Có `id` thì phải trùng giá trị trong `params` |
+| Trường            | Quy tắc                                                                         |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `id`              | Chữ thường không dấu, số và dấu `-`, tối đa 64 ký tự                            |
+| `name`            | Tối đa 120 ký tự                                                                |
+| `fixtures`        | Tên bắt đầu bằng chữ thường, tối đa 1000 dòng. Mỗi dòng có `id` không trùng     |
+| `rules`           | 1 đến 50 rule. Hai rule không được khớp cùng một request                        |
+| `responses`       | 1 đến 10 lượt                                                                   |
+| `status`          | 200 đến 599, hoặc `'networkError'`. 204, 205, 304 và mất mạng không có nội dung |
+| `delayMs`         | 0 đến 10000                                                                     |
+| `body`, `fixture` | Chỉ dùng một trong hai                                                          |
+| `add`             | Chỉ cho API `POST` trả 2xx                                                      |
+| `update`          | Chỉ cho API `PUT`, `PATCH` trả 2xx, đường dẫn có tham số                        |
+| `remove`          | Chỉ cho API `DELETE` trả 204. Có `id` thì phải trùng giá trị trong `params`     |

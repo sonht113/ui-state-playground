@@ -84,11 +84,13 @@ test('a report is only complete with everything the tester has to say', () => {
   const entry = { at: 0, endpoint: 'users.delete', outcome: 'answered' } as const
   const log = Array.from({ length: 22 }, (_, id) => ({ ...entry, id, turn: id + 1, status: 500 }))
   const other = { ...entry, id: 99, turn: null, status: 501, outcome: 'blocked' } as const
-  const calls = [...log, { ...other, endpoint: 'users.list' }, { ...other, endpoint: null }]
+  const lost = { ...entry, id: 98, turn: 23, status: 'networkError' } as const
+  const calls = [...log, lost, { ...other, endpoint: 'users.list' }, { ...other, endpoint: null }]
   const text = toReportText(full, scenario, calls, endpoints)
   expect(text).toContain('Bản build: abc123')
   expect(text).toContain('File đính kèm: users-delete-retry.v1.json')
-  expect(text).toContain('(bỏ 4 lần gọi đầu)\n- Xóa thành viên (users.delete), lượt 5: 500')
+  expect(text).toContain('(bỏ 5 lần gọi đầu)\n- Xóa thành viên (users.delete), lượt 6: 500')
+  expect(text).toContain('lượt 23: mất mạng')
   expect(text).toContain('- users.list: 501\n- API chưa khai báo: 501')
   // Names in the data stay in the file.
   expect(text).not.toContain('Lan Hương')

@@ -26,7 +26,7 @@ lỗi 500, mạng chậm, danh sách rỗng, không có quyền.
 ## Làm được gì
 
 - **Đổi trạng thái bằng một lần bấm.** Chọn một kịch bản, app đổi theo ngay. Không sửa code, không cần backend.
-- **Tự tạo tình huống.** Chọn mẫu có sẵn (rỗng, chậm 3 giây, lỗi 500, lỗi rồi thử lại được, 403) hoặc tự soạn từng API trả về gì.
+- **Tự tạo tình huống.** Chọn mẫu có sẵn (rỗng, chậm 3 giây, mất mạng, lỗi 500, lỗi rồi thử lại được, 403) hoặc tự soạn từng API trả về gì.
 - **Biết app đã gọi gì.** Nhật ký ghi từng lượt gọi API và mã trả về, kể cả khi app tự gọi lại.
 - **Gửi lỗi cho dev bằng một file.** Dev nhập file là mở lại đúng tình huống QC gặp.
 - **Nhờ Claude chọn giúp.** Bạn nói muốn xem gì, Claude đề xuất một kịch bản đã có, bạn xác nhận thì tab mới đổi. Không bắt buộc.

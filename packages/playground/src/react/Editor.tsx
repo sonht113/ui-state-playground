@@ -1,5 +1,6 @@
 import {
   changeOf,
+  NETWORK_ERROR,
   NO_BODY_STATUSES,
   pathParams,
   SCENARIO_LIMITS,
@@ -446,6 +447,7 @@ function ResponseEditor(props: ResponseEditorProps) {
   const returnsRow = change && kind !== 'remove' && !NO_BODY_STATUSES.includes(Number(status))
 
   const slow = Number(delayMs) >= SLOW_MS
+  const offline = status === NETWORK_ERROR
   const success = () => ({
     status: method === 'DELETE' ? '204' : method === 'POST' ? '201' : '200',
     content: method === 'GET' && list ? `fixture:${list}` : 'none',
@@ -483,6 +485,15 @@ function ResponseEditor(props: ResponseEditorProps) {
         ))}
         <button
           type="button"
+          aria-pressed={offline}
+          onClick={() =>
+            onChange({ ...response, status: NETWORK_ERROR, content: 'none', change: null })
+          }
+        >
+          Mất mạng
+        </button>
+        <button
+          type="button"
           aria-pressed={slow}
           onClick={() => onChange({ ...response, delayMs: slow ? '0' : String(SLOW_MS) })}
         >
@@ -496,7 +507,8 @@ function ResponseEditor(props: ResponseEditorProps) {
               {...field}
               data-focus={`status-${response.key}`}
               inputMode="numeric"
-              value={status}
+              placeholder="Không có"
+              value={offline ? '' : status}
               onChange={({ target }) => onChange({ ...response, status: target.value })}
             />
           )}
@@ -512,23 +524,25 @@ function ResponseEditor(props: ResponseEditorProps) {
           )}
         </Field>
       </div>
-      <Field label="Nội dung" error={content === 'body' ? undefined : contentError}>
-        {(field) => (
-          <select
-            {...field}
-            value={content}
-            onChange={({ target }) => onChange({ ...response, content: target.value })}
-          >
-            <option value="none">{returnsRow ? 'Dòng vừa lưu' : 'Không có'}</option>
-            <option value="body">JSON tự nhập</option>
-            {fixtures.map((name) => (
-              <option key={name} value={`fixture:${name}`}>
-                Dữ liệu {name}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
+      {!offline && (
+        <Field label="Nội dung" error={content === 'body' ? undefined : contentError}>
+          {(field) => (
+            <select
+              {...field}
+              value={content}
+              onChange={({ target }) => onChange({ ...response, content: target.value })}
+            >
+              <option value="none">{returnsRow ? 'Dòng vừa lưu' : 'Không có'}</option>
+              <option value="body">JSON tự nhập</option>
+              {fixtures.map((name) => (
+                <option key={name} value={`fixture:${name}`}>
+                  Dữ liệu {name}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      )}
       {content === 'body' && (
         <Field label="JSON trả về" error={contentError}>
           {(field) => (

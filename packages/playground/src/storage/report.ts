@@ -1,6 +1,7 @@
 import type { Endpoints, Scenario } from '@ui-state-playground/contracts'
 import { fullNameOf } from '../endpoints.ts'
 import type { LogEntry } from '../engine/engine.ts'
+import { describeStatus } from '../status.ts'
 import { fileName } from './file.ts'
 
 /** What the tester fills in or checks. */
@@ -51,7 +52,7 @@ export function toReportText(
   const { build, screen, steps, actual, expected } = report
   const shown = log.slice(-MAX_LOG)
   const calls = shown.map(({ endpoint, turn, status, outcome }) => {
-    const result = outcome === 'cancelled' ? 'đã hủy' : status
+    const result = outcome === 'cancelled' ? 'đã hủy' : describeStatus(status)
     const name = endpoint ? fullNameOf(endpoints, endpoint) : 'API chưa khai báo'
     return `- ${name}${turn ? `, lượt ${turn}` : ''}: ${result}`
   })

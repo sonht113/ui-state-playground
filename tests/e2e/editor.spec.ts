@@ -372,6 +372,16 @@ test('chọn nhanh phản hồi lỗi và chậm trong một lần bấm', async
   await first.getByRole('button', { name: 'Chậm 3 giây' }).click()
   await first.getByRole('button', { name: 'Thành công' }).click()
   await expect(first.getByLabel('Nội dung')).toHaveValue('fixture:users')
+
+  // No answer comes, so there is no status and nothing to choose. Typing one brings that back.
+  await first.getByRole('button', { name: 'Mất mạng' }).click()
+  await expect(rule(page, 'users.list: mất mạng')).toHaveCount(1)
+  await expect(first.getByLabel('Status')).toHaveValue('')
+  await expect(first.getByLabel('Nội dung')).toHaveCount(0)
+  await expect(apply(page)).toBeEnabled()
+  await first.getByLabel('Status').fill('409')
+  await expect(first.getByLabel('Nội dung')).toHaveValue('none')
+  await expect(rule(page, 'users.list: 409')).toHaveCount(1)
   await first.getByRole('button', { name: 'Lỗi 500' }).click()
   await apply(page).click()
   await expect(page.getByRole('alert')).toContainText('HTTP 500')

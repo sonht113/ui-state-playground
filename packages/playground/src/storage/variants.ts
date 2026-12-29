@@ -1,9 +1,10 @@
-import { SCENARIO_LIMITS, type Scenario } from '@ui-state-playground/contracts'
+import { NETWORK_ERROR, SCENARIO_LIMITS, type Scenario } from '@ui-state-playground/contracts'
 
 /** Situations that can be made from any scenario without writing it by hand. */
 export const VARIANTS = {
   empty: 'Danh sách rỗng',
   slow: 'Tải chậm 3 giây',
+  offline: 'Mất mạng',
   error: 'Lỗi server 500',
   retry: 'Lỗi 500, thử lại thì được',
   forbidden: 'Không có quyền 403',
@@ -32,8 +33,8 @@ export function originOf(
 }
 
 const failure = (status: number, code: string) => ({ status, delayMs: 0, body: { code } })
-const always = (status: number, code: string) => ({
-  responses: [failure(status, code)],
+const always = (response: Rule['responses'][number]) => ({
+  responses: [response],
   afterLast: 'repeatLast' as const,
 })
 
@@ -41,8 +42,9 @@ const CHANGES: Record<Exclude<Variant, 'empty'>, (rule: Rule) => Partial<Rule>> 
   slow: ({ responses }) => ({
     responses: responses.map((response) => ({ ...response, delayMs: 3000 })),
   }),
-  error: () => always(500, 'SERVER_ERROR'),
-  forbidden: () => always(403, 'FORBIDDEN'),
+  offline: () => always({ status: NETWORK_ERROR, delayMs: 0 }),
+  error: () => always(failure(500, 'SERVER_ERROR')),
+  forbidden: () => always(failure(403, 'FORBIDDEN')),
   retry: ({ responses }) => ({
     responses: [failure(500, 'SERVER_ERROR'), ...responses].slice(0, SCENARIO_LIMITS.responses),
   }),
