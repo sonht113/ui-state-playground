@@ -320,7 +320,7 @@ pnpm test:example
 pnpm test:production
 ```
 
-CI chạy Chromium làm chuẩn cho pilot. Nếu team dùng trình duyệt khác, thêm smoke test trên trình duyệt đó trước khi tuyên bố hỗ trợ. Không dùng duy nhất kết quả unit test làm bằng chứng tích hợp.
+CI chạy toàn bộ kiểm tra trên Chrome, và chạy E2E trên cả Firefox và WebKit (nhân của Safari). Không dùng duy nhất kết quả unit test làm bằng chứng tích hợp.
 
 ## 5. Lịch dự kiến và quyết định sau pilot
 

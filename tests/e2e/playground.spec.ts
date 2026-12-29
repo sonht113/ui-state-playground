@@ -69,6 +69,26 @@ test('cùng một file: UI bị lỗi mất dòng ở 500, UI đã sửa chỉ m
   await expect(log.getByRole('row').nth(3)).toContainText('users.delete1500')
 })
 
+test('tab không được báo là worker đã sẵn sàng thì tự tải lại một lần', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/')
+  await expect(rows(page)).toHaveCount(2)
+  const second = await context.newPage()
+  // What Safari does to a tab that opens while another one is starting the worker.
+  await second.addInitScript(() => {
+    const loads = Number(sessionStorage.getItem('loads')) + 1
+    sessionStorage.setItem('loads', String(loads))
+    if (loads > 1) return
+    Object.defineProperty(ServiceWorker.prototype, 'state', { get: () => 'activating' })
+  })
+  await second.goto('/')
+  await expect(rows(second)).toHaveCount(2)
+  expect(await second.evaluate(() => sessionStorage.getItem('loads'))).toBe('2')
+  expect(await second.evaluate(() => sessionStorage.getItem('playground:reloaded'))).toBeNull()
+})
+
 test('tắt Playground: app gọi API thật và xóa được', async ({ page, request, demo }) => {
   await request.post(`${demo.offUrl}/__test/reset`)
   await page.goto(demo.offUrl)

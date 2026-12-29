@@ -6,6 +6,9 @@ import type { Session } from '../session.ts'
 let workerUrl = '/mockServiceWorker.js'
 const RELOADED_KEY = 'playground:reloaded'
 const START_TIMEOUT_MS = 10_000
+/** The worker does almost nothing while it activates, so this is plenty. */
+const ACTIVATE_MS = 1000
+const NOT_READY = 'Service worker chưa sẵn sàng. Đóng các tab khác của app rồi tải lại trang.'
 
 const isMockWorker = (worker: ServiceWorker | null | undefined) =>
   !!worker && new URL(worker.scriptURL).pathname === workerUrl
@@ -143,7 +146,37 @@ async function setGuard(type: 'PLAYGROUND_GUARD' | 'PLAYGROUND_RELEASE', baseUrl
     navigator.serviceWorker.controller?.postMessage({ type, baseUrl }, [port2])
     if (await answered) return
   }
-  throw new Error('Service worker chưa sẵn sàng. Đóng các tab khác của app rồi tải lại trang.')
+  throw new Error(NOT_READY)
+}
+
+/**
+ * Safari may never tell a tab that the worker is ready when another tab was starting it at that
+ * moment. The state stays wrong until the page is loaded again.
+ */
+function watchForStuckWorker() {
+  let timer: ReturnType<typeof setInterval> | undefined
+  const stuck = new Promise<'stuck'>((resolve) => {
+    // Once is enough. After that the start gets all the time it has.
+    if (sessionStorage.getItem(RELOADED_KEY)) return
+    let since: number | undefined
+    timer = setInterval(() => {
+      if (navigator.serviceWorker.controller?.state !== 'activating') since = undefined
+      else if (since === undefined) since = Date.now()
+      else if (Date.now() - since >= ACTIVATE_MS) resolve('stuck')
+    }, 100)
+  })
+  return { stuck, stop: () => clearInterval(timer) }
+}
+
+/** For what only a new page can fix. Throws when that has been tried already. */
+async function reloadOnce(problem: string) {
+  if (sessionStorage.getItem(RELOADED_KEY)) {
+    sessionStorage.removeItem(RELOADED_KEY)
+    throw new Error(problem)
+  }
+  sessionStorage.setItem(RELOADED_KEY, '1')
+  location.reload()
+  await new Promise(() => {})
 }
 
 export async function startMock(options: {
@@ -184,29 +217,27 @@ export async function startMock(options: {
     quiet: true,
     onUnhandledFrame: 'bypass',
   })
+  const { stuck, stop } = watchForStuckWorker()
   let started: unknown
   try {
-    started = await Promise.race([start, timeout])
+    started = await Promise.race([start, timeout, stuck])
   } catch (cause) {
     throw new Error(`Không chạy được ${workerUrl}. Kiểm tra bản build test có file này.`, {
       cause,
     })
   } finally {
     clearTimeout(timer)
+    stop()
   }
+  if (started === 'stuck') await reloadOnce(NOT_READY)
   if (started === 'timeout') {
-    throw new Error('Service worker chưa sẵn sàng. Đóng các tab khác của app rồi tải lại trang.')
+    sessionStorage.removeItem(RELOADED_KEY)
+    throw new Error(NOT_READY)
   }
 
   if (!navigator.serviceWorker.controller) {
     // A hard reload leaves the page uncontrolled. A normal one fixes it.
-    if (sessionStorage.getItem(RELOADED_KEY)) {
-      sessionStorage.removeItem(RELOADED_KEY)
-      throw new Error('Service worker chưa kiểm soát trang. Hãy tải lại trang bình thường.')
-    }
-    sessionStorage.setItem(RELOADED_KEY, '1')
-    location.reload()
-    await new Promise(() => {})
+    await reloadOnce('Service worker chưa kiểm soát trang. Hãy tải lại trang bình thường.')
   }
   sessionStorage.removeItem(RELOADED_KEY)
   await setGuard('PLAYGROUND_GUARD', options.baseUrl)
