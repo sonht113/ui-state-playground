@@ -6,6 +6,14 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ## [Chưa phát hành]
 
+File kịch bản dùng `add`, `update`, hoặc `remove` không có `id` chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
+
+### Thêm
+
+- `core`: thêm và sửa dữ liệu giả như app thật. App gọi POST thì danh sách có dòng mới, gọi PUT hoặc PATCH thì dòng đó đổi theo. Trong kịch bản dùng `add` và `update`, trong panel bấm **Thành công** ở API tương ứng.
+- `core`: `remove` không cần `id`. Khi đó API xóa đúng dòng mà app yêu cầu, kể cả dòng vừa thêm.
+- `core`: trường `toRow` cho từng API, để đổi thứ app gửi lên thành một dòng dữ liệu.
+
 ### Sửa
 
 - `core`: trên Safari, mở nhiều tab của app cùng lúc ở lần đầu tiên thì có tab trắng trang 10 giây rồi báo service worker chưa sẵn sàng. Bản này tự tải lại tab đó sau khoảng 1 giây.

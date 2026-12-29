@@ -53,8 +53,10 @@ type Content = Pick<Scenario, 'fixtures' | 'rules'>
 function withoutRows({ fixtures, rules }: Scenario): Content {
   return {
     fixtures: Object.fromEntries(Object.keys(fixtures).map((name) => [name, []])),
-    // Those rules name rows that are gone.
-    rules: rules.filter(({ responses }) => !responses.some(({ remove }) => remove)),
+    // Rules for one row name a row that is gone.
+    rules: rules.filter(({ responses }) =>
+      responses.every(({ remove }) => remove?.id === undefined),
+    ),
   }
 }
 

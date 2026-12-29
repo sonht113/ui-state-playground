@@ -6,6 +6,10 @@ import { parseScenario, parseScenarioFile } from './scenario.ts'
 const endpoints: Endpoints = {
   'users.list': { method: 'GET', path: '/api/users' },
   'users.delete': { method: 'DELETE', path: '/api/users/:id' },
+  'users.clear': { method: 'DELETE', path: '/api/users' },
+  'users.create': { method: 'POST', path: '/api/users' },
+  'users.update': { method: 'PATCH', path: '/api/users/:id' },
+  'users.reorder': { method: 'PUT', path: '/api/users' },
 }
 const sampleText = readFileSync('docs/delete-retry.v1.json', 'utf8')
 
@@ -109,6 +113,33 @@ test('accepts the same endpoint with different params', () => {
   const change = (s: Loose) =>
     s.rules.push({ ...s.rules[1], params: { id: '7' }, responses: [{ status: 403 }] })
   expect(errorsOf(change)).toEqual([])
+})
+
+const change = (endpoint: string, response: object) => (s: Loose) =>
+  s.rules.push({ endpoint, responses: [response], afterLast: 'repeatLast' })
+const users = { fixture: 'users' }
+
+test('accepts responses that add, update and remove any row', () => {
+  const valid = (s: Loose) => {
+    s.rules.pop()
+    change('users.create', { status: 201, add: users })(s)
+    change('users.update', { status: 204, update: users })(s)
+    change('users.delete', { status: 204, remove: users })(s)
+  }
+  expect(errorsOf(valid)).toEqual([])
+})
+
+test.each<[string, string, object]>([
+  ['add', 'users.update', { status: 200, add: users }],
+  ['add', 'users.create', { status: 422, add: users }],
+  ['add.fixture', 'users.create', { status: 201, add: { fixture: 'teams' } }],
+  ['update', 'users.create', { status: 201, update: users }],
+  ['update', 'users.update', { status: 500, update: users }],
+  // Nothing in these paths says which row it is.
+  ['update', 'users.reorder', { status: 200, update: users }],
+  ['remove', 'users.clear', { status: 204, remove: users }],
+])('rejects a wrong %s for %s', (field, endpoint, response) => {
+  expect(pathsOf(change(endpoint, response))).toEqual([`rules[2].responses[0].${field}`])
 })
 
 test('reports every field in plain Vietnamese', () => {

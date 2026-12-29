@@ -90,8 +90,12 @@ test('QC tải file, dev nhập trên trình duyệt sạch và thấy đúng ch
   await pick(to, text, name)
   const preview = to.getByRole('region', { name: 'Nhập file' })
   await expect(preview).toContainText('Lỗi khi xóa <b>')
+  await expect(preview).toContainText('users.delete: bỏ đi')
+  await button(to, 'Đóng').click()
+  // Against a scenario that answers the same request.
+  await choose(to, 'japanese-long-names')
+  await pick(to, text, name)
   await expect(preview).toContainText('users.delete id=42: 204 sau 100 ms, hết lượt thì chặn thành')
-  await expect(preview).toContainText('users.delete id=7: bỏ đi')
   // Only shown so far.
   await expect(group(to, LIBRARY)).toHaveCount(0)
   await button(to, 'Lưu và chạy').click()
@@ -225,6 +229,27 @@ test('nhân bản, đổi tên, xóa', async ({ browser }) => {
   await page.reload()
   await expect(total(page)).toHaveText('2 thành viên')
   await expect(group(page, LIBRARY)).toHaveCount(0)
+  await context.close()
+})
+
+test('thứ gõ vào form của app không nằm trong file chia sẻ', async ({ browser }) => {
+  const context = await newPerson(browser)
+  const page = await openUsers(await context.newPage())
+  await saveEdited(page, 'Có form')
+  await button(page, 'Thêm thành viên').click()
+  const form = page.getByRole('form')
+  await form.getByLabel('Tên').fill('Bí Mật')
+  await form.getByLabel('Email').fill('bi-mat@test.example')
+  await form.getByRole('button', { name: 'Lưu' }).click()
+  await expect(page.getByRole('row', { name: 'Bí Mật' })).toBeVisible()
+  const { text } = await download(page)
+  expect(text).toContain('"add"')
+  expect(text).not.toMatch(/Bí Mật|bi-mat/)
+  expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage }))).not.toMatch(
+    /Bí Mật|bi-mat/,
+  )
+  await page.reload()
+  await expect(total(page)).toHaveText('2 thành viên')
   await context.close()
 })
 

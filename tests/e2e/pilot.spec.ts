@@ -5,6 +5,27 @@ import { expectRunning, runScenario, startWithPanelOpen } from './helpers.ts'
 import { test } from './servers.ts'
 
 const row = (page: Page, name: string) => page.getByRole('row', { name })
+const total = (page: Page) => page.getByTestId('total')
+
+/** Adds someone on the list, renames them on their own page and goes back to the list. */
+async function addAndRename(page: Page) {
+  await page.getByRole('button', { name: 'Thêm thành viên' }).click()
+  const form = page.getByRole('form')
+  await form.getByLabel('Tên').fill('Thu Hà')
+  await form.getByLabel('Email').fill('ha@test.example')
+  await form.getByRole('button', { name: 'Lưu' }).click()
+  await expect(form).toHaveCount(0)
+  await page.getByLabel('Tìm theo tên').fill('Thu Hà')
+  await row(page, 'Thu Hà').getByRole('link').click()
+  await page.getByRole('main').getByRole('button', { name: 'Sửa' }).click()
+  await expect(form.getByLabel('Email')).toHaveValue('ha@test.example')
+  await form.getByLabel('Tên').fill('Thu Hà Mới')
+  await form.getByLabel('Vai trò').selectOption('admin')
+  await form.getByRole('button', { name: 'Lưu' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Thu Hà Mới/)
+  await expect(page.getByRole('main')).toContainText('Đang hoạt động')
+  await page.getByRole('link', { name: '← Danh sách' }).click()
+}
 const realRequests = async (request: APIRequestContext) =>
   (await (await request.get('/__test/counter')).json()).apiRequests
 
@@ -56,6 +77,14 @@ test.describe('không có Playground', () => {
     await expect(page.getByText('user12@test.example')).toBeVisible()
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Hà Thử 12' })).toBeVisible()
+  })
+
+  test('thêm rồi sửa một người', async ({ page, request }) => {
+    await page.goto('/users')
+    await expect(total(page)).toHaveText('36 thành viên')
+    await addAndRename(page)
+    await expect(total(page)).toHaveText('37 thành viên')
+    expect(await realRequests(request)).toBeGreaterThan(0)
   })
 
   test('403 khi xóa owner thì dòng hiện lại', async ({ page }) => {
@@ -136,6 +165,33 @@ test.describe('có Playground', () => {
     expect(await realRequests(request)).toBe(0)
   })
 
+  test('thêm, sửa, xóa một người: mọi màn hình đổi theo như app thật', async ({
+    page,
+    request,
+  }) => {
+    // Wide enough for the panel to cover nothing.
+    await page.setViewportSize({ width: 1800, height: 900 })
+    await page.goto('/users')
+    for (const [preset, before] of [
+      ['normal', 2],
+      ['empty', 0],
+    ] as const) {
+      await choose(page, preset)
+      await expect(total(page)).toHaveText(`${before} thành viên`)
+      await addAndRename(page)
+      await expect(total(page)).toHaveText(`${before + 1} thành viên`)
+      await page.getByRole('link', { name: 'Tổng quan' }).click()
+      await expect(page.getByRole('region', { name: 'Thành viên' })).toContainText(
+        `${before + 1} người`,
+      )
+      await expect(page.getByRole('region', { name: 'Hoạt động' })).toContainText('Thu Hà Mới')
+      await page.getByRole('link', { name: 'Thành viên' }).click()
+      await page.getByRole('button', { name: 'Xóa Thu Hà Mới' }).click()
+      await expect(total(page)).toHaveText(`${before} thành viên`)
+    }
+    expect(await realRequests(request)).toBe(0)
+  })
+
   test('không có quyền xóa thì dòng hiện lại', async ({ page, request }) => {
     await page.goto('/users')
     await choose(page, 'Không có quyền xóa')
@@ -166,6 +222,7 @@ test.describe('có Playground', () => {
     request,
   }) => {
     await page.goto('/users')
+    await choose(page, 'delete-retry')
     await expect(page.getByTestId('total')).toHaveText('2 thành viên')
     for (const [method, path] of [
       ['PUT', '/api/users'],

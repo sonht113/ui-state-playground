@@ -12,6 +12,12 @@ Hàm `refresh` chưa tải lại dữ liệu của màn hình đó. Với React 
 
 Cũng có thể màn hình đang mở không gọi API nào của kịch bản. Xem mục **Nhật ký**: không có dòng nào nghĩa là app chưa gọi.
 
+## Bấm Lưu thành công nhưng danh sách không đổi
+
+- Kịch bản chưa ghi `add` hoặc `update` cho API đó. Bấm **Sửa**, mở API, rồi bấm **Thành công**.
+- Dòng mới nằm ở cuối danh sách, có thể ở trang sau. Muốn nó lên đầu thì sắp xếp trong `respond`, như server thật.
+- App nhận 400 `MOCK_UNREADABLE`: app không gửi JSON hoặc form. Dùng [`toRow`](./kich-ban#form-gui-len-khac-cau-truc-du-lieu) để tạo dòng từ thứ khác.
+
 ## API trả về 501
 
 Request nằm dưới `prefix` nhưng kịch bản không có câu trả lời. Mục **Nhật ký** nói rõ lý do, xem [bảng kết quả](./panel#xem-app-da-goi-gi).

@@ -1,8 +1,11 @@
 import {
+  changeOf,
+  NO_BODY_STATUSES,
   pathParams,
   SCENARIO_LIMITS,
   type Endpoints,
   type FixtureRow,
+  type Method,
   type Scenario,
   type ScenarioError,
 } from '@ui-state-playground/contracts'
@@ -11,6 +14,7 @@ import {
   checkForm,
   editFixture,
   fixtureForm,
+  listFor,
   newResponse,
   newRule,
   type FixtureForm,
@@ -105,6 +109,7 @@ export function Editor(props: EditorProps) {
             errors={errors}
             endpoints={endpoints}
             fixtures={Object.keys(form.fixtures)}
+            list={listFor(form, endpoints, rule.endpoint)}
             onChange={(next, focus) => setRules(replaceAt(form.rules, index, next), focus)}
             onRemove={() => setRules(removeAt(form.rules, index), 'add-rule')}
           />
@@ -255,13 +260,15 @@ type RuleEditorProps = {
   errors: readonly ScenarioError[]
   endpoints: Endpoints
   fixtures: readonly string[]
+  /** The one this API most likely works on. */
+  list?: string
   /** `focus` names the control that gets focus next. */
   onChange: (rule: RuleForm, focus?: string) => void
   onRemove: () => void
 }
 
 function RuleEditor(props: RuleEditorProps) {
-  const { rule, path, errors, endpoints, fixtures, onChange, onRemove } = props
+  const { rule, path, errors, endpoints, fixtures, list, onChange, onRemove } = props
   const { key, endpoint, params, responses, afterLast } = rule
   const names = pathParams(endpoints[endpoint]?.path ?? '')
   const name = describeApi(endpoints, endpoint, params)
@@ -295,7 +302,7 @@ function RuleEditor(props: RuleEditorProps) {
                 endpoint: target.value,
                 // They belong to the path of the API that was left.
                 params: {},
-                responses: responses.map((response) => ({ ...response, remove: null })),
+                responses: responses.map((response) => ({ ...response, change: null })),
               })
             }
           >
@@ -333,8 +340,9 @@ function RuleEditor(props: RuleEditorProps) {
             path={`${path}.responses[${index}]`}
             errors={errors}
             fixtures={fixtures}
+            list={list}
             method={endpoints[endpoint]?.method}
-            removeParam={endpoints[endpoint]?.method === 'DELETE' ? names.at(-1) : undefined}
+            rowParam={names.at(-1)}
             onChange={(next) => onChange({ ...rule, responses: replaceAt(responses, index, next) })}
           />
           {responses.length > 1 && (
@@ -410,30 +418,39 @@ const FAILURES = [
   ['404', 'Không tìm thấy 404', 'NOT_FOUND'],
 ] as const
 
+const CHANGES = {
+  add: { about: () => 'Thêm dòng mới vào', none: 'Không thêm' },
+  update: { about: (param: string) => `Sửa dòng có ${param} này trong`, none: 'Không sửa' },
+  remove: { about: (param: string) => `Xóa dòng có ${param} này khỏi`, none: 'Không xóa' },
+}
+
 type ResponseEditorProps = {
   response: ResponseForm
   path: string
   errors: readonly ScenarioError[]
   fixtures: readonly string[]
-  method?: string
-  /** Path param that names the row to remove. Only for DELETE. */
-  removeParam?: string
+  list?: string
+  method?: Method
+  /** Path param that names the row a request is about. */
+  rowParam?: string
   onChange: (response: ResponseForm) => void
 }
 
 function ResponseEditor(props: ResponseEditorProps) {
-  const { response, path, errors, fixtures, method, removeParam, onChange } = props
-  const { status, delayMs, content, body, remove } = response
+  const { response, path, errors, fixtures, list, method, rowParam, onChange } = props
+  const { status, delayMs, content, body, change } = response
   const contentError = messageAt(errors, `${path}.body`, `${path}.fixture`)
-  const removeError = under(errors, `${path}.remove`)[0]?.message
-  const [firstFixture] = fixtures
+  const kind = changeOf(method)
+  // Without a param in the path nothing says which row it is.
+  const canChange = list !== undefined && (kind === 'add' || (kind && rowParam !== undefined))
+  const returnsRow = change && kind !== 'remove' && !NO_BODY_STATUSES.includes(Number(status))
 
   const slow = Number(delayMs) >= SLOW_MS
-  const success = () => {
-    if (method === 'DELETE') return { status: '204', content: 'none' }
-    const list = method === 'GET' && firstFixture
-    return { status: '200', content: list ? `fixture:${firstFixture}` : 'none' }
-  }
+  const success = () => ({
+    status: method === 'DELETE' ? '204' : method === 'POST' ? '201' : '200',
+    content: method === 'GET' && list ? `fixture:${list}` : 'none',
+    change: canChange ? (change ?? { fixture: list, param: rowParam }) : null,
+  })
 
   return (
     <>
@@ -457,7 +474,7 @@ function ResponseEditor(props: ResponseEditorProps) {
                 status: code,
                 content: 'body',
                 body: JSON.stringify({ code: name }, null, 2),
-                remove: null,
+                change: null,
               })
             }
           >
@@ -502,7 +519,7 @@ function ResponseEditor(props: ResponseEditorProps) {
             value={content}
             onChange={({ target }) => onChange({ ...response, content: target.value })}
           >
-            <option value="none">Không có</option>
+            <option value="none">{returnsRow ? 'Dòng vừa lưu' : 'Không có'}</option>
             <option value="body">JSON tự nhập</option>
             {fixtures.map((name) => (
               <option key={name} value={`fixture:${name}`}>
@@ -525,22 +542,25 @@ function ResponseEditor(props: ResponseEditorProps) {
           )}
         </Field>
       )}
-      {removeParam && firstFixture && (
-        <Field label={`Xóa dòng có ${remove?.param ?? removeParam} này khỏi`} error={removeError}>
+      {canChange && kind && (
+        <Field
+          label={CHANGES[kind].about(change?.param ?? rowParam ?? '')}
+          error={under(errors, `${path}.${kind}`)[0]?.message}
+        >
           {(field) => (
             <select
               {...field}
-              value={remove?.fixture ?? ''}
+              value={change?.fixture ?? ''}
               onChange={({ target }) =>
                 onChange({
                   ...response,
-                  remove: target.value
-                    ? { fixture: target.value, param: remove?.param ?? removeParam }
+                  change: target.value
+                    ? { fixture: target.value, param: change?.param ?? rowParam }
                     : null,
                 })
               }
             >
-              <option value="">Không xóa</option>
+              <option value="">{CHANGES[kind].none}</option>
               {fixtures.map((name) => (
                 <option key={name} value={name}>
                   Dữ liệu {name}

@@ -47,6 +47,12 @@ test.each(Object.keys(VARIANTS) as Variant[])('%s is a valid scenario', (kind) =
   expect(parseScenario(variantOf(scenario, kind, deletes), endpoints)).toMatchObject({ ok: true })
 })
 
+test('an empty list can still be added to', () => {
+  const rule = { responses: [{ status: 204, delayMs: 0, remove: { fixture: 'users' } }] }
+  const rules = scenario.rules.map((old, at) => (at === 1 ? { ...old, ...rule, params: {} } : old))
+  expect(turns(variantOf({ ...scenario, rules }, 'empty'))).toEqual([[200], [204]])
+})
+
 test('each one does what its name says', () => {
   expect(variantOf(scenario, 'empty')).toMatchObject({ fixtures: { users: [] } })
   expect(turns(variantOf(scenario, 'empty'))).toEqual([[200]])

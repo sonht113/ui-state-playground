@@ -40,9 +40,9 @@ async function open(page: Page, context: BrowserContext, preset: string) {
 
 test('thêm lượt lỗi, đổi thứ tự, áp dụng, tải lại vẫn còn bản nháp', async ({ page, context }) => {
   await open(page, context, 'normal')
-  await rule(page, 'users.delete id=42').locator('summary').click()
-  await rule(page, 'users.delete id=42').getByRole('button', { name: 'Thêm lượt' }).click()
-  const added = turn(page, 'users.delete id=42', 2)
+  await rule(page, 'users.delete').locator('summary').click()
+  await rule(page, 'users.delete').getByRole('button', { name: 'Thêm lượt' }).click()
+  const added = turn(page, 'users.delete', 2)
   await expect(added.getByLabel('Status')).toBeFocused()
   await added.getByLabel('Status').fill('409')
   await added.getByLabel('Nội dung').selectOption('JSON tự nhập')
@@ -50,7 +50,7 @@ test('thêm lượt lỗi, đổi thứ tự, áp dụng, tải lại vẫn còn
   // The button that was pressed is disabled at the top, so focus goes to its neighbour.
   await added.getByRole('button', { name: 'Đưa lượt 2 lên trước' }).press('Enter')
   await expect(page.getByRole('button', { name: 'Đưa lượt 1 xuống sau' })).toBeFocused()
-  await expect(rule(page, 'users.delete id=42: 409 → 204 sau 100 ms')).toHaveCount(1)
+  await expect(rule(page, 'users.delete: 409 → 204 sau 100 ms')).toHaveCount(1)
 
   // Nothing has changed for the app yet.
   await expect(page.getByTestId('total')).toHaveText('2 thành viên')
@@ -166,7 +166,7 @@ test('tạo 50 người: đúng 10 không avatar và 3 tên dài, cùng seed ra 
       outside.push(request.url())
     }
   })
-  await open(page, context, 'normal')
+  await open(page, context, 'delete-retry')
   await rule(page, 'users: 2 dòng').locator('summary').click()
   const data = await showJson(page)
   const generate = page.getByRole('button', { name: 'Tạo và thay dữ liệu' })
@@ -281,7 +281,7 @@ test('Claude thấy bản nháp, đề xuất tới lúc đang sửa thì không
 })
 
 test('sửa dữ liệu ngay trong bảng, không cần viết JSON', async ({ page, context }) => {
-  await open(page, context, 'normal')
+  await open(page, context, 'delete-retry')
   await rule(page, 'users: 2 dòng').locator('summary').click()
   const table = page.getByRole('table', { name: 'Bảng users' })
   await table.getByLabel('name, dòng 1').fill('Tên mới')
@@ -312,14 +312,54 @@ test('sửa dữ liệu ngay trong bảng, không cần viết JSON', async ({ p
   await expect(page.getByRole('button', { name: 'Bảng', exact: true })).toBeDisabled()
   await json.fill(JSON.stringify(rows))
   await page.getByRole('button', { name: 'Bảng', exact: true }).click()
-  await table.getByRole('button', { name: 'Xóa dòng 1' }).click()
+  await table.getByRole('button', { name: 'Xóa dòng 2' }).click()
   await expect(page.getByRole('button', { name: 'Thêm dòng' })).toBeFocused()
-  // A rule deletes ID 7, so that rule is wrong now.
-  await rule(page, 'users.delete id=7').locator('summary').click()
-  await page.getByRole('button', { name: 'Bỏ API users.delete id=7' }).click()
+  // A rule deletes ID 42, so that rule is wrong now.
+  await rule(page, 'users.delete id=42').locator('summary').click()
+  await page.getByRole('button', { name: 'Bỏ API users.delete id=42' }).click()
   await apply(page).click()
   await expect(page.getByTestId('total')).toHaveText('2 thành viên')
   await expect(page.getByRole('link', { name: 'Người thứ ba' })).toBeVisible()
+})
+
+test('tự soạn API thêm và sửa: bấm Thành công là dữ liệu đổi theo', async ({ page, context }) => {
+  // Wide enough for the panel to cover nothing.
+  await page.setViewportSize({ width: 1800, height: 900 })
+  await open(page, context, 'delete-retry')
+  for (const [name, label, list] of [
+    ['Thêm thành viên (users.create) – POST', 'users.create', 'Thêm dòng mới vào'],
+    ['Sửa thành viên (users.update) – PATCH', 'users.update', 'Sửa dòng có id này trong'],
+  ] as const) {
+    await page.getByRole('button', { name: 'Thêm API' }).click()
+    await editor(page).getByLabel('API', { exact: true }).last().selectOption(name)
+    const only = turn(page, label, 1)
+    await expect(only.getByLabel(list)).toHaveValue('')
+    await only.getByRole('button', { name: 'Thành công' }).click()
+    await expect(only.getByLabel(list)).toHaveValue('users')
+    await expect(only.getByLabel('Nội dung').locator('option:checked')).toHaveText('Dòng vừa lưu')
+  }
+  // A failure cannot change the rows, and the field that asks for it says so.
+  const update = turn(page, 'users.update', 1)
+  await update.getByLabel('Status').fill('500')
+  await expect(update.getByLabel('Sửa dòng có id này trong')).toHaveAccessibleDescription(
+    /Chỉ dùng được với phản hồi thành công/,
+  )
+  await update.getByRole('button', { name: 'Lỗi 500' }).click()
+  await expect(update.getByLabel('Sửa dòng có id này trong')).toHaveValue('')
+  await update.getByRole('button', { name: 'Thành công' }).click()
+  await apply(page).click()
+
+  await page.getByRole('button', { name: 'Thêm thành viên' }).click()
+  const form = page.getByRole('form', { name: 'Thêm thành viên' })
+  await form.getByLabel('Tên').fill('Thu Hà')
+  await form.getByLabel('Email').fill('ha@test.example')
+  await form.getByRole('button', { name: 'Lưu' }).click()
+  await expect(page.getByTestId('total')).toHaveText('3 thành viên')
+  await page.getByRole('link', { name: 'Thu Hà' }).click()
+  await page.getByRole('main').getByRole('button', { name: 'Sửa' }).click()
+  await page.getByRole('form').getByLabel('Tên').fill('Thu Hà Mới')
+  await page.getByRole('form').getByRole('button', { name: 'Lưu' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Thu Hà Mới/)
 })
 
 test('chọn nhanh phản hồi lỗi và chậm trong một lần bấm', async ({ page, context }) => {

@@ -41,15 +41,36 @@ const deletes = (id: number, ...failures: object[]) => ({
   afterLast: 'block',
 })
 
+const rows = { fixture: 'users' }
+const writes = [
+  { endpoint: 'users.create', responses: [{ status: 201, add: rows }], afterLast: 'repeatLast' },
+  {
+    endpoint: 'users.update',
+    responses: [{ status: 200, update: rows }],
+    afterLast: 'repeatLast',
+  },
+  {
+    endpoint: 'users.delete',
+    responses: [{ status: 204, delayMs: 100, remove: rows }],
+    afterLast: 'repeatLast',
+  },
+]
+
 export const scenarios = [
   {
     version: 1,
     id: 'normal',
     name: 'Bình thường',
     fixtures: { users },
-    rules: [...reads(), deletes(7), deletes(42)],
+    rules: [...reads(), ...writes],
   },
-  { version: 1, id: 'empty', name: 'Danh sách rỗng', fixtures: { users: [] }, rules: reads() },
+  {
+    version: 1,
+    id: 'empty',
+    name: 'Danh sách rỗng',
+    fixtures: { users: [] },
+    rules: [...reads(), ...writes],
+  },
   {
     version: 1,
     id: 'slow',

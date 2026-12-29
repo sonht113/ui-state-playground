@@ -103,7 +103,8 @@ Ghi kết quả vào [biên bản](mcp-poc.md#biên-bản-và-quyết-định).
 
 Khi bật mock, mọi trang có dữ liệu giả. Chọn kịch bản trong panel, hoặc nhờ Claude:
 
-- **Bình thường**, **Danh sách rỗng**, **Tải chậm 3 giây**, **Không có quyền xóa**.
+- **Bình thường**, **Danh sách rỗng**: thêm, sửa, xóa được từng người, mọi trang đổi theo.
+- **Tải chậm 3 giây**, **Không có quyền xóa**.
 - **Tên tiếng Nhật dài**: 50 người, 10 người không có avatar, 3 tên từ 40 ký tự. Một tên dài nằm ngay trang đầu.
 - **Xóa Lan Hương lỗi một lần rồi thành công**: vào **Thành viên**, bấm **Xóa** ở dòng Lan Hương sẽ lỗi 500 và dòng vẫn còn, bấm **Thử lại** thì mất. **Chạy lại** đưa về ban đầu.
 

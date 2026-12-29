@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { pathParams, type Endpoints } from './endpoints.ts'
+import { pathParams, type Endpoints, type Method } from './endpoints.ts'
 
 export const SCENARIO_LIMITS = {
   fileBytes: 1024 * 1024,
@@ -9,7 +9,7 @@ export const SCENARIO_LIMITS = {
   delayMs: 10_000,
 } as const
 
-const NO_BODY_STATUSES = [204, 205, 304]
+export const NO_BODY_STATUSES: readonly number[] = [204, 205, 304]
 
 const RowId = z.union([z.int(), z.string().min(1).max(100)])
 const FixtureRow = z.object({ id: RowId }).catchall(z.json())
@@ -20,8 +20,14 @@ const ScenarioResponse = z.strictObject({
   body: z.json().optional(),
   /** Answers with the current rows of this fixture. */
   fixture: z.string().optional(),
-  /** Removes a row once this response has been delivered. */
-  remove: z.strictObject({ fixture: z.string(), id: RowId }).optional(),
+  // What happens to the rows once this response has been delivered. The row to change is the one
+  // named by the last path param.
+  /** Adds a row made from what the app sent. */
+  add: z.strictObject({ fixture: z.string() }).optional(),
+  /** Changes a row to what the app sent. Fields that were not sent stay as they are. */
+  update: z.strictObject({ fixture: z.string() }).optional(),
+  /** Removes a row. With `id`, the rule must be for that row only. */
+  remove: z.strictObject({ fixture: z.string(), id: RowId.optional() }).optional(),
 })
 
 const Rule = z.strictObject({
@@ -31,6 +37,35 @@ const Rule = z.strictObject({
   responses: z.array(ScenarioResponse).min(1).max(SCENARIO_LIMITS.responses),
   afterLast: z.enum(['repeatLast', 'block']),
 })
+
+type ChangeKind = 'add' | 'update' | 'remove'
+
+const isSuccess = (status: number) => status >= 200 && status < 300
+const CHANGES: Record<
+  ChangeKind,
+  { methods: readonly Method[]; fits: (status: number) => boolean; message: string }
+> = {
+  add: {
+    methods: ['POST'],
+    fits: isSuccess,
+    message: 'Chỉ dùng được với phản hồi thành công (2xx) của endpoint POST.',
+  },
+  update: {
+    methods: ['PUT', 'PATCH'],
+    fits: isSuccess,
+    message: 'Chỉ dùng được với phản hồi thành công (2xx) của endpoint PUT hoặc PATCH.',
+  },
+  remove: {
+    methods: ['DELETE'],
+    fits: (status) => status === 204,
+    message: 'Chỉ dùng được với phản hồi 204 của endpoint DELETE.',
+  },
+}
+const CHANGE_KINDS = Object.keys(CHANGES) as ChangeKind[]
+
+/** How requests with this method can change the rows. */
+export const changeOf = (method: Method | undefined) =>
+  CHANGE_KINDS.find((kind) => method && CHANGES[kind].methods.includes(method))
 
 export const ScenarioId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
 
@@ -148,7 +183,8 @@ function checkReferences({ fixtures, rules }: Scenario, endpoints: Endpoints): S
       report(at(), `Trùng request với rules[${overlapping}]. Gộp lại hoặc đặt params khác nhau.`)
     }
 
-    rule.responses.forEach(({ status, body, fixture, remove }, index) => {
+    rule.responses.forEach((response, index) => {
+      const { status, body, fixture } = response
       const field = (...path: Path) => at('responses', index, ...path)
       if (body !== undefined && fixture !== undefined) {
         report(field('fixture'), 'Chỉ dùng một trong hai: body hoặc fixture.')
@@ -160,18 +196,25 @@ function checkReferences({ fixtures, rules }: Scenario, endpoints: Endpoints): S
       if (fixture !== undefined && !idsOf.has(fixture)) {
         report(field('fixture'), `Không có fixture "${fixture}".`)
       }
-      if (!remove) return
-      if (endpoint.method !== 'DELETE' || status !== 204) {
-        report(field('remove'), 'Chỉ dùng được với phản hồi 204 của endpoint DELETE.')
-      }
-      const ids = idsOf.get(remove.fixture)
-      if (!ids) {
-        report(field('remove', 'fixture'), `Không có fixture "${remove.fixture}".`)
-      } else if (!ids.has(remove.id)) {
-        report(field('remove', 'id'), `Fixture "${remove.fixture}" không có ID này.`)
-      } else if (!Object.values(params).includes(String(remove.id))) {
-        // Otherwise deleting one row in the app would remove a different one.
-        report(field('remove', 'id'), 'ID này phải trùng với ID trong params của rule.')
+      for (const kind of CHANGE_KINDS) {
+        const change = response[kind]
+        if (!change) continue
+        const { methods, fits, message } = CHANGES[kind]
+        const id = kind === 'remove' ? response.remove?.id : undefined
+        const ids = idsOf.get(change.fixture)
+        if (!methods.includes(endpoint.method) || !fits(status)) {
+          report(field(kind), message)
+        } else if (kind !== 'add' && id === undefined && known.length === 0) {
+          report(field(kind), `Đường dẫn của ${rule.endpoint} phải cho biết dòng nào, ví dụ :id.`)
+        }
+        if (!ids) {
+          report(field(kind, 'fixture'), `Không có fixture "${change.fixture}".`)
+        } else if (id !== undefined && !ids.has(id)) {
+          report(field(kind, 'id'), `Fixture "${change.fixture}" không có ID này.`)
+        } else if (id !== undefined && !Object.values(params).includes(String(id))) {
+          // Otherwise deleting one row in the app would remove a different one.
+          report(field(kind, 'id'), 'ID này phải trùng với ID trong params của rule.')
+        }
       }
     })
   })

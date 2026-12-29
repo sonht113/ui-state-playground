@@ -1,5 +1,5 @@
 import { QueryClient, useMutation, useQueryClient } from '@tanstack/react-query'
-import type { UserPage } from '../shared/users.ts'
+import type { User, UserInput, UserPage } from '../shared/users.ts'
 import { lab } from './lab.ts'
 
 export class HttpError extends Error {
@@ -27,6 +27,20 @@ export const queryClient = new QueryClient({
     },
   },
 })
+
+/** Adds a user, or changes the one with this id. */
+export function useSaveUser(id?: number) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (input: UserInput) =>
+      request<User>(id === undefined ? '/api/users' : `/api/users/${id}`, {
+        method: id === undefined ? 'POST' : 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(input),
+      }),
+    onSuccess: () => client.invalidateQueries(),
+  })
+}
 
 export function useDeleteUser() {
   const client = useQueryClient()

@@ -9,7 +9,16 @@ export type User = {
   /** ISO time. */
   joinedAt: string
 }
+/** What the form sends. The server fills in the rest. */
+export type UserInput = Pick<User, 'name' | 'email' | 'role'>
 export type UserPage = { items: User[]; total: number }
+
+export const newUser = (input: UserInput) => ({
+  active: true,
+  avatar: null,
+  joinedAt: new Date().toISOString(),
+  ...input,
+})
 
 export const PAGE_SIZE = 10
 
