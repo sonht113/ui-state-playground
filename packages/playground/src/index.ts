@@ -1,5 +1,6 @@
 import { DEFAULT_BRIDGE_PORT, parseScenario, type Scenario } from '@ui-state-playground/contracts'
 import { createStore } from 'zustand/vanilla'
+import type { BacklogConfig } from './backlog.ts'
 import { createBridge } from './bridge/bridge.ts'
 import { startMock } from './browser/mock.ts'
 import type { ApiEndpoint } from './engine/engine.ts'
@@ -9,6 +10,7 @@ import { createSession } from './session.ts'
 import { createLibrary } from './storage/library.ts'
 
 export type { ApiEndpoint } from './engine/engine.ts'
+export type { BacklogConfig } from './backlog.ts'
 export type { PeopleConfig, Person } from './fixtures/people.ts'
 
 export type PlaygroundConfig = {
@@ -28,6 +30,8 @@ export type PlaygroundConfig = {
   people?: PeopleConfig
   /** Names this build in bug reports, for example a commit. */
   build?: string
+  /** Enables ticket creation in the share view. */
+  backlog?: BacklogConfig
   bridgePort?: number
   /**
    * Where the app serves the mock worker, `/mockServiceWorker.js` by default. An app under a
@@ -140,6 +144,7 @@ export async function startPlayground(config: PlaygroundConfig): Promise<Playgro
       blockedWorker,
       people: config.people,
       build: config.build ?? '',
+      backlog: config.backlog,
     })
 
     return {

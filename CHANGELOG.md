@@ -4,6 +4,12 @@ Ghi những thay đổi mà người dùng `@ui-state-playground/core` và `@ui-
 
 Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang là bản beta, cách khai báo có thể thay đổi giữa các phiên bản.
 
+## [Chưa phát hành]
+
+### Thêm
+
+- `core`: QC tạo ticket Nulab Backlog ngay trong màn hình **Chia sẻ** sau khi xem lại báo lỗi. Ticket có file kịch bản JSON để dev chạy lại.
+
 ## [0.1.0-beta.7] - 2026-12-30
 
 File kịch bản có `hint` chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
@@ -132,6 +138,7 @@ Bản đầu tiên trên npm, giấy phép MIT.
 - `core`: plugin Vite, chỉ hoạt động khi có `VITE_PLAYGROUND=1`.
 - `mcp`: MCP server chạy trên máy, có ba công cụ `list_endpoints`, `get_scenario_state` và `apply_scenario`. Đề xuất của Claude chỉ áp dụng khi người dùng xác nhận trong tab.
 
+[Chưa phát hành]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.7...master
 [0.1.0-beta.7]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.6...v0.1.0-beta.7
 [0.1.0-beta.6]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.5...v0.1.0-beta.6
 [0.1.0-beta.5]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.4...v0.1.0-beta.5

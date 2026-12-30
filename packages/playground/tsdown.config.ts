@@ -13,7 +13,7 @@ export default defineConfig([
     plugins: [thirdPartyLicenses(['node_modules/msw'])],
   },
   {
-    entry: { vite: 'src/vite/plugin.ts' },
+    entry: { vite: 'src/vite/plugin.ts', backlog: 'src/backlog/server.ts' },
     platform: 'node',
     dts: true,
     clean: false,

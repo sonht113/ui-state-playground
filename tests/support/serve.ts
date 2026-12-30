@@ -10,10 +10,12 @@ const TYPES: Record<string, string> = {
 }
 
 type ApiResponse = { status: number; body?: unknown }
+type ApiHandler = (req: IncomingMessage, url: URL, body: unknown) => ApiResponse
 
 export type FakeApi = {
   /** `body` is the JSON that was sent, if any. */
-  api: (req: IncomingMessage, url: URL, body: unknown) => ApiResponse
+  api: ApiHandler
+  extra?: { prefix: string; api: ApiHandler }
   reset: () => void
 }
 
@@ -41,6 +43,9 @@ export async function serve(options: FakeApi & { dist: string; port: number; hos
     if (url.pathname.startsWith('/api/')) {
       apiRequests++
       return json(options.api(req, url, await readJson(req)))
+    }
+    if (options.extra && url.pathname.startsWith(options.extra.prefix)) {
+      return json(options.extra.api(req, url, await readJson(req)))
     }
     if (req.method === 'GET' && url.pathname === '/__test/counter') {
       return json({ status: 200, body: { apiRequests } })

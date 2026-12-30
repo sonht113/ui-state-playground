@@ -2,6 +2,7 @@ import type { Scenario } from '@ui-state-playground/contracts'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { useStore } from 'zustand'
 import type { StoreApi } from 'zustand/vanilla'
+import type { BacklogConfig } from '../backlog.ts'
 import type { Bridge } from '../bridge/bridge.ts'
 import { toForm, type ScenarioForm } from '../editor/form.ts'
 import { labelOf } from '../endpoints.ts'
@@ -43,12 +44,14 @@ export type PanelProps = {
   blockedWorker: StoreApi<string | null>
   people?: PeopleConfig
   build: string
+  backlog?: BacklogConfig
   /** Moves the panel to that corner of the window. */
   onSide: (side: Side) => void
 }
 
 export function Panel(props: PanelProps) {
-  const { session, library, bridge, bridgePort, blockedWorker, people, build, onSide } = props
+  const { session, library, bridge, bridgePort, blockedWorker, people, build, backlog, onSide } =
+    props
   const { proposal, connection } = useStore(bridge.store)
   const { scenario, log } = useStore(session.store)
   const blocked = useStore(blockedWorker)
@@ -251,12 +254,12 @@ export function Panel(props: PanelProps) {
           <Share
             sharing={view.sharing}
             endpoints={session.endpoints}
+            backlog={backlog}
             onChange={(update) =>
               setView((old) => {
                 if (old.name !== 'share') return old
-                const { report } = old.sharing
-                const next = typeof update === 'function' ? update(report) : update
-                return { ...old, sharing: { ...old.sharing, report: next } }
+                const sharing = typeof update === 'function' ? update(old.sharing) : update
+                return { ...old, sharing }
               })
             }
             onDone={() => back('share-open')}
@@ -281,7 +284,11 @@ export function Panel(props: PanelProps) {
                   // Without the query, which may hold what a person typed.
                   const screen = `${location.origin}${location.pathname}`
                   const report = newReport(scenario, build, screen)
-                  show({ name: 'share', sharing: { scenario, log, report } }, 'share')
+                  const project = backlog?.projects.length === 1 ? backlog.projects[0] : ''
+                  const ticket = backlog?.projects.length
+                    ? { title: scenario.name, project: project ?? '' }
+                    : undefined
+                  show({ name: 'share', sharing: { scenario, log, report, ticket } }, 'share')
                 }}
               />
             )}
