@@ -187,6 +187,13 @@ details[open] { padding: 0 12px 12px; }
 summary { padding: 8px 12px; cursor: pointer; overflow-wrap: anywhere; border-radius: 10px; }
 summary:hover { background: var(--soft); }
 details[open] > summary { margin: 0 -12px 4px; }
+/* Inside another box, so without one of its own. */
+.fold, .fold[open] { margin: 6px 0 0; padding: 0; border: 0; }
+.fold > summary, .fold[open] > summary { margin: 0 0 4px; padding: 5px 2px; font-size: 13px; color: var(--muted); }
+/* On the line of the summary after it. */
+.drop { float: right; min-height: 32px; margin: -1px -6px 0 8px; padding: 3px 8px; font-size: 13px; color: var(--muted); background: none; border-color: transparent; }
+.drop:hover { color: var(--text); background: var(--hover); }
+.drop + .fold > summary + * { clear: right; }
 fieldset { min-width: 0; margin: 0 0 10px; padding: 6px 12px 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 11px; }
 legend { padding: 1px 8px; font-size: 13px; font-weight: 600; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; }
 textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; }

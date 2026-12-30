@@ -57,6 +57,10 @@ export async function runScenario(page: Page, scenario: string) {
   ).click()
 }
 
+/** Opens a part of the editor that is folded, in the API or list that is open. */
+export const unfold = (page: Page, title: string) =>
+  page.locator('summary').filter({ hasText: title, visible: true }).click()
+
 export const running = (page: Page) => page.locator('[data-scenario][aria-current]')
 export const expectRunning = (page: Page, id: string) =>
   expect(running(page)).toHaveAttribute('data-scenario', id)

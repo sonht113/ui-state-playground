@@ -49,8 +49,10 @@ Bấm **Sửa** trong kịch bản đang chạy. Kịch bản có sẵn trong ap
 ![Màn hình sửa kịch bản, phần dữ liệu hiện dạng bảng](/images/editor.png)
 
 - **Làm gì để thấy**: ghi việc cần làm trong app, mỗi dòng một bước. Để trống cũng được.
-- **API trả về gì**: mở từng API rồi bấm chọn nhanh **Thành công**, **Lỗi 500**, **Không có quyền 403**, **Không tìm thấy 404**, **Mất mạng**, **Chậm 3 giây**. Cần chi tiết hơn thì sửa từng ô. **Thêm lượt** để lần gọi sau trả về khác lần đầu.
-- **Thành công** ở API thêm, sửa, xóa làm danh sách đổi theo khi app gọi. Đổi danh sách hoặc tắt đi ở ô **Thêm dòng mới vào**, **Sửa dòng…**, **Xóa dòng…** bên dưới.
+- **API trả về gì**: mở từng API rồi bấm chọn nhanh **Thành công**, **Lỗi 500**, **Không có quyền 403**, **Không tìm thấy 404**, **Mất mạng**, **Chậm 3 giây**. **Thêm lượt** để lần gọi sau trả về khác lần đầu.
+- **Thành công** ở API thêm, sửa, xóa làm danh sách đổi theo khi app gọi.
+- **Chi tiết** trong từng lượt: tự nhập mã, thời gian chờ, nội dung trả về, chọn danh sách sẽ đổi theo, đổi thứ tự lượt.
+- **Nâng cao** trong từng API: chỉ áp dụng cho một `id`, chọn việc xảy ra khi hết lượt, bỏ API khỏi kịch bản.
 - **Dữ liệu**: sửa thẳng trong bảng, thêm hoặc xóa dòng. Chuyển sang **JSON** khi cần sửa phần lồng nhau.
 - Ô sai báo lỗi ngay bên dưới. App chỉ đổi khi bạn bấm **Áp dụng**.
 - **Bỏ thay đổi** hỏi lại trước khi bỏ những gì bạn đã sửa. Tải lại trang thì mất luôn, không hỏi.

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
-import { openLog, openTab, runScenario, showJson, startWithPanelOpen } from './helpers.ts'
+import { openLog, openTab, runScenario, showJson, startWithPanelOpen, unfold } from './helpers.ts'
 import { test } from './servers.ts'
 
 const rows = (page: Page) => page.locator('main li span')
@@ -107,13 +107,14 @@ test('sửa được khi app không khai báo cách tạo người dùng giả',
   await page.goto('/')
   await page.getByRole('button', { name: 'Sửa', exact: true }).click()
   await page.locator('summary', { hasText: 'users: 2 dòng' }).click()
-  await expect(page.getByRole('button', { name: 'Tạo và thay dữ liệu' })).toHaveCount(0)
+  await expect(page.getByText('Tạo người dùng giả')).toHaveCount(0)
   await (await showJson(page)).fill('[{ "id": 1, "name": "Người mới" }]')
   // The rules of this scenario delete 7 and 42, which are gone now.
   await expect(page.getByText('Còn 2 lỗi')).toBeVisible()
   for (const id of [7, 42]) {
     const summary = page.locator('summary', { hasText: `id=${id}` })
     await summary.click()
+    await unfold(page, 'Nâng cao')
     await page.getByRole('button', { name: `Bỏ API users.delete id=${id}` }).click()
   }
   await page.getByRole('button', { name: 'Áp dụng' }).click()
