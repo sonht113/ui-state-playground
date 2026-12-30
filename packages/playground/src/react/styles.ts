@@ -147,7 +147,7 @@ a { color: var(--accent); }
 .starts button { flex: 1; }
 .list { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
 .list li { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
-.list li.active { background: var(--tint); border-color: var(--accent); }
+.list li.active { scroll-margin-block: 8px; background: var(--tint); border-color: var(--accent); }
 .pick {
   width: 100%;
   min-height: 44px;
@@ -201,6 +201,7 @@ input[type="checkbox"] { width: 18px; min-height: 18px; margin: 0; accent-color:
 .field-error { color: var(--bad); font-size: 13px; overflow-wrap: anywhere; }
 .body:has(.actions) { scroll-padding-bottom: 104px; padding-bottom: 0; }
 .actions { position: sticky; bottom: 0; z-index: 2; margin: 10px -12px 0; padding: 10px 12px; background: var(--bg); border-top: 1px solid var(--line); }
+.actions > .muted { flex: 1 1 100px; }
 p { margin: 0 0 8px; }
 ul { margin: 0 0 8px; padding-left: 18px; }
 code { font: 13px ui-monospace, monospace; }

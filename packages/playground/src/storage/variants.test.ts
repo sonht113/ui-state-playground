@@ -107,6 +107,18 @@ test('the list says what each one does', () => {
   expect(tags('empty')).toEqual(['rỗng'])
   expect(tags('slow')).toEqual(['chờ 3 giây'])
   expect(tags('offline')).toEqual(['mất mạng'])
-  expect(tags('error')).toEqual(['500'])
-  expect(tags('retry')[0]).toBe('500 → 200')
+  expect(tags('error')).toEqual(['lỗi 500'])
+  expect(tags('forbidden')).toEqual(['không có quyền'])
+  expect(tags('retry')[0]).toBe('lỗi 500 rồi được')
+})
+
+test.each([
+  [[500, 500, 204], '2 lần lỗi 500 rồi được'],
+  [[200, 200, 404], '2 lần được rồi không tìm thấy'],
+  [['networkError', 401, 200], 'mất mạng rồi chưa đăng nhập rồi được'],
+  [[409, 409], 'lỗi 409'],
+] as const)('%j reads as "%s" in the list', (statuses, text) => {
+  const responses = statuses.map((status) => ({ status, delayMs: 0 }))
+  const [rule] = scenario.rules
+  expect(describeTags({ ...scenario, rules: [{ ...rule!, responses }] })[0]?.text).toBe(text)
 })

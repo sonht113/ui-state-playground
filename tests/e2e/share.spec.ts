@@ -396,6 +396,9 @@ test('tạo từ mẫu: một lần bấm ra trạng thái mới, bấm lại th
   await expect(running(page)).toBeInViewport()
   // This app tries again by itself, so only the log shows the error.
   await expect(total(page)).toHaveText('2 thành viên')
+  // It is at the end of the list. Its buttons stay visible after the first calls are reported.
+  await expect(page.getByText('Vừa gọi')).toBeVisible()
+  await expect(button(page, 'Chia sẻ')).toBeInViewport({ ratio: 1 })
   const log = await openLog(page)
   await expect(log.getByRole('row', { name: 'users.list 1 500' })).toBeVisible()
   await expect(log.getByRole('row', { name: 'users.list 2 200' })).toBeVisible()
@@ -457,6 +460,7 @@ test('tự soạn: chỉ lưu khi bấm Tạo và chạy, id lấy từ tên, tr
 
   await write()
   await button(page, 'Hủy').click()
+  await button(page, 'Bỏ hết').click()
   await button(page, 'Đóng').click()
   await expect(button(page, 'Tạo kịch bản')).toBeFocused()
   await expectRunning(page, 'normal')

@@ -30,7 +30,7 @@ type Tab = 'scenarios' | 'log' | 'claude'
 type View =
   | { name: 'main' }
   /** `base` is the saved version that the edit replaces. */
-  | { name: 'edit'; form: ScenarioForm; base?: Scenario; isNew?: boolean }
+  | { name: 'edit'; form: ScenarioForm; initial: ScenarioForm; base?: Scenario; isNew?: boolean }
   | { name: 'create' }
   | { name: 'import' }
   | { name: 'share'; sharing: Sharing }
@@ -96,12 +96,13 @@ export function Panel(props: PanelProps) {
     const current = session.find(scenario.id) ?? scenario
     const base = session.isPreset(current.id) ? undefined : current
     const draft = base ?? copyOf(current, 'edited', '(đã sửa)')
-    show({ name: 'edit', form: toForm(draft, draft.id), base }, 'name')
+    const form = toForm(draft, draft.id)
+    show({ name: 'edit', form, initial: form, base }, 'name')
   }
 
   const write = (source: Scenario) => {
     const form = toForm({ ...source, name: 'Kịch bản mới' }, source.id)
-    show({ name: 'edit', form, isNew: true }, 'name')
+    show({ name: 'edit', form, initial: form, isNew: true }, 'name')
   }
 
   async function save(draft: Scenario, base?: Scenario) {
@@ -212,6 +213,7 @@ export function Panel(props: PanelProps) {
         {view.name === 'edit' && (
           <Editor
             form={view.form}
+            initial={view.initial}
             onChange={(update) =>
               setView((old) => {
                 if (old.name !== 'edit') return old
@@ -288,15 +290,22 @@ export function Panel(props: PanelProps) {
           </>
         )}
       </div>
-      {view.name === 'main' && tab === 'scenarios' && latest && (
+      {/* Also when empty: appearing later, it would cover the scenario that was scrolled to. */}
+      {view.name === 'main' && tab === 'scenarios' && (
         <button type="button" className="latest" onClick={() => setTab('log')}>
-          <span className="muted">Vừa gọi</span>
-          <span className="api" title={latest.endpoint ?? undefined}>
-            {latest.endpoint ? labelOf(session.endpoints, latest.endpoint) : 'API chưa khai báo'}
-          </span>
-          <span className={`tag ${isGood(latest) ? 'good' : 'bad'}`}>
-            {latest.endpoint ? describeEntry(latest) : latest.status}
-          </span>
+          <span className="muted">{latest ? 'Vừa gọi' : 'App chưa gọi API nào'}</span>
+          {latest && (
+            <>
+              <span className="api" title={latest.endpoint ?? undefined}>
+                {latest.endpoint
+                  ? labelOf(session.endpoints, latest.endpoint)
+                  : 'API chưa khai báo'}
+              </span>
+              <span className={`tag ${isGood(latest) ? 'good' : 'bad'}`}>
+                {latest.endpoint ? describeEntry(latest) : latest.status}
+              </span>
+            </>
+          )}
         </button>
       )}
     </aside>

@@ -107,8 +107,26 @@ test('báo lỗi tại ô, không áp dụng được, kịch bản đang chạy
   // The scenario that runs meanwhile still answers with its own turns.
   await page.getByRole('button', { name: 'Xóa Lan Hương', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('HTTP 500')
-  await page.getByRole('button', { name: 'Bỏ thay đổi' }).click()
+
+  // Asks first. Going on, or changing something else, takes the question away.
+  const drop = page.getByRole('button', { name: 'Bỏ thay đổi' })
+  const dropAll = page.getByRole('button', { name: 'Bỏ hết' })
+  await drop.click()
+  await expect(page.getByRole('button', { name: 'Sửa tiếp' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(drop).toBeFocused()
+  await expect(status).toHaveValue('99')
+  await drop.click()
+  await status.fill('98')
+  await expect(dropAll).toHaveCount(0)
+  await drop.click()
+  await dropAll.click()
   await expectRunning(page, 'delete-retry')
+
+  // Nothing was changed, so there is nothing to ask.
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click()
+  await drop.click()
+  await expect(editor(page)).toHaveCount(0)
   await expect((await openLog(page)).getByRole('row', { name: 'users.delete 1 500' })).toBeVisible()
 })
 

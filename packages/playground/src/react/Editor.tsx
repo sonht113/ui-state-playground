@@ -33,6 +33,8 @@ import { isTable, Rows } from './Rows.tsx'
 
 type EditorProps = {
   form: ScenarioForm
+  /** The form as it was opened. */
+  initial: ScenarioForm
   onChange: Dispatch<SetStateAction<ScenarioForm>>
   endpoints: Endpoints
   people?: PeopleConfig
@@ -55,7 +57,7 @@ const under = (errors: readonly ScenarioError[], path: string) =>
 
 /** Edits a copy. The running scenario stays as it is until the whole copy is valid and applied. */
 export function Editor(props: EditorProps) {
-  const { form, onChange, endpoints, people, sampleRow, isNew, onApply, onCancel } = props
+  const { form, initial, onChange, endpoints, people, sampleRow, isNew, onApply, onCancel } = props
   const title = isNew ? 'Soạn kịch bản mới' : 'Sửa kịch bản'
   const submit = isNew ? 'Tạo và chạy' : 'Áp dụng'
   const root = useRef<HTMLElement>(null)
@@ -70,6 +72,15 @@ export function Editor(props: EditorProps) {
     root.current?.querySelector<HTMLElement>(`[data-focus="${nextFocus.current}"]`)?.focus()
     nextFocus.current = null
   })
+
+  // Holds the form it was asked about, so changing something takes the question away.
+  const [askedAbout, setAskedAbout] = useState<ScenarioForm | null>(null)
+  const asking = askedAbout === form
+  const cancel = () => {
+    if (JSON.stringify(form) === JSON.stringify(initial)) return onCancel()
+    nextFocus.current = 'keep-editing'
+    setAskedAbout(form)
+  }
 
   const setRules = (rules: RuleForm[], focus?: string) => {
     nextFocus.current = focus ?? null
@@ -150,26 +161,47 @@ export function Editor(props: EditorProps) {
       </div>
 
       <div className="actions">
-        {fileError && <p className="error">{fileError}</p>}
-        <div className="row">
-          <button
-            type="button"
-            className="primary"
-            disabled={!result.ok}
-            onClick={() => result.ok && onApply(result.scenario)}
-          >
-            {submit}
-          </button>
-          <button type="button" onClick={onCancel}>
-            {isNew ? 'Hủy' : 'Bỏ thay đổi'}
-          </button>
-          <span role="status">{errors.length > 0 && `Còn ${errors.length} lỗi`}</span>
-          {errors.some(({ path }) => path !== '' && path !== 'rules') && (
-            <button type="button" onClick={showFirstError}>
-              Tới lỗi đầu tiên
+        {fileError && !asking && <p className="error">{fileError}</p>}
+        {asking ? (
+          <div role="group" aria-label="Bỏ thay đổi">
+            <p>Bỏ hết những gì bạn vừa sửa? Không lấy lại được.</p>
+            <div className="row">
+              <button type="button" className="primary danger" onClick={onCancel}>
+                Bỏ hết
+              </button>
+              <button
+                type="button"
+                data-focus="keep-editing"
+                onClick={() => {
+                  nextFocus.current = 'cancel'
+                  setAskedAbout(null)
+                }}
+              >
+                Sửa tiếp
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="row">
+            <button
+              type="button"
+              className="primary"
+              disabled={!result.ok}
+              onClick={() => result.ok && onApply(result.scenario)}
+            >
+              {submit}
             </button>
-          )}
-        </div>
+            <button type="button" data-focus="cancel" onClick={cancel}>
+              {isNew ? 'Hủy' : 'Bỏ thay đổi'}
+            </button>
+            <span role="status">{errors.length > 0 && `Còn ${errors.length} lỗi`}</span>
+            {errors.some(({ path }) => path !== '' && path !== 'rules') && (
+              <button type="button" onClick={showFirstError}>
+                Tới lỗi đầu tiên
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </section>
   )

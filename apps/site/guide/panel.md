@@ -18,13 +18,14 @@ Trình duyệt nhớ kích thước bạn chọn cho mọi tab của cùng đị
 
 Bấm một kịch bản, app đổi theo ngay. Nhãn bên phải cho biết kịch bản đó làm gì:
 
-| Nhãn         | Ý nghĩa                                  |
-| ------------ | ---------------------------------------- |
-| `3 dòng`     | Có dữ liệu                               |
-| `rỗng`       | Danh sách không có dòng nào              |
-| `chờ 3 giây` | Có API trả lời chậm                      |
-| `500 → 204`  | Lượt đầu lỗi 500, lượt sau thành công    |
-| `mất mạng`   | Request hỏng, app không nhận được mã nào |
+| Nhãn               | Ý nghĩa                                                                    |
+| ------------------ | -------------------------------------------------------------------------- |
+| `3 dòng`           | Có dữ liệu                                                                 |
+| `rỗng`             | Danh sách không có dòng nào                                                |
+| `chờ 3 giây`       | Có API trả lời chậm                                                        |
+| `lỗi 500 rồi được` | Lần gọi đầu lỗi 500, lần sau thành công                                    |
+| `không có quyền`   | API trả về 403. Tương tự có `chưa đăng nhập` (401), `không tìm thấy` (404) |
+| `mất mạng`         | Request hỏng, app không nhận được mã nào                                   |
 
 **Chạy lại** đưa dữ liệu và số lượt về ban đầu. Dùng nó sau mỗi lần thử.
 
@@ -34,10 +35,10 @@ Nhóm **Có sẵn trong app** do dev viết trong config, ai mở app cũng th�
 
 Bấm **Tạo kịch bản** ở đầu danh sách. Kịch bản mới lấy dữ liệu và API của một kịch bản có sẵn, bạn đổi được ở ô đầu tiên. Rồi chọn một trong hai cách:
 
-- **Tự soạn**: đặt tên, chọn từng API trả về gì, sửa dữ liệu, rồi bấm **Tạo và chạy**.
 - **Chọn mẫu**: danh sách rỗng, chậm 3 giây, mất mạng, lỗi 500, lỗi rồi thử lại được, không có quyền. Bấm một lần là lưu và chạy luôn. Mẫu đổi mọi API, muốn thử một API thì chọn API đó ở ô **Áp dụng mẫu cho**.
+- **Tự soạn**, ở đáy panel: đặt tên, chọn từng API trả về gì, sửa dữ liệu, rồi bấm **Tạo và chạy**.
 
-![Màn hình tạo kịch bản, có ô chọn kịch bản gốc, nút Tự soạn và các mẫu](/images/create.png)
+![Màn hình tạo kịch bản, có ô chọn kịch bản gốc, các mẫu và nút Tự soạn](/images/create.png)
 
 ## Sửa kịch bản
 
@@ -49,6 +50,7 @@ Bấm **Sửa** trong kịch bản đang chạy. Kịch bản có sẵn trong ap
 - **Thành công** ở API thêm, sửa, xóa làm danh sách đổi theo khi app gọi. Đổi danh sách hoặc tắt đi ở ô **Thêm dòng mới vào**, **Sửa dòng…**, **Xóa dòng…** bên dưới.
 - **Dữ liệu**: sửa thẳng trong bảng, thêm hoặc xóa dòng. Chuyển sang **JSON** khi cần sửa phần lồng nhau.
 - Ô sai báo lỗi ngay bên dưới. App chỉ đổi khi bạn bấm **Áp dụng**.
+- **Bỏ thay đổi** hỏi lại trước khi bỏ những gì bạn đã sửa. Tải lại trang thì mất luôn, không hỏi.
 
 Kịch bản đã lưu dùng được ở mọi tab của cùng địa chỉ, tối đa 100 cái. Dữ liệu nằm trong trình duyệt của bạn, không gửi đi đâu.
 

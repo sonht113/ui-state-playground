@@ -1,4 +1,9 @@
-import type { Endpoints, Scenario } from '@ui-state-playground/contracts'
+import {
+  NETWORK_ERROR,
+  type Endpoints,
+  type Scenario,
+  type Status,
+} from '@ui-state-playground/contracts'
 import { describeStatus, isFailure } from '../status.ts'
 import type { NameProps } from './Name.tsx'
 
@@ -61,12 +66,37 @@ export function describeChanges(before: Scenario, after: Scenario, endpoints: En
 
 type Tag = { text: string; tone: '' | 'good' | 'bad' | 'slow' }
 
+const FAILURES: Partial<Record<Status, string>> = {
+  401: 'chưa đăng nhập',
+  403: 'không có quyền',
+  404: 'không tìm thấy',
+  [NETWORK_ERROR]: describeStatus(NETWORK_ERROR),
+}
+const describeOutcome = (status: Status) =>
+  isFailure(status) ? (FAILURES[status] ?? `lỗi ${status}`) : 'được'
+
+/** For people who do not read status codes, for example `2 lần lỗi 500 rồi được`. */
+function describeOutcomes(statuses: readonly Status[]) {
+  const steps: { text: string; times: number }[] = []
+  for (const status of statuses) {
+    const text = describeOutcome(status)
+    const last = steps.at(-1)
+    if (last?.text === text) last.times++
+    else steps.push({ text, times: 1 })
+  }
+  return steps
+    .map(({ text, times }, at) =>
+      times > 1 && at < steps.length - 1 ? `${times} lần ${text}` : text,
+    )
+    .join(' rồi ')
+}
+
 /** A few words that tell scenarios apart in the list. */
 export function describeTags({ fixtures, rules }: Scenario): Tag[] {
   const turns = rules.flatMap(({ responses }) => responses)
   const failing = rules
     .filter(({ responses }) => responses.some(({ status }) => isFailure(status)))
-    .map(({ responses }) => responses.map(({ status }) => describeStatus(status)).join(' → '))
+    .map(({ responses }) => describeOutcomes(responses.map(({ status }) => status)))
   const delay = Math.max(...turns.map(({ delayMs }) => delayMs))
   const rows = Object.values(fixtures).reduce((sum, items) => sum + items.length, 0)
   const tags: Tag[] = [...new Set(failing)].slice(0, 2).map((text) => ({ text, tone: 'bad' }))
