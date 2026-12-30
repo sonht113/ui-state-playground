@@ -171,6 +171,9 @@ a { color: var(--accent); }
 .tag.good { color: var(--good); background: var(--good-bg); }
 .tag.bad { color: var(--bad); background: var(--bad-bg); }
 .tag.slow { color: var(--slow); background: var(--slow-bg); }
+.hint { font-size: 13px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+/* Starts under the name. */
+.active .hint { padding: 0 12px 2px 38px; }
 .tools { display: grid; gap: 8px; padding: 0 12px 12px; }
 .chips button { min-height: 32px; padding: 3px 11px; font-size: 13px; border-radius: 999px; }
 .small { font-size: 12px; }

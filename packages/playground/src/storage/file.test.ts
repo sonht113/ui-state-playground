@@ -95,3 +95,11 @@ test('a report is only complete with everything the tester has to say', () => {
   // Names in the data stay in the file.
   expect(text).not.toContain('Lan Hương')
 })
+
+test('a report starts with the steps the scenario already knows', () => {
+  const hinted = { ...scenario, hint: 'Bấm Xóa ở dòng Lan Hương.\nBấm Thử lại.' }
+  const report = newReport(hinted, 'abc123', 'https://app.test/users')
+  expect(report.steps).toContain('\n3. Bấm Xóa ở dòng Lan Hương.\n4. Bấm Thử lại.')
+  expect(missingFields(report, hinted)).toEqual(['actual', 'expected'])
+  expect(missingFields({ ...report, steps: '' }, hinted)).toContain('steps')
+})

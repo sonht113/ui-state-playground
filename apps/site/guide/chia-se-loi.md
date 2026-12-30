@@ -6,7 +6,7 @@ QC gửi một file, dev mở lại đúng tình huống đó trên máy mình. 
 
 1. Chạy kịch bản và làm cho lỗi xảy ra.
 2. Bấm **Chia sẻ** trong kịch bản đang chạy, rồi **Tải file**.
-3. Điền **Các bước**, **Kết quả thực tế** và **Kết quả mong đợi**. Panel đã điền sẵn bản build, màn hình và nhật ký gọi API.
+3. Điền **Các bước**, **Kết quả thực tế** và **Kết quả mong đợi**. Panel đã điền sẵn bản build, màn hình và nhật ký gọi API. Kịch bản có ghi **Làm gì để thấy** thì các bước cũng có sẵn, bạn sửa lại cho đúng với những gì mình đã làm.
 4. Bấm **Sao chép nội dung**, dán vào ticket và đính kèm file.
 
 File chỉ chứa dữ liệu giả ban đầu và thứ tự phản hồi. Không có nhật ký, không có thông tin đăng nhập.

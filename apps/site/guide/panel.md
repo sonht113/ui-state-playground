@@ -27,6 +27,8 @@ Bấm một kịch bản, app đổi theo ngay. Nhãn bên phải cho biết k�
 | `không có quyền`   | API trả về 403. Tương tự có `chưa đăng nhập` (401), `không tìm thấy` (404) |
 | `mất mạng`         | Request hỏng, app không nhận được mã nào                                   |
 
+Dưới tên kịch bản đang chạy có dòng **Làm gì để thấy**, ví dụ "Bấm Xóa ở một dòng bất kỳ". Nhiều kịch bản chỉ khác khi bạn làm đúng thao tác đó. Không có dòng này thì thường mở màn hình lên là thấy.
+
 **Chạy lại** đưa dữ liệu và số lượt về ban đầu. Dùng nó sau mỗi lần thử.
 
 Nhóm **Có sẵn trong app** do dev viết trong config, ai mở app cũng thấy. Kịch bản bạn tạo nằm ở nhóm **Đã lưu trên trình duyệt này**, chỉ mình bạn thấy cho tới khi bạn bấm **Chia sẻ**.
@@ -46,6 +48,7 @@ Bấm **Sửa** trong kịch bản đang chạy. Kịch bản có sẵn trong ap
 
 ![Màn hình sửa kịch bản, phần dữ liệu hiện dạng bảng](/images/editor.png)
 
+- **Làm gì để thấy**: ghi việc cần làm trong app, mỗi dòng một bước. Để trống cũng được.
 - **API trả về gì**: mở từng API rồi bấm chọn nhanh **Thành công**, **Lỗi 500**, **Không có quyền 403**, **Không tìm thấy 404**, **Mất mạng**, **Chậm 3 giây**. Cần chi tiết hơn thì sửa từng ô. **Thêm lượt** để lần gọi sau trả về khác lần đầu.
 - **Thành công** ở API thêm, sửa, xóa làm danh sách đổi theo khi app gọi. Đổi danh sách hoặc tắt đi ở ô **Thêm dòng mới vào**, **Sửa dòng…**, **Xóa dòng…** bên dưới.
 - **Dữ liệu**: sửa thẳng trong bảng, thêm hoặc xóa dòng. Chuyển sang **JSON** khi cần sửa phần lồng nhau.

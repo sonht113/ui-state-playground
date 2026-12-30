@@ -31,6 +31,19 @@ test('accepts the sample file unchanged', () => {
   expect(parseScenarioFile(`\uFEFF${sampleText}`, endpoints).ok).toBe(true)
 })
 
+test('keeps what the tester has to do, without the spaces around it', () => {
+  const withHint = (hint: string) =>
+    parseScenario({ ...JSON.parse(sampleText), hint: ` ${hint}\n` }, endpoints)
+  expect(withHint('Bấm Xóa\nBấm Thử lại')).toMatchObject({
+    ok: true,
+    scenario: { hint: 'Bấm Xóa\nBấm Thử lại' },
+  })
+  expect(withHint('x'.repeat(301))).toEqual({
+    ok: false,
+    errors: [{ path: 'hint', message: 'Phải dài tối đa 300 ký tự.' }],
+  })
+})
+
 test('the plan shows the same sample', () => {
   const plan = readFileSync('docs/mvp-plan.md', 'utf8')
   const block = /```json\n(\{\s+"version": 1[\s\S]*?)```/.exec(plan)?.[1] ?? ''

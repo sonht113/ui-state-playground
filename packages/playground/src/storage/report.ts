@@ -23,10 +23,15 @@ export const REPORT_FIELDS = {
 
 const MAX_LOG = 20
 
-/** The tester continues from step 3. */
-const firstSteps = (scenario: Scenario) => `1. Mở đúng bản build và màn hình ở trên.
-2. Trong panel Playground bấm "Nhập file", chọn ${fileName(scenario)} rồi chạy.
-3. `
+/** The tester continues from step 3, or checks it when the scenario says what to do. */
+const firstSteps = (scenario: Scenario) =>
+  [
+    'Mở đúng bản build và màn hình ở trên.',
+    `Trong panel Playground bấm "Nhập file", chọn ${fileName(scenario)} rồi chạy.`,
+    ...(scenario.hint ?? '').split(/\s*\n\s*/),
+  ]
+    .map((step, at) => `${at + 1}. ${step}`)
+    .join('\n')
 
 export const newReport = (scenario: Scenario, build: string, screen: string): Report => ({
   build,
@@ -39,7 +44,8 @@ export const newReport = (scenario: Scenario, build: string, screen: string): Re
 export const missingFields = (report: Report, scenario: Scenario) =>
   (Object.keys(REPORT_FIELDS) as (keyof Report)[]).filter((name) => {
     const text = report[name].trim()
-    return !text || (name === 'steps' && text === firstSteps(scenario).trim())
+    const untouched = name === 'steps' && text === firstSteps(scenario).trim()
+    return !text || (untouched && !scenario.hint)
   })
 
 /** Plain text, because a Backlog project uses either Markdown or its own notation. */

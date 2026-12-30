@@ -4,7 +4,8 @@ import type { Session } from '../session.ts'
 import { readScenarioFile } from '../storage/file.ts'
 import { copyOf, isSame } from '../storage/ids.ts'
 import type { Library } from '../storage/library.ts'
-import { describeChanges } from './describe.ts'
+import { describeChanges, describeHint } from './describe.ts'
+import { Hint } from './Hint.tsx'
 import { Name } from './Name.tsx'
 
 const MAX_SHOWN = 10
@@ -178,6 +179,7 @@ function Changes({ running, next, endpoints }: ChangesProps) {
           </ul>
         </>
       )}
+      <Hint text={describeHint(next, endpoints)} />
     </div>
   )
 }

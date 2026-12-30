@@ -101,7 +101,7 @@ export function Panel(props: PanelProps) {
   }
 
   const write = (source: Scenario) => {
-    const form = toForm({ ...source, name: 'Kịch bản mới' }, source.id)
+    const form = { ...toForm(source, source.id), name: 'Kịch bản mới', hint: '' }
     show({ name: 'edit', form, initial: form, isNew: true }, 'name')
   }
 

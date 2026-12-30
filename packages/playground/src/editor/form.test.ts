@@ -47,6 +47,18 @@ test('a form that was not touched gives the same scenario', () => {
   expect(edited(() => {})).toEqual({ ok: true, scenario: { ...scenario, id: 'draft' } })
 })
 
+test('the hint can be added, and clearing it leaves nothing behind', () => {
+  const hinted: Scenario = { ...scenario, hint: 'Bấm Xóa' }
+  expect(edited(({ form }) => (form.hint = ' Bấm Xóa '))).toEqual({
+    ok: true,
+    scenario: { ...hinted, id: 'draft' },
+  })
+  const form = toForm(hinted, scenario.id)
+  expect(checkForm(form, endpoints)).toEqual({ ok: true, scenario: hinted })
+  const cleared = checkForm({ ...form, hint: ' ' }, endpoints)
+  expect(cleared.ok && Object.keys(cleared.scenario)).not.toContain('hint')
+})
+
 test('keeps falsy bodies, string ids and rules without params', () => {
   const rows = [{ id: 'a' }, { id: 7 }]
   const other: Scenario = {
