@@ -4,6 +4,18 @@ Ghi những thay đổi mà người dùng `@ui-state-playground/core` và `@ui-
 
 Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang là bản beta, cách khai báo có thể thay đổi giữa các phiên bản.
 
+## [Chưa phát hành]
+
+### Thay đổi
+
+- `core`: nhãn trong danh sách kịch bản viết bằng chữ thay cho mã số, ví dụ `lỗi 500 rồi được` thay cho `500 → 204`.
+- `core`: màn hình **Tạo kịch bản** đưa các mẫu lên trước. **Tự soạn** nằm ở đáy panel, không phải cuộn mới thấy.
+- `core`: bấm **Bỏ thay đổi** hoặc **Hủy** khi đang soạn thì panel hỏi lại, nếu bạn đã sửa gì đó.
+
+### Sửa
+
+- `core`: tạo kịch bản xong, các nút **Chạy lại**, **Sửa**, **Chia sẻ** của nó bị thanh ở đáy panel che mất.
+
 ## [0.1.0-beta.6] - 2026-12-30
 
 File kịch bản dùng `add`, `update`, `remove` không có `id`, hoặc `networkError` chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.

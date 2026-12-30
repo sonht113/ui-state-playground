@@ -18,12 +18,19 @@ const SCENARIOS = [
   {
     id: 'retry',
     name: 'Lỗi rồi thử lại được',
-    tag: '500 → 200',
+    tag: 'lỗi 500 rồi được',
     tone: 'bad',
     screen: 'error',
     status: 500,
   },
-  { id: 'denied', name: 'Không có quyền', tag: '403', tone: 'bad', screen: 'denied', status: 403 },
+  {
+    id: 'denied',
+    name: 'Không có quyền',
+    tag: 'không có quyền',
+    tone: 'bad',
+    screen: 'denied',
+    status: 403,
+  },
 ] as const satisfies {
   id: string
   name: string

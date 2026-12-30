@@ -6,6 +6,7 @@ import { isSame } from '../storage/ids.ts'
 import type { Library } from '../storage/library.ts'
 import { originOf, variantOf, VARIANTS, type Variant } from '../storage/variants.ts'
 import { Field } from './Field.tsx'
+import { Icon } from './Icon.tsx'
 
 const ABOUT: Record<Variant, string> = {
   empty: 'Mọi danh sách không có dòng nào.',
@@ -78,17 +79,6 @@ export function Create({ session, library, onWrite, onCreated, onClose }: Create
         )}
       </Field>
 
-      <ul className="list">
-        <li className="active">
-          <button type="button" className="pick" disabled={busy} onClick={() => onWrite(source)}>
-            <span className="name">
-              Tự soạn
-              <span className="about">Đặt tên, chọn từng API trả về gì và sửa dữ liệu.</span>
-            </span>
-          </button>
-        </li>
-      </ul>
-      <h3>Hoặc chọn mẫu, lưu và chạy ngay</h3>
       <Field label="Áp dụng mẫu cho">
         {(props) => (
           <select
@@ -105,6 +95,7 @@ export function Create({ session, library, onWrite, onCreated, onClose }: Create
           </select>
         )}
       </Field>
+      <h3>Chọn mẫu, lưu và chạy ngay</h3>
       <ul className="list">
         {(Object.keys(VARIANTS) as Variant[]).map((kind) => {
           const made = variantOf(source, kind, only)
@@ -129,9 +120,16 @@ export function Create({ session, library, onWrite, onCreated, onClose }: Create
           )
         })}
       </ul>
-      <button type="button" onClick={onClose}>
-        Đóng
-      </button>
+      <div className="actions row">
+        <span className="muted">Không có mẫu bạn cần?</span>
+        <button type="button" disabled={busy} onClick={() => onWrite(source)}>
+          <Icon name="edit" />
+          Tự soạn
+        </button>
+        <button type="button" onClick={onClose}>
+          Đóng
+        </button>
+      </div>
     </section>
   )
 }
