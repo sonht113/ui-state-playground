@@ -37,13 +37,13 @@ export function Scenarios({
   // The button that was pressed goes away together with the scenario it belongs to.
   const moveFocus = useRef(false)
   // A scenario made just now is at the end of the list.
-  // Runs again for another scenario.
+  // Runs again for another scenario, and once it runs: its labels may then need one more line.
   useEffect(() => {
     const active = list.current?.querySelector('.active')
     active?.scrollIntoView({ block: 'nearest' })
     if (moveFocus.current) active?.querySelector<HTMLElement>('.pick')?.focus()
     moveFocus.current = false
-  }, [scenario.id])
+  }, [scenario.id, applying])
   const own = !session.isPreset(scenario.id)
   const open = asking?.id === scenario.id ? asking.what : null
   const ask = (what: 'more' | 'rename' | 'remove') =>
