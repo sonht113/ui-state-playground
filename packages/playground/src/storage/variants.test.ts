@@ -1,6 +1,6 @@
 import { parseScenario, type Endpoints, type Scenario } from '@ui-state-playground/contracts'
 import { expect, test } from 'vitest'
-import { describeTags } from '../react/describe.ts'
+import { describeHint, describeTags } from '../react/describe.ts'
 import { originOf, variantOf, VARIANTS, type Variant } from './variants.ts'
 
 const endpoints: Endpoints = {
@@ -100,6 +100,22 @@ test('for one API the others answer as before', () => {
 test('no empty variant when only deletes are left', () => {
   const onlyDelete = { ...scenario, rules: scenario.rules.slice(1) }
   expect(variantOf(onlyDelete, 'empty')).toBeUndefined()
+})
+
+test('says which API to use when nobody wrote what to do', () => {
+  const hinted = { ...scenario, hint: 'Bấm Xóa ở dòng Lan Hương.' }
+  const hint = (kind: Variant, only?: typeof lists) =>
+    describeHint(variantOf(hinted, kind, only)!, {
+      ...endpoints,
+      'users.delete': { method: 'DELETE', path: '/api/users/:id', label: 'Xóa thành viên' },
+    })
+  expect(describeHint(hinted, endpoints)).toBe('Bấm Xóa ở dòng Lan Hương.')
+  // What was written is about the original.
+  expect(hint('error', deletes)).toBe('Dùng chức năng “Xóa thành viên” (id 42).')
+  expect(hint('slow', lists)).toBe('Mở màn hình có “users.list”.')
+  // Any screen shows these.
+  expect(hint('error')).toBeUndefined()
+  expect(describeHint(scenario, endpoints)).toBeUndefined()
 })
 
 test('the list says what each one does', () => {

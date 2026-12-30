@@ -164,6 +164,28 @@ endpoints: {
 
 Nhiều API có thể đọc chung một fixture. Xóa một người ở danh sách thì trang chi tiết cũng không còn người đó.
 
+## Chỉ cho tester phải làm gì
+
+Chọn **Không có quyền xóa** xong thì màn hình chưa đổi gì, phải bấm xóa mới thấy lỗi. Ghi việc cần làm vào `hint`, panel hiện nó ngay dưới tên kịch bản, ở dòng **Làm gì để thấy**:
+
+```ts
+{
+  version: 1,
+  id: 'delete-retry',
+  name: 'Xóa lỗi một lần rồi được',
+  hint: 'Bấm Xóa ở dòng Lan Hương.\nBấm Thử lại.',
+  // fixtures, rules như trên
+}
+```
+
+- Mỗi dòng là một bước. Khi tester bấm **Chia sẻ**, các bước này được điền sẵn vào nội dung báo lỗi.
+- Chỉ ghi thao tác. Kết quả mong đợi thì để tester tự ghi, vì app có thể đang sai.
+- Không ghi `hint` thì panel tự gợi ý theo API bị lỗi hoặc chậm, ví dụ _Dùng chức năng “Xóa thành viên”_. Đặt [`label`](./cau-hinh) cho API để câu này dễ hiểu.
+
+::: info Phiên bản
+`hint` có từ bản sau `0.1.0-beta.6`. Bản cũ hơn báo lỗi khi gặp trường này.
+:::
+
 ## Quy tắc và giới hạn
 
 Playground kiểm tra kịch bản khi khởi động và nói rõ chỗ sai.
@@ -172,6 +194,7 @@ Playground kiểm tra kịch bản khi khởi động và nói rõ chỗ sai.
 | ----------------- | ------------------------------------------------------------------------------- |
 | `id`              | Chữ thường không dấu, số và dấu `-`, tối đa 64 ký tự                            |
 | `name`            | Tối đa 120 ký tự                                                                |
+| `hint`            | Không bắt buộc, tối đa 300 ký tự                                                |
 | `fixtures`        | Tên bắt đầu bằng chữ thường, tối đa 1000 dòng. Mỗi dòng có `id` không trùng     |
 | `rules`           | 1 đến 50 rule. Hai rule không được khớp cùng một request                        |
 | `responses`       | 1 đến 10 lượt                                                                   |

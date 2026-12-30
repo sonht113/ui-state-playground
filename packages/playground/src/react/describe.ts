@@ -4,8 +4,12 @@ import {
   type Scenario,
   type Status,
 } from '@ui-state-playground/contracts'
+import { labelOf } from '../endpoints.ts'
 import { describeStatus, isFailure } from '../status.ts'
 import type { NameProps } from './Name.tsx'
+
+/** From here on a tester notices the wait. */
+const SLOW_MS = 1000
 
 /** An API and the path params it is limited to. */
 export const describeApi = (
@@ -64,6 +68,34 @@ export function describeChanges(before: Scenario, after: Scenario, endpoints: En
   })
 }
 
+/**
+ * What to do in the app to see a scenario. When its author did not say, this is worked out from the
+ * APIs that fail or are slow. Undefined when opening any screen shows it.
+ */
+export function describeHint({ hint, rules }: Scenario, endpoints: Endpoints): string | undefined {
+  if (hint) return hint
+  const special = rules.filter(({ responses }) =>
+    responses.some(({ status, delayMs }) => isFailure(status) || delayMs >= SLOW_MS),
+  )
+  const reads = (alias: string) => endpoints[alias]?.method === 'GET'
+  const aliases = [...new Set(special.map(({ endpoint }) => endpoint))]
+  const everywhere = special.length === rules.length && aliases.some(reads)
+  // With more of them the tester meets one soon enough, and the line would be too long.
+  if (everywhere || aliases.length > 3) return undefined
+
+  const nameOf = (alias: string) => {
+    const [rule, ...others] = special.filter(({ endpoint }) => endpoint === alias)
+    const params = Object.entries(rule?.params ?? {}).map((pair) => pair.join(' '))
+    const only = !others.length && params.length ? ` (${params.join(', ')})` : ''
+    return `“${labelOf(endpoints, alias)}”${only}`
+  }
+  const say = (start: string, some: string[]) =>
+    some.length ? [`${start} ${some.map(nameOf).join(', ')}.`] : []
+  const writes = aliases.filter((alias) => !reads(alias))
+  const lines = [...say('Mở màn hình có', aliases.filter(reads)), ...say('Dùng chức năng', writes)]
+  return lines.join(' ') || undefined
+}
+
 type Tag = { text: string; tone: '' | 'good' | 'bad' | 'slow' }
 
 const FAILURES: Partial<Record<Status, string>> = {
@@ -100,7 +132,7 @@ export function describeTags({ fixtures, rules }: Scenario): Tag[] {
   const delay = Math.max(...turns.map(({ delayMs }) => delayMs))
   const rows = Object.values(fixtures).reduce((sum, items) => sum + items.length, 0)
   const tags: Tag[] = [...new Set(failing)].slice(0, 2).map((text) => ({ text, tone: 'bad' }))
-  if (delay >= 1000) {
+  if (delay >= SLOW_MS) {
     tags.push({ text: `chờ ${(delay / 1000).toLocaleString('vi')} giây`, tone: 'slow' })
   }
   if (!tags.length && Object.keys(fixtures).length) {

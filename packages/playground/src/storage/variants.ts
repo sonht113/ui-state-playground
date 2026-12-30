@@ -99,10 +99,11 @@ export function variantOf(scenario: Scenario, kind: Variant, only?: Only): Scena
 
   const end = `${only ? inId(only.alias) : ''}-${kind}`
   const title = only ? `${VARIANTS[kind]}: ${only.label}` : VARIANTS[kind]
+  // Without the hint, which is about what the original shows.
   return {
-    ...scenario,
-    ...content,
+    version: scenario.version,
     id: `${scenario.id.slice(0, Math.min(50, 64 - end.length))}${end}`,
     name: `${title} (${scenario.name})`.slice(0, 120),
+    ...content,
   }
 }

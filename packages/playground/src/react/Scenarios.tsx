@@ -1,10 +1,11 @@
 import type { Scenario } from '@ui-state-playground/contracts'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import type { Session } from '../session.ts'
 import { copyOf } from '../storage/ids.ts'
 import type { Library } from '../storage/library.ts'
-import { describeTags } from './describe.ts'
+import { describeHint, describeTags } from './describe.ts'
+import { Hint } from './Hint.tsx'
 import { Icon } from './Icon.tsx'
 
 type ScenariosProps = {
@@ -34,6 +35,7 @@ export function Scenarios({
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const list = useRef<HTMLElement>(null)
+  const hintId = useId()
   // The button that was pressed goes away together with the scenario it belongs to.
   const moveFocus = useRef(false)
   // A scenario made just now is at the end of the list.
@@ -226,6 +228,7 @@ export function Scenarios({
               <ul className="list">
                 {items.map((item) => {
                   const active = item.id === scenario.id
+                  const hint = active ? describeHint(item, session.endpoints) : undefined
                   return (
                     <li key={item.id} className={active ? 'active' : undefined}>
                       <button
@@ -234,6 +237,7 @@ export function Scenarios({
                         data-scenario={item.id}
                         data-focus={active ? 'running' : undefined}
                         aria-current={active || undefined}
+                        aria-describedby={hint && hintId}
                         onClick={() => session.apply(item.id)}
                       >
                         <span className="radio" />
@@ -250,6 +254,7 @@ export function Scenarios({
                           )}
                         </span>
                       </button>
+                      <Hint id={hintId} text={hint} />
                       {active && tools}
                     </li>
                   )

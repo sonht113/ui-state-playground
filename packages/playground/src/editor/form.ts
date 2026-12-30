@@ -43,6 +43,8 @@ export type FixtureForm = {
 export type ScenarioForm = {
   id: string
   name: string
+  /** Empty when there is none. */
+  hint: string
   fixtures: Record<string, FixtureForm>
   rules: RuleForm[]
 }
@@ -92,10 +94,11 @@ function toResponseForm(response: ScenarioResponse, params: Record<string, strin
   }
 }
 
-export function toForm({ name, fixtures, rules }: Scenario, id: string): ScenarioForm {
+export function toForm({ name, hint = '', fixtures, rules }: Scenario, id: string): ScenarioForm {
   return {
     id,
     name,
+    hint,
     fixtures: Object.fromEntries(
       Object.entries(fixtures).map(([key, rows]) => [key, fixtureForm(rows)]),
     ),
@@ -196,8 +199,15 @@ export function checkForm(form: ScenarioForm, endpoints: Endpoints): ScenarioRes
     return { endpoint, ...(Object.keys(params).length && { params }), responses, afterLast }
   })
 
-  const { id, name } = form
-  const input = { version: 1, id, name, fixtures: Object.fromEntries(fixtures), rules }
+  const { id, name, hint } = form
+  const input = {
+    version: 1,
+    id,
+    name,
+    ...(hint.trim() && { hint }),
+    fixtures: Object.fromEntries(fixtures),
+    rules,
+  }
   let result: ScenarioResult
   try {
     result = parseScenarioFile(JSON.stringify(input), endpoints)

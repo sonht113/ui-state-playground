@@ -55,6 +55,7 @@ export const config: PlaygroundConfig = {
       version: 1,
       id: 'slow',
       name: 'Mạng chậm',
+      hint: 'Bấm Chạy lại, xem danh sách lúc đang tải.',
       fixtures,
       rules: [showList({ ...list, delayMs: 3000 }), ...cancelEach()],
     },
@@ -62,6 +63,7 @@ export const config: PlaygroundConfig = {
       version: 1,
       id: 'cancel-retry',
       name: 'Hủy đơn lỗi một lần rồi được',
+      hint: 'Bấm Hủy đơn ở một dòng, rồi bấm Thử lại.',
       fixtures,
       rules: [showList(), ...cancelEach(failed(500, 'SERVER_ERROR'))],
     },
@@ -69,6 +71,7 @@ export const config: PlaygroundConfig = {
       version: 1,
       id: 'cancel-forbidden',
       name: 'Không có quyền hủy đơn',
+      hint: 'Bấm Hủy đơn ở một dòng bất kỳ.',
       fixtures,
       rules: [
         showList(),

@@ -150,6 +150,37 @@ test('tab không nhớ nổi kịch bản lớn thì báo trước, thư viện 
   await expect(page.locator('[data-scenario]', { hasText: '(đã sửa)' })).toHaveCount(1)
 })
 
+test('làm gì để thấy: hiện khi chọn kịch bản, sửa được, bản mới thì để trống', async ({
+  page,
+  context,
+}) => {
+  await open(page, context, 'delete-forbidden')
+  const hint = page.getByLabel('Làm gì để thấy')
+  await expect(hint).toHaveValue('Mở trang Thành viên, bấm Xóa ở một dòng bất kỳ.')
+  await hint.fill('x'.repeat(301))
+  await expect(page.getByText('Phải dài tối đa 300 ký tự.')).toBeVisible()
+  await expect(apply(page)).toBeDisabled()
+  await hint.fill('Bấm Xóa ở dòng <b>Lan Hương</b>\nXem thông báo')
+  await apply(page).click()
+  await expectRunning(page, 'delete-forbidden-edited')
+  const shown = page.getByText('Làm gì để thấy:').locator('..')
+  await expect(shown).toHaveText('Làm gì để thấy: Bấm Xóa ở dòng <b>Lan Hương</b> Xem thông báo')
+  await page.reload()
+  await expect(shown).toContainText('Xem thông báo')
+
+  // Only of the scenario that runs, and nothing when any screen shows it.
+  await runScenario(page, 'delete-forbidden')
+  await expect(shown).toHaveText('Làm gì để thấy: Mở trang Thành viên, bấm Xóa ở một dòng bất kỳ.')
+  await runScenario(page, 'normal')
+  await expect(shown).toHaveCount(0)
+
+  // What was written there is about the scenario it starts from.
+  await runScenario(page, 'delete-forbidden')
+  await page.getByRole('button', { name: 'Tạo kịch bản' }).click()
+  await page.getByRole('button', { name: 'Tự soạn' }).click()
+  await expect(hint).toHaveValue('')
+})
+
 test('dữ liệu: trùng ID bị chặn, HTML trong tên chỉ là chữ', async ({ page, context }) => {
   await open(page, context, 'normal')
   await rule(page, 'users: 2 dòng').locator('summary').click()

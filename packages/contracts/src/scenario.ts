@@ -77,6 +77,8 @@ const ScenarioShape = z.strictObject({
   version: z.literal(1),
   id: ScenarioId,
   name: z.string().trim().min(1).max(120),
+  /** What a tester does in the app to see it. One step per line. */
+  hint: z.string().trim().min(1).max(300).optional(),
   fixtures: z.record(
     z.string().regex(/^[a-z][a-zA-Z0-9]{0,63}$/),
     z.array(FixtureRow).max(SCENARIO_LIMITS.rows),

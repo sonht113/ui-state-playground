@@ -28,6 +28,7 @@ import type { PeopleConfig } from '../fixtures/people.ts'
 import { describeApi, describeTurns } from './describe.ts'
 import { Field } from './Field.tsx'
 import { Generator } from './Generator.tsx'
+import { HINT_LABEL } from './Hint.tsx'
 import { Name } from './Name.tsx'
 import { isTable, Rows } from './Rows.tsx'
 
@@ -108,6 +109,18 @@ export function Editor(props: EditorProps) {
               data-focus="name"
               value={form.name}
               onChange={({ target }) => onChange((old) => ({ ...old, name: target.value }))}
+            />
+          )}
+        </Field>
+        <Field label={`${HINT_LABEL} (không bắt buộc)`} error={messageAt(errors, 'hint')}>
+          {(props) => (
+            <textarea
+              {...props}
+              className="prose"
+              rows={2}
+              placeholder="Ví dụ: Bấm Xóa ở dòng đầu tiên"
+              value={form.hint}
+              onChange={({ target }) => onChange((old) => ({ ...old, hint: target.value }))}
             />
           )}
         </Field>

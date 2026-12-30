@@ -84,13 +84,21 @@ test('QC tải file, dev nhập trên trình duyệt sạch và thấy đúng ch
   await deleteTwice(from)
   const { name, text } = await download(from)
   expect(name).toBe('delete-retry-edited.v1.json')
-  expect(Object.keys(JSON.parse(text))).toEqual(['version', 'id', 'name', 'fixtures', 'rules'])
+  expect(Object.keys(JSON.parse(text))).toEqual([
+    'version',
+    'id',
+    'name',
+    'hint',
+    'fixtures',
+    'rules',
+  ])
 
   const to = await openUsers(await dev.newPage())
   await pick(to, text, name)
   const preview = to.getByRole('region', { name: 'Nhập file' })
   await expect(preview).toContainText('Lỗi khi xóa <b>')
   await expect(preview).toContainText('users.delete: bỏ đi')
+  await expect(preview).toContainText('Làm gì để thấy: Mở trang Thành viên')
   await button(to, 'Đóng').click()
   // Against a scenario that answers the same request.
   await choose(to, 'japanese-long-names')
@@ -328,9 +336,10 @@ test('bản nháp Backlog: bắt điền đủ, chụp lại nhật ký, sao ch�
   await expect(page.getByLabel('Bản build')).toHaveValue(/^[0-9a-f]{7,}(-dirty)?$/)
   const copy = button(page, 'Sao chép nội dung')
   await expect(copy).toBeDisabled()
-  await expect(page.getByText('Còn thiếu: các bước, kết quả thực tế')).toBeVisible()
-  const steps = await page.getByLabel('Các bước').inputValue()
-  await page.getByLabel('Các bước').fill(`${steps}Bấm Xóa ở dòng Lan Hương`)
+  await expect(page.getByText('Còn thiếu: kết quả thực tế')).toBeVisible()
+  await expect(page.getByLabel('Các bước')).toHaveValue(
+    /\n3\. Mở trang Thành viên, bấm Xóa ở dòng Lan Hương\.\n4\. Bấm Thử lại\.$/,
+  )
   await page.getByLabel('Kết quả thực tế').fill('Dòng biến mất')
 
   // Collapsing keeps the text. What the app does meanwhile is not added.
@@ -347,7 +356,7 @@ test('bản nháp Backlog: bắt điền đủ, chụp lại nhật ký, sao ch�
   await paper.locator('textarea').press('ControlOrMeta+V')
   const text = await paper.locator('textarea').inputValue()
   await paper.close()
-  expect(text).toContain('3. Bấm Xóa ở dòng Lan Hương')
+  expect(text).toContain('3. Mở trang Thành viên, bấm Xóa ở dòng Lan Hương.\n4. Bấm Thử lại.')
   expect(text).toContain('Kết quả mong đợi:\nDòng vẫn còn')
   expect(text).toContain('File đính kèm: delete-retry.v1.json')
   expect(text).toContain('- Xóa thành viên (users.delete), lượt 1: 500')
@@ -424,6 +433,9 @@ test('mẫu cho một API: chỉ API đó đổi, tạo tiếp thì vẫn từ k
   await option(page, 'Lỗi server 500').click()
   await expectRunning(page, 'normal-users-delete-error')
   await expect(total(page)).toHaveText('2 thành viên')
+  await expect(running(page)).toHaveAccessibleDescription(
+    'Làm gì để thấy: Dùng chức năng “Xóa thành viên”.',
+  )
   await button(page, 'Xóa Lan Hương').click()
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(total(page)).toHaveText('2 thành viên')

@@ -6,6 +6,13 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ## [Chưa phát hành]
 
+File kịch bản có `hint` chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
+
+### Thêm
+
+- `core`: dòng **Làm gì để thấy** dưới tên kịch bản đang chạy, để tester biết phải bấm gì. Dev ghi ở trường `hint`, hoặc ai cũng ghi được trong màn hình **Sửa**. Kịch bản không ghi thì panel gợi ý theo API bị lỗi hoặc chậm.
+- `core`: khi bấm **Chia sẻ**, các bước trong **Làm gì để thấy** được điền sẵn vào nội dung báo lỗi.
+
 ### Thay đổi
 
 - `core`: nhãn trong danh sách kịch bản viết bằng chữ thay cho mã số, ví dụ `lỗi 500 rồi được` thay cho `500 → 204`.
