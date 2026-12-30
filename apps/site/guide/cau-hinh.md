@@ -49,6 +49,38 @@ people: {
 
 Tên bản build, hiện trong nội dung báo lỗi. Ví dụ mã commit.
 
+## `backlog`
+
+Thêm nút **Tạo ticket Backlog** để QC gửi báo lỗi kèm file kịch bản JSON sang Nulab Backlog. Khai báo trong `startPlayground`:
+
+```ts
+backlog: {
+  endpoint: '/__playground/backlog',
+  projects: ['WEB'],
+},
+```
+
+Endpoint nằm cùng domain với app và ngoài `api.prefix` để request tạo ticket đến backend. Danh sách chứa các project key mà QC được chọn trong panel.
+
+Trong backend, gắn handler sau vào route `POST /__playground/backlog`. Handler nhận một Web `Request` và trả `Response`:
+
+```ts
+import { createBacklogHandler } from '@ui-state-playground/core/backlog'
+
+const handleBacklog = createBacklogHandler({
+  origin: 'https://team.backlog.com',
+  apiKey: process.env.BACKLOG_API_KEY!,
+  projects: {
+    WEB: { projectId: 10, issueTypeId: 4, priorityId: 3 },
+  },
+  authorize: (request) => canFileBug(request),
+})
+```
+
+Thay các ID bằng giá trị của project trên Backlog. `canFileBug` là hàm của app kiểm tra phiên đăng nhập và quyền tạo bug. Đặt `BACKLOG_API_KEY` trong môi trường backend. Chức năng này dùng tài khoản sở hữu API key để tạo ticket.
+
+Demo trong repo dùng các project thử nghiệm và lưu ticket trên máy để kiểm tra luồng.
+
 ## `workerUrl`
 
 Chỉ cần khi app nằm dưới đường dẫn con, tức `base` trong Vite khác `/`:

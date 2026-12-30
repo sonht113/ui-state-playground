@@ -18,6 +18,10 @@
     "./vite": {
       "types": "./dist/vite.d.ts",
       "default": "./dist/vite.js"
+    },
+    "./backlog": {
+      "types": "./dist/backlog.d.ts",
+      "default": "./dist/backlog.js"
     }
   },
   "files": [

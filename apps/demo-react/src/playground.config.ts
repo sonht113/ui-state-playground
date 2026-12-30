@@ -47,4 +47,5 @@ export const config: PlaygroundConfig = {
   ],
   refresh: loadUsers,
   bridgePort: port ? Number(port) : undefined,
+  backlog: { endpoint: '/__test/backlog/tickets', projects: ['DEMO', 'QA'] },
 }
