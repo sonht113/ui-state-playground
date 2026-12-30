@@ -9,6 +9,7 @@ import {
   type PeopleConfig,
 } from '../fixtures/people.ts'
 import { Field } from './Field.tsx'
+import { Fold } from './Fold.tsx'
 
 const NUMBERS = [
   ['count', 'Số người'],
@@ -72,8 +73,7 @@ export function Generator({ people, onRows }: GeneratorProps) {
   }
 
   return (
-    <fieldset>
-      <legend>Tạo người dùng giả</legend>
+    <Fold title="Tạo người dùng giả">
       <div className="grid">
         <Field label="Ngôn ngữ của tên">
           {(props) => (
@@ -108,6 +108,6 @@ export function Generator({ people, onRows }: GeneratorProps) {
         Tạo và thay dữ liệu
       </button>
       <p role="status">{message}</p>
-    </fieldset>
+    </Fold>
   )
 }

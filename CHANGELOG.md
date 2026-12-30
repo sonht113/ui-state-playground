@@ -17,6 +17,8 @@ File kịch bản có `hint` chỉ nhập được từ bản này trở đi. Fi
 
 - `core`: nhãn trong danh sách kịch bản viết bằng chữ thay cho mã số, ví dụ `lỗi 500 rồi được` thay cho `500 → 204`.
 - `core`: màn hình **Tạo kịch bản** đưa các mẫu lên trước. **Tự soạn** nằm ở đáy panel, không phải cuộn mới thấy.
+- `core`: màn hình **Sửa** gọn hơn. Mở một API chỉ thấy các nút chọn nhanh, phần còn lại nằm trong **Chi tiết** và **Nâng cao**. **Tạo người dùng giả** cũng gập lại.
+- `core`: **Thêm API** chọn sẵn API chưa có trong kịch bản, không còn vừa bấm đã báo trùng.
 - `core`: bấm **Bỏ thay đổi** hoặc **Hủy** khi đang soạn thì panel hỏi lại, nếu bạn đã sửa gì đó.
 
 ### Sửa

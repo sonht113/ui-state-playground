@@ -7,6 +7,7 @@ import {
   runScenario,
   showJson,
   startWithPanelOpen,
+  unfold,
 } from './helpers.ts'
 import { EDITOR } from './targets.ts'
 
@@ -276,6 +277,7 @@ test('hai tab dùng chung thư viện nhưng chạy riêng', async ({ browser })
   await expect(a.getByRole('alert')).toContainText('HTTP 500')
   await button(b, 'Sửa').click()
   await b.locator('summary', { hasText: 'users.delete' }).click()
+  await unfold(b, 'Nâng cao')
   await button(b, 'Bỏ API users.delete id=42').click()
   await b.locator('summary', { hasText: 'users: 2 dòng' }).click()
   await (await showJson(b)).fill('[]')

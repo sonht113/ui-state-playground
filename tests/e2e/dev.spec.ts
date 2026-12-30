@@ -3,7 +3,7 @@ import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { expectRunning, runScenario, showJson, startWithPanelOpen } from './helpers.ts'
+import { expectRunning, runScenario, showJson, startWithPanelOpen, unfold } from './helpers.ts'
 
 // A copy of the pilot, so the tests can edit files while `vite` is watching them.
 const PILOT = 'apps/pilot'
@@ -100,6 +100,7 @@ test('tạo dữ liệu lần đầu không làm trang tải lại', async ({ pa
   page.on('load', () => loads++)
   await page.locator('summary', { hasText: 'users: 2 dòng' }).click()
   const data = await showJson(page)
+  await unfold(page, 'Tạo người dùng giả')
   for (const [locale, name] of [
     ['Tiếng Nhật', /[\u4e00-\u9fff]/],
     ['Tiếng Việt', /[ạ-ỹ]/i],

@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import {
   callTool,
   connectClient,
@@ -23,9 +23,15 @@ const apply = (page: Page) => page.getByRole('button', { name: 'Áp dụng' })
 const rule = (page: Page, summary: string) =>
   editor(page)
     .locator('details')
-    .filter({ has: page.locator('summary', { hasText: summary }) })
+    .filter({ has: page.locator('> summary', { hasText: summary }) })
+/** Opens or closes an API, a list, or something folded inside them. */
+const fold = (within: Locator, title?: string) =>
+  title === undefined
+    ? within.locator('> summary')
+    : within.locator('summary').filter({ hasText: title })
 const turn = (page: Page, summary: string, number: number) =>
   rule(page, summary).getByRole('group', { name: `Lượt ${number}` })
+const PEOPLE = 'Tạo người dùng giả'
 
 async function open(page: Page, context: BrowserContext, preset: string) {
   await startWithPanelOpen(context)
@@ -40,10 +46,12 @@ async function open(page: Page, context: BrowserContext, preset: string) {
 
 test('thêm lượt lỗi, đổi thứ tự, áp dụng, tải lại vẫn còn bản nháp', async ({ page, context }) => {
   await open(page, context, 'normal')
-  await rule(page, 'users.delete').locator('summary').click()
+  await fold(rule(page, 'users.delete')).click()
   await rule(page, 'users.delete').getByRole('button', { name: 'Thêm lượt' }).click()
   const added = turn(page, 'users.delete', 2)
-  await expect(added.getByLabel('Status')).toBeFocused()
+  await expect(added.getByRole('button', { name: 'Thành công' })).toBeFocused()
+  await expect(added.getByLabel('Status')).toBeHidden()
+  await fold(added, 'Chi tiết: 500').click()
   await added.getByLabel('Status').fill('409')
   await added.getByLabel('Nội dung').selectOption('JSON tự nhập')
   await added.getByLabel('JSON trả về').fill('{ "code": "CONFLICT" }')
@@ -82,9 +90,10 @@ test('báo lỗi tại ô, không áp dụng được, kịch bản đang chạy
   context,
 }) => {
   await open(page, context, 'delete-retry')
-  await rule(page, 'users.delete').locator('summary').click()
+  await fold(rule(page, 'users.delete')).click()
   const first = turn(page, 'users.delete', 1)
   const status = first.getByLabel('Status')
+  await fold(first, 'Chi tiết').click()
   await status.fill('99')
   await expect(status).toHaveAccessibleDescription('Phải từ 200.')
   await expect(status).toHaveAttribute('aria-invalid', 'true')
@@ -96,8 +105,9 @@ test('báo lỗi tại ô, không áp dụng được, kịch bản đang chạy
   await expect(editor(page).getByText('Còn 2 lỗi')).toBeVisible()
 
   // Folding the rule and the panel hides the field, not the mistake.
-  await rule(page, 'users.delete').locator('summary').click()
-  await expect(rule(page, 'users.delete').locator('summary')).toContainText('Có lỗi')
+  await expect(fold(first, 'Chi tiết')).toContainText('Có lỗi')
+  await fold(rule(page, 'users.delete')).click()
+  await expect(fold(rule(page, 'users.delete'))).toContainText('Có lỗi')
   await page.getByRole('button', { name: 'Thu gọn' }).click()
   await page.getByRole('button', { name: 'Dữ liệu giả' }).click()
   await page.getByRole('button', { name: 'Tới lỗi đầu tiên' }).click()
@@ -183,7 +193,7 @@ test('làm gì để thấy: hiện khi chọn kịch bản, sửa được, b�
 
 test('dữ liệu: trùng ID bị chặn, HTML trong tên chỉ là chữ', async ({ page, context }) => {
   await open(page, context, 'normal')
-  await rule(page, 'users: 2 dòng').locator('summary').click()
+  await fold(rule(page, 'users: 2 dòng')).click()
   const data = await showJson(page)
   const name = '<img src=x onerror="window.hacked=1"><b>đậm</b>'
   const user = { id: 42, name, role: 'member', email: 'a@test.example', active: true, avatar: null }
@@ -216,11 +226,12 @@ test('tạo 50 người: đúng 10 không avatar và 3 tên dài, cùng seed ra 
     }
   })
   await open(page, context, 'delete-retry')
-  await rule(page, 'users: 2 dòng').locator('summary').click()
+  await fold(rule(page, 'users: 2 dòng')).click()
   const data = await showJson(page)
   const generate = page.getByRole('button', { name: 'Tạo và thay dữ liệu' })
   const result = page.getByText(/^Đã tạo 50 người/)
 
+  await fold(editor(page), PEOPLE).click()
   await page.getByLabel('Không có avatar').fill('51')
   await expect(page.getByLabel('Không có avatar')).toHaveAccessibleDescription(/từ 0 đến 50/)
   await expect(generate).toBeDisabled()
@@ -249,10 +260,11 @@ test('tạo 50 người: đúng 10 không avatar và 3 tên dài, cùng seed ra 
 
   // With fewer people it does not, and that is said at the rule.
   await page.getByRole('button', { name: 'Sửa', exact: true }).click()
-  await rule(page, 'users: 50 dòng').locator('summary').click()
+  await fold(rule(page, 'users: 50 dòng')).click()
+  await fold(editor(page), PEOPLE).click()
   await page.getByLabel('Số người').fill('10')
   await generate.click()
-  await expect(rule(page, 'users.delete id=42').locator('summary')).toContainText('Có lỗi')
+  await expect(fold(rule(page, 'users.delete id=42'))).toContainText('Có lỗi')
   await expect(apply(page)).toBeDisabled()
   expect(outside).toEqual([])
 })
@@ -285,8 +297,11 @@ for (const [width, height] of [
   test(`màn hình ${width}x${height}: sửa được, không tràn ngang`, async ({ page, context }) => {
     await page.setViewportSize({ width, height })
     await open(page, context, 'delete-retry')
-    await rule(page, 'users.delete').locator('summary').click()
-    await rule(page, 'users: 2 dòng').locator('summary').click()
+    await fold(rule(page, 'users.delete')).click()
+    await fold(rule(page, 'users: 2 dòng')).click()
+    await fold(turn(page, 'users.delete', 1), 'Chi tiết').click()
+    await fold(rule(page, 'users.delete'), 'Nâng cao').click()
+    await fold(editor(page), PEOPLE).click()
     const seed = page.getByLabel('Seed')
     await seed.focus()
     await expect(seed).toBeInViewport({ ratio: 1 })
@@ -331,7 +346,7 @@ test('Claude thấy bản nháp, đề xuất tới lúc đang sửa thì không
 
 test('sửa dữ liệu ngay trong bảng, không cần viết JSON', async ({ page, context }) => {
   await open(page, context, 'delete-retry')
-  await rule(page, 'users: 2 dòng').locator('summary').click()
+  await fold(rule(page, 'users: 2 dòng')).click()
   const table = page.getByRole('table', { name: 'Bảng users' })
   await table.getByLabel('name, dòng 1').fill('Tên mới')
   await table.getByLabel('active, dòng 1').uncheck()
@@ -364,7 +379,8 @@ test('sửa dữ liệu ngay trong bảng, không cần viết JSON', async ({ p
   await table.getByRole('button', { name: 'Xóa dòng 2' }).click()
   await expect(page.getByRole('button', { name: 'Thêm dòng' })).toBeFocused()
   // A rule deletes ID 42, so that rule is wrong now.
-  await rule(page, 'users.delete id=42').locator('summary').click()
+  await fold(rule(page, 'users.delete id=42')).click()
+  await fold(rule(page, 'users.delete id=42'), 'Nâng cao').click()
   await page.getByRole('button', { name: 'Bỏ API users.delete id=42' }).click()
   await apply(page).click()
   await expect(page.getByTestId('total')).toHaveText('2 thành viên')
@@ -382,6 +398,7 @@ test('tự soạn API thêm và sửa: bấm Thành công là dữ liệu đổi
     await page.getByRole('button', { name: 'Thêm API' }).click()
     await editor(page).getByLabel('API', { exact: true }).last().selectOption(name)
     const only = turn(page, label, 1)
+    await fold(only, 'Chi tiết').click()
     await expect(only.getByLabel(list)).toHaveValue('')
     await only.getByRole('button', { name: 'Thành công' }).click()
     await expect(only.getByLabel(list)).toHaveValue('users')
@@ -411,15 +428,51 @@ test('tự soạn API thêm và sửa: bấm Thành công là dữ liệu đổi
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Thu Hà Mới/)
 })
 
+test('mở một API chỉ thấy nút chọn nhanh, phần còn lại mở khi cần', async ({ page, context }) => {
+  await open(page, context, 'delete-retry')
+  const remove = rule(page, 'users.delete')
+  await fold(remove).click()
+  await expect(turn(page, 'users.delete', 2).getByRole('button', { name: 'Lỗi 500' })).toBeVisible()
+  await expect(remove.locator('input, select, textarea').filter({ visible: true })).toHaveCount(0)
+  await fold(remove, 'Nâng cao').click()
+  await expect(remove.getByLabel('Chỉ khi id là')).toHaveValue('42')
+
+  // Limiting it to someone who is not in the list is wrong in a part that is folded.
+  await remove.getByLabel('Chỉ khi id là').fill('99')
+  await fold(remove).click()
+  await page.getByRole('button', { name: 'Tới lỗi đầu tiên' }).click()
+  const wrong = turn(page, 'users.delete', 2).getByLabel('Xóa dòng có id này khỏi')
+  await expect(wrong).toBeFocused()
+  await expect(wrong).toHaveAttribute('aria-invalid', 'true')
+  await fold(remove, 'Nâng cao').click()
+  await fold(remove, 'Nâng cao').click()
+  await remove.getByLabel('Chỉ khi id là').fill('42')
+
+  const more = remove.getByRole('button', { name: 'Thêm lượt' })
+  await more.click()
+  await remove.getByRole('button', { name: 'Bỏ lượt 3' }).click()
+  await expect(turn(page, 'users.delete', 3)).toHaveCount(0)
+  await expect(more).toBeFocused()
+
+  // The first API is in the scenario already, and a second rule for it would be wrong.
+  await page.getByRole('button', { name: 'Thêm API' }).click()
+  const added = rule(page, 'users.create')
+  await expect(added.getByLabel('API', { exact: true })).toBeFocused()
+  await expect(apply(page)).toBeEnabled()
+  await added.getByRole('button', { name: 'Bỏ API users.create' }).click()
+  await expect(added).toHaveCount(0)
+})
+
 test('chọn nhanh phản hồi lỗi và chậm trong một lần bấm', async ({ page, context }) => {
   await open(page, context, 'normal')
-  await rule(page, 'users.list').locator('summary').click()
+  await fold(rule(page, 'users.list')).click()
   const first = turn(page, 'users.list', 1)
   await first.getByRole('button', { name: 'Chậm 3 giây' }).click()
   await first.getByRole('button', { name: 'Không có quyền 403' }).click()
   await expect(rule(page, 'users.list: 403 sau 3000 ms')).toHaveCount(1)
   await first.getByRole('button', { name: 'Chậm 3 giây' }).click()
   await first.getByRole('button', { name: 'Thành công' }).click()
+  await fold(first, 'Chi tiết: 200').click()
   await expect(first.getByLabel('Nội dung')).toHaveValue('fixture:users')
 
   // No answer comes, so there is no status and nothing to choose. Typing one brings that back.

@@ -10,7 +10,15 @@ import {
   type Scenario,
   type ScenarioError,
 } from '@ui-state-playground/contracts'
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react'
 import {
   checkForm,
   editFixture,
@@ -27,6 +35,7 @@ import { fullNameOf } from '../endpoints.ts'
 import type { PeopleConfig } from '../fixtures/people.ts'
 import { describeApi, describeTurns } from './describe.ts'
 import { Field } from './Field.tsx'
+import { Fold } from './Fold.tsx'
 import { Generator } from './Generator.tsx'
 import { HINT_LABEL } from './Hint.tsx'
 import { Name } from './Name.tsx'
@@ -92,8 +101,9 @@ export function Editor(props: EditorProps) {
     const field = root.current?.querySelector<HTMLElement>(
       '[data-form] :is([aria-invalid="true"], [data-invalid])',
     )
-    const group = field?.closest('details')
-    if (group) group.open = true
+    for (let at = field?.closest('details'); at; at = at.parentElement?.closest('details')) {
+      at.open = true
+    }
     field?.focus()
   }
 
@@ -144,7 +154,10 @@ export function Editor(props: EditorProps) {
           data-focus="add-rule"
           disabled={form.rules.length >= SCENARIO_LIMITS.rules}
           onClick={() => {
-            const rule = newRule(Object.keys(endpoints)[0] ?? '')
+            const aliases = Object.keys(endpoints)
+            // Another rule for the same API is wrong until it is limited to something.
+            const free = aliases.find((alias) => form.rules.every((old) => old.endpoint !== alias))
+            const rule = newRule(free ?? aliases[0] ?? '')
             setRules([...form.rules, rule], `rule-${rule.key}`)
           }}
         >
@@ -320,6 +333,7 @@ function RuleEditor(props: RuleEditorProps) {
   const name = describeApi(endpoints, endpoint, params)
   // rules[1] is also the start of rules[10].
   const broken = errors.some((error) => error.path === path || error.path.startsWith(`${path}.`))
+  const inApi = messageAt(errors, path, `${path}.endpoint`)
 
   const move = (from: number, to: number) => {
     const moved = responses[from]
@@ -330,54 +344,46 @@ function RuleEditor(props: RuleEditorProps) {
     onChange({ ...rule, responses: next }, `${direction}-${moved.key}`)
   }
 
+  // Chosen once, when the rule is added.
+  const api = (
+    <Field label="API" error={inApi}>
+      {(field) => (
+        <select
+          {...field}
+          data-focus={`rule-${key}`}
+          value={endpoint}
+          onChange={({ target }) =>
+            onChange({
+              ...rule,
+              endpoint: target.value,
+              // They belong to the path of the API that was left.
+              params: {},
+              responses: responses.map((response) => ({ ...response, change: null })),
+            })
+          }
+        >
+          {Object.entries(endpoints).map(([alias, { method }]) => (
+            <option key={alias} value={alias}>
+              {fullNameOf(endpoints, alias)} – {method}
+            </option>
+          ))}
+        </select>
+      )}
+    </Field>
+  )
+  const remove = (
+    <button type="button" onClick={onRemove} aria-label={`Bỏ API ${name.code}`}>
+      Bỏ API này
+    </button>
+  )
+
   return (
     <details open={rule.isNew}>
       <summary>
         <Name {...name} />: {describeTurns(responses)}
         {broken && <span className="field-error"> Có lỗi</span>}
       </summary>
-      <Field label="API" error={messageAt(errors, path, `${path}.endpoint`)}>
-        {(field) => (
-          <select
-            {...field}
-            data-focus={`rule-${key}`}
-            value={endpoint}
-            onChange={({ target }) =>
-              onChange({
-                ...rule,
-                endpoint: target.value,
-                // They belong to the path of the API that was left.
-                params: {},
-                responses: responses.map((response) => ({ ...response, change: null })),
-              })
-            }
-          >
-            {Object.entries(endpoints).map(([alias, { method }]) => (
-              <option key={alias} value={alias}>
-                {fullNameOf(endpoints, alias)} – {method}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-      {names.map((name) => (
-        <Field
-          key={name}
-          label={`Chỉ khi ${name} là (để trống: mọi ${name})`}
-          error={messageAt(errors, `${path}.params.${name}`)}
-        >
-          {(field) => (
-            <input
-              {...field}
-              value={params[name] ?? ''}
-              onChange={({ target }) =>
-                onChange({ ...rule, params: { ...params, [name]: target.value } })
-              }
-            />
-          )}
-        </Field>
-      ))}
-
+      {rule.isNew && api}
       {responses.map((response, index) => (
         <fieldset key={response.key}>
           <legend>Lượt {index + 1}</legend>
@@ -389,70 +395,102 @@ function RuleEditor(props: RuleEditorProps) {
             list={list}
             method={endpoints[endpoint]?.method}
             rowParam={names.at(-1)}
+            drop={
+              responses.length > 1 && (
+                <button
+                  type="button"
+                  className="drop"
+                  aria-label={`Bỏ lượt ${index + 1}`}
+                  onClick={() =>
+                    onChange({ ...rule, responses: removeAt(responses, index) }, `add-${key}`)
+                  }
+                >
+                  Bỏ lượt
+                </button>
+              )
+            }
+            moves={
+              responses.length > 1 && (
+                <div className="row">
+                  <button
+                    type="button"
+                    data-focus={`up-${response.key}`}
+                    aria-label={`Đưa lượt ${index + 1} lên trước`}
+                    disabled={index === 0}
+                    onClick={() => move(index, index - 1)}
+                  >
+                    Lên
+                  </button>
+                  <button
+                    type="button"
+                    data-focus={`down-${response.key}`}
+                    aria-label={`Đưa lượt ${index + 1} xuống sau`}
+                    disabled={index === responses.length - 1}
+                    onClick={() => move(index, index + 1)}
+                  >
+                    Xuống
+                  </button>
+                </div>
+              )
+            }
             onChange={(next) => onChange({ ...rule, responses: replaceAt(responses, index, next) })}
           />
-          {responses.length > 1 && (
-            <div className="row">
-              <button
-                type="button"
-                data-focus={`up-${response.key}`}
-                aria-label={`Đưa lượt ${index + 1} lên trước`}
-                disabled={index === 0}
-                onClick={() => move(index, index - 1)}
-              >
-                Lên
-              </button>
-              <button
-                type="button"
-                data-focus={`down-${response.key}`}
-                aria-label={`Đưa lượt ${index + 1} xuống sau`}
-                disabled={index === responses.length - 1}
-                onClick={() => move(index, index + 1)}
-              >
-                Xuống
-              </button>
-              <button
-                type="button"
-                aria-label={`Bỏ lượt ${index + 1}`}
-                onClick={() =>
-                  onChange({ ...rule, responses: removeAt(responses, index) }, `add-${key}`)
-                }
-              >
-                Bỏ lượt
-              </button>
-            </div>
-          )}
         </fieldset>
       ))}
-      <button
-        type="button"
-        data-focus={`add-${key}`}
-        disabled={responses.length >= SCENARIO_LIMITS.responses}
-        onClick={() => {
-          const response = newResponse()
-          onChange({ ...rule, responses: [...responses, response] }, `status-${response.key}`)
-        }}
-      >
-        Thêm lượt
-      </button>
+      <div className="row">
+        <button
+          type="button"
+          data-focus={`add-${key}`}
+          disabled={responses.length >= SCENARIO_LIMITS.responses}
+          onClick={() => {
+            const response = newResponse()
+            onChange({ ...rule, responses: [...responses, response] }, `turn-${response.key}`)
+          }}
+        >
+          Thêm lượt
+        </button>
+        {responses.length === 1 && <span className="muted small">để lần gọi sau trả về khác</span>}
+      </div>
 
-      <Field label="Khi hết lượt">
-        {(field) => (
-          <select
-            {...field}
-            value={afterLast}
-            onChange={({ target }) =>
-              onChange({ ...rule, afterLast: target.value as RuleForm['afterLast'] })
-            }
+      <Fold
+        title="Nâng cao"
+        broken={!!under(errors, `${path}.params`).length || (!rule.isNew && !!inApi)}
+      >
+        {!rule.isNew && api}
+        {names.map((name) => (
+          <Field
+            key={name}
+            label={`Chỉ khi ${name} là (để trống: mọi ${name})`}
+            error={messageAt(errors, `${path}.params.${name}`)}
           >
-            <option value="repeatLast">Lặp lại lượt cuối</option>
-            <option value="block">Chặn và báo 501</option>
-          </select>
-        )}
-      </Field>
-      <button type="button" onClick={onRemove} aria-label={`Bỏ API ${name.code}`}>
-        Bỏ API này
-      </button>
+            {(field) => (
+              <input
+                {...field}
+                value={params[name] ?? ''}
+                onChange={({ target }) =>
+                  onChange({ ...rule, params: { ...params, [name]: target.value } })
+                }
+              />
+            )}
+          </Field>
+        ))}
+        <Field label="Khi hết lượt">
+          {(field) => (
+            <select
+              {...field}
+              value={afterLast}
+              onChange={({ target }) =>
+                onChange({ ...rule, afterLast: target.value as RuleForm['afterLast'] })
+              }
+            >
+              <option value="repeatLast">Lặp lại lượt cuối</option>
+              <option value="block">Chặn và báo 501</option>
+            </select>
+          )}
+        </Field>
+        {!rule.isNew && remove}
+      </Fold>
+      {rule.isNew && remove}
     </details>
   )
 }
@@ -479,11 +517,15 @@ type ResponseEditorProps = {
   method?: Method
   /** Path param that names the row a request is about. */
   rowParam?: string
+  /** Button that removes this turn. */
+  drop: ReactNode
+  /** Buttons that change the order of the turns. */
+  moves: ReactNode
   onChange: (response: ResponseForm) => void
 }
 
 function ResponseEditor(props: ResponseEditorProps) {
-  const { response, path, errors, fixtures, list, method, rowParam, onChange } = props
+  const { response, path, errors, fixtures, list, method, rowParam, drop, moves, onChange } = props
   const { status, delayMs, content, body, change } = response
   const contentError = messageAt(errors, `${path}.body`, `${path}.fixture`)
   const kind = changeOf(method)
@@ -505,6 +547,7 @@ function ResponseEditor(props: ResponseEditorProps) {
       <div className="row chips" role="group" aria-label="Chọn nhanh">
         <button
           type="button"
+          data-focus={`turn-${response.key}`}
           aria-pressed={/^2\d\d$/.test(status)}
           onClick={() => onChange({ ...response, ...success() })}
         >
@@ -545,90 +588,96 @@ function ResponseEditor(props: ResponseEditorProps) {
           Chậm 3 giây
         </button>
       </div>
-      <div className="grid">
-        <Field label="Status" error={messageAt(errors, `${path}.status`)}>
-          {(field) => (
-            <input
-              {...field}
-              data-focus={`status-${response.key}`}
-              inputMode="numeric"
-              placeholder="Không có"
-              value={offline ? '' : status}
-              onChange={({ target }) => onChange({ ...response, status: target.value })}
-            />
-          )}
-        </Field>
-        <Field label="Chờ (ms)" error={messageAt(errors, `${path}.delayMs`)}>
-          {(field) => (
-            <input
-              {...field}
-              inputMode="numeric"
-              value={delayMs}
-              onChange={({ target }) => onChange({ ...response, delayMs: target.value })}
-            />
-          )}
-        </Field>
-      </div>
-      {!offline && (
-        <Field label="Nội dung" error={content === 'body' ? undefined : contentError}>
-          {(field) => (
-            <select
-              {...field}
-              value={content}
-              onChange={({ target }) => onChange({ ...response, content: target.value })}
-            >
-              <option value="none">{returnsRow ? 'Dòng vừa lưu' : 'Không có'}</option>
-              <option value="body">JSON tự nhập</option>
-              {fixtures.map((name) => (
-                <option key={name} value={`fixture:${name}`}>
-                  Dữ liệu {name}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-      )}
-      {content === 'body' && (
-        <Field label="JSON trả về" error={contentError}>
-          {(field) => (
-            <textarea
-              {...field}
-              rows={4}
-              spellCheck={false}
-              value={body}
-              onChange={({ target }) => onChange({ ...response, body: target.value })}
-            />
-          )}
-        </Field>
-      )}
-      {canChange && kind && (
-        <Field
-          label={CHANGES[kind].about(change?.param ?? rowParam ?? '')}
-          error={under(errors, `${path}.${kind}`)[0]?.message}
-        >
-          {(field) => (
-            <select
-              {...field}
-              value={change?.fixture ?? ''}
-              onChange={({ target }) =>
-                onChange({
-                  ...response,
-                  change: target.value
-                    ? { fixture: target.value, param: change?.param ?? rowParam }
-                    : null,
-                })
-              }
-            >
-              <option value="">{CHANGES[kind].none}</option>
-              {fixtures.map((name) => (
-                <option key={name} value={name}>
-                  Dữ liệu {name}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-      )}
+      {drop}
+      <Fold
+        title={`Chi tiết: ${describeTurns([response])}`}
+        broken={under(errors, `${path}.`).length > 0}
+      >
+        <div className="grid">
+          <Field label="Status" error={messageAt(errors, `${path}.status`)}>
+            {(field) => (
+              <input
+                {...field}
+                inputMode="numeric"
+                placeholder="Không có"
+                value={offline ? '' : status}
+                onChange={({ target }) => onChange({ ...response, status: target.value })}
+              />
+            )}
+          </Field>
+          <Field label="Chờ (ms)" error={messageAt(errors, `${path}.delayMs`)}>
+            {(field) => (
+              <input
+                {...field}
+                inputMode="numeric"
+                value={delayMs}
+                onChange={({ target }) => onChange({ ...response, delayMs: target.value })}
+              />
+            )}
+          </Field>
+        </div>
+        {!offline && (
+          <Field label="Nội dung" error={content === 'body' ? undefined : contentError}>
+            {(field) => (
+              <select
+                {...field}
+                value={content}
+                onChange={({ target }) => onChange({ ...response, content: target.value })}
+              >
+                <option value="none">{returnsRow ? 'Dòng vừa lưu' : 'Không có'}</option>
+                <option value="body">JSON tự nhập</option>
+                {fixtures.map((name) => (
+                  <option key={name} value={`fixture:${name}`}>
+                    Dữ liệu {name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        )}
+        {content === 'body' && (
+          <Field label="JSON trả về" error={contentError}>
+            {(field) => (
+              <textarea
+                {...field}
+                rows={4}
+                spellCheck={false}
+                value={body}
+                onChange={({ target }) => onChange({ ...response, body: target.value })}
+              />
+            )}
+          </Field>
+        )}
+        {canChange && kind && (
+          <Field
+            label={CHANGES[kind].about(change?.param ?? rowParam ?? '')}
+            error={under(errors, `${path}.${kind}`)[0]?.message}
+          >
+            {(field) => (
+              <select
+                {...field}
+                value={change?.fixture ?? ''}
+                onChange={({ target }) =>
+                  onChange({
+                    ...response,
+                    change: target.value
+                      ? { fixture: target.value, param: change?.param ?? rowParam }
+                      : null,
+                  })
+                }
+              >
+                <option value="">{CHANGES[kind].none}</option>
+                {fixtures.map((name) => (
+                  <option key={name} value={name}>
+                    Dữ liệu {name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        )}
+        {moves}
+      </Fold>
     </>
   )
 }

@@ -14,7 +14,7 @@ Panel là nút nổi **Dữ liệu giả** ở góc dưới màn hình. Bấm đ
 
 Bấm **Sửa** trong kịch bản đang chạy. Kịch bản có sẵn của app không bị ghi đè. Bấm **Áp dụng** thì bản sửa được lưu và chạy ngay, nằm trong nhóm **Đã lưu trên trình duyệt này**.
 
-- **API trả về gì**: mở từng API để chọn nhanh phản hồi (thành công, 500, 403, 404, chậm 3 giây) hoặc tự đổi status, thời gian chờ, nội dung, thứ tự các lượt và việc cần làm khi hết lượt.
+- **API trả về gì**: mở từng API để chọn nhanh phản hồi (thành công, 500, 403, 404, chậm 3 giây) hoặc mở **Chi tiết** để tự đổi status, thời gian chờ, nội dung, thứ tự các lượt. Việc cần làm khi hết lượt nằm trong **Nâng cao**.
 - **Dữ liệu**: sửa trong bảng, chuyển sang **JSON** khi cần sửa phần lồng nhau, hoặc **Tạo người dùng giả** theo ngôn ngữ, số người, số người không có avatar và số tên dài. Cùng seed và cùng lựa chọn thì ra cùng dữ liệu.
 - Ô sai báo lỗi ngay bên dưới. **Áp dụng** chỉ bấm được khi không còn lỗi, trước đó kịch bản đang chạy giữ nguyên.
 
