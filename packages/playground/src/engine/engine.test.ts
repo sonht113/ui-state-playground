@@ -236,9 +236,10 @@ function startWriting(
   { rows = sample.fixtures.users, ...responses }: { rows?: object[] } & Record<string, unknown>,
   hooks: Record<string, Partial<ApiEndpoint>> = {},
 ) {
-  const { create, update } = {
+  const { create, update, remove } = {
     create: { status: 201, add: users },
     update: { status: 200, update: users },
+    remove: { status: 204, remove: users },
     ...responses,
   } as Record<string, object>
   const custom = Object.fromEntries(
@@ -252,7 +253,7 @@ function startWriting(
         sample.rules[0],
         always('users.create', create!),
         always('users.update', update!),
-        always('users.delete', { status: 204, remove: users }),
+        always('users.delete', remove!),
       ],
     },
     custom,
@@ -286,6 +287,13 @@ test('adds, updates and removes rows, and answers with the saved row', async () 
   reset()
   expect(countRows()).toEqual({ users: 2 })
   expect((await write('POST', '/api/users', {})).body).toEqual({ id: 43 })
+})
+
+test('removes a row with a body too, as some servers answer', async () => {
+  const body = { success: true }
+  const { send, list } = startWriting({ remove: { status: 200, body, remove: users } })
+  expect(await send('DELETE', '/api/users/7')).toEqual({ status: 200, body })
+  expect(await list()).toEqual([42])
 })
 
 test('answers 404 for a row that is not there, and 400 when nothing readable was sent', async () => {

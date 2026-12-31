@@ -6,6 +6,12 @@
 - `playground()` phải có trong `plugins` của `vite.config.ts`.
 - Mở app bằng `localhost` hoặc HTTPS. Địa chỉ như `http://192.168.1.5:5173` không dùng được service worker.
 
+## Panel báo app đã gọi API thật trước khi Playground bật
+
+`main.tsx` đang import app hoặc router ở đầu file, và phần đó gọi API ngay lúc được import. Import app sau khi `startPlayground` chạy xong, như ở [bước 4](./bat-dau#4-khoi-dong-truoc-khi-hien-app).
+
+App vẫn hiện dữ liệu giả bình thường, nên chỉ thông báo này cho biết. Panel chỉ báo request gửi trước khi gọi `startPlayground`.
+
 ## Đổi kịch bản nhưng màn hình không đổi
 
 Hàm `refresh` chưa tải lại dữ liệu của màn hình đó. Với React Query, dùng `resetQueries` thay cho `invalidateQueries`, vì `invalidateQueries` có thể vẫn hiện dữ liệu cũ trong lúc tải.
@@ -29,6 +35,7 @@ async function start() {
     const { config } = await import('./playground.config')
     await startPlayground(config)
   }
+  const { App } = await import('./App')
   root.render(<App />)
 }
 

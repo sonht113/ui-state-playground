@@ -6,9 +6,14 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ## [Chưa phát hành]
 
+File kịch bản có `remove` với status khác 204 chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
+
 ### Thêm
 
 - `core`: QC tạo ticket Nulab Backlog ngay trong màn hình **Chia sẻ** sau khi xem lại báo lỗi. Ticket có file kịch bản JSON để dev chạy lại.
+- `core`: panel và console báo khi app gọi API thật trước lúc Playground bật, ví dụ vì router tải dữ liệu ngay khi được import. Hướng dẫn cài đặt giờ import app sau cùng, app đang dùng nên sửa `main.tsx` theo.
+- `core`: kéo được nút **Dữ liệu giả** lên, xuống hoặc sang mép bên kia khi nó che nút của app. Dùng được bằng phím mũi tên.
+- `core`: `remove` dùng được với mọi status 2xx, kèm `body` nếu cần. Trước đây chỉ nhận 204.
 
 ## [0.1.0-beta.7] - 2026-12-30
 

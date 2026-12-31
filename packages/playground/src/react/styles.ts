@@ -65,6 +65,8 @@ a { color: var(--accent); }
   gap: 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
+  /* Otherwise a finger scrolls the app instead of moving it. */
+  touch-action: none;
   box-shadow: 0 1px 2px rgb(20 16 35 / .12), 0 8px 24px rgb(20 16 35 / .2);
 }
 .launcher span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

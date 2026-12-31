@@ -61,8 +61,8 @@ const CHANGES: Record<
   },
   remove: {
     methods: ['DELETE'],
-    fits: (status) => status === 204,
-    message: 'Chỉ dùng được với phản hồi 204 của endpoint DELETE.',
+    fits: isSuccess,
+    message: 'Chỉ dùng được với phản hồi thành công (2xx) của endpoint DELETE.',
   },
 }
 const CHANGE_KINDS = Object.keys(CHANGES) as ChangeKind[]

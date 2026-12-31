@@ -30,6 +30,28 @@ test('bộ đếm tăng khi tắt mock, bằng 0 khi bật mock', async ({ page,
   expect(await count()).toBe(0)
 })
 
+test('app gọi API trước khi Playground bật thì panel và console báo', async ({ page, request }) => {
+  const warnings: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'warning') warnings.push(message.text())
+  })
+  const note = page.getByText('App đã gọi API thật trước khi Playground bật.')
+  await page.goto('/')
+  await expect(rows(page)).toHaveCount(2)
+  await expect(note).toHaveCount(0)
+  const promise = page.getByText('API thật không bị gọi.')
+  await expect(promise).toBeVisible()
+
+  // Like an app whose router loads data as soon as it is imported.
+  await page.addInitScript(() => void fetch('/api/users').then((response) => response.json()))
+  await page.reload()
+  await expect(note).toBeVisible()
+  await expect(promise).toHaveCount(0)
+  await expect(rows(page)).toHaveCount(2)
+  expect(warnings).toEqual([expect.stringContaining('trước khi Playground bật')])
+  expect((await (await request.get('/__test/counter')).json()).apiRequests).toBe(1)
+})
+
 test('xóa ngoài kịch bản bị chặn, nhật ký nói rõ lý do', async ({ page, request }) => {
   await page.goto('/')
   await runScenario(page, 'users-delete-retry')

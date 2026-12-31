@@ -67,10 +67,13 @@ if (import.meta.env.VITE_PLAYGROUND === '1') {
   const { config } = await import('./playground.config')
   await startPlayground(config)
 }
+
+// Import app sau cùng, vì có app gọi API ngay lúc được import.
+const { App } = await import('./App')
 root.render(<App />)
 ```
 
-Viết điều kiện `=== '1'` ngay tại đó để bản build thường bỏ hẳn Playground. Nếu `startPlayground` báo lỗi thì đừng hiện app, vì app sẽ gọi API thật.
+Viết điều kiện `=== '1'` ngay tại đó để bản build thường bỏ hẳn Playground. Nếu `startPlayground` báo lỗi thì đừng hiện app, vì app sẽ gọi API thật. Đừng `import` app hay router ở đầu file, vì có router gọi API ngay lúc được import.
 
 **4. Chạy.**
 

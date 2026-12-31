@@ -109,6 +109,16 @@ Dòng cần sửa hoặc xóa là dòng có `id` trùng với tham số cuối t
 
 `add` và `update` trả về dòng vừa lưu. Muốn trả về thứ khác thì ghi `body` hoặc `fixture`, hoặc dùng status 204 để không trả về gì.
 
+API xóa của bạn trả về nội dung thì ghi `body`:
+
+```ts
+responses: [{ status: 200, body: { success: true }, remove: { fixture: 'users' } }],
+```
+
+::: info Phiên bản
+`remove` với status khác 204 có từ bản sau `0.1.0-beta.7`. Bản cũ hơn báo lỗi khi nhập file như vậy.
+:::
+
 Muốn thử lưu lỗi rồi thử lại, đặt lượt lỗi trước:
 
 ```ts
@@ -203,4 +213,4 @@ Playground kiểm tra kịch bản khi khởi động và nói rõ chỗ sai.
 | `body`, `fixture` | Chỉ dùng một trong hai                                                          |
 | `add`             | Chỉ cho API `POST` trả 2xx                                                      |
 | `update`          | Chỉ cho API `PUT`, `PATCH` trả 2xx, đường dẫn có tham số                        |
-| `remove`          | Chỉ cho API `DELETE` trả 204. Có `id` thì phải trùng giá trị trong `params`     |
+| `remove`          | Chỉ cho API `DELETE` trả 2xx. Có `id` thì phải trùng giá trị trong `params`     |
