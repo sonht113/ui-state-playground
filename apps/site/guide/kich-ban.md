@@ -44,7 +44,16 @@ Kịch bản này: danh sách có hai người. Xóa Lan Hương lần đầu nh
 | `block`      | Chặn và báo 501. Dùng khi app không được gọi thêm lần nữa |
 
 ::: warning App tự gọi lại
-React Query mặc định gọi lại vài lần khi lỗi, nên lượt 500 có thể trôi qua mà bạn không thấy lỗi trên màn hình. Mục **Nhật ký** vẫn ghi đủ. Muốn thấy lỗi thì đặt số lượt 500 nhiều hơn số lần app tự gọi lại.
+React Query mặc định gọi lại vài lần khi lỗi, nên lượt 500 có thể trôi qua mà bạn không thấy lỗi trên màn hình. Thêm `untilAction` để giữ lượt đó tới khi người dùng bấm hoặc gõ gì đó trong app:
+
+```ts
+responses: [
+  { status: 500, untilAction: true },
+  { status: 200, fixture: 'users' },
+],
+```
+
+App tự gọi lại bao nhiêu lần cũng nhận 500, bấm **Thử lại** thì được. Bấm trong panel không tính. Các mẫu trong panel và test case làm sẵn việc này. Không có `untilAction` thì mỗi request dùng một lượt, hợp để kiểm tra chính việc app tự gọi lại.
 :::
 
 ## Các tình huống hay gặp
@@ -206,10 +215,11 @@ Playground kiểm tra kịch bản khi khởi động và nói rõ chỗ sai.
 | `name`            | Tối đa 120 ký tự                                                                |
 | `hint`            | Không bắt buộc, tối đa 300 ký tự                                                |
 | `fixtures`        | Tên bắt đầu bằng chữ thường, tối đa 1000 dòng. Mỗi dòng có `id` không trùng     |
-| `rules`           | 1 đến 50 rule. Hai rule không được khớp cùng một request                        |
+| `rules`           | 1 đến 200 rule. Hai rule không được khớp cùng một request                       |
 | `responses`       | 1 đến 10 lượt                                                                   |
 | `status`          | 200 đến 599, hoặc `'networkError'`. 204, 205, 304 và mất mạng không có nội dung |
 | `delayMs`         | 0 đến 10000                                                                     |
+| `untilAction`     | `true` để giữ lượt này tới khi người dùng bấm hoặc gõ trong app                 |
 | `body`, `fixture` | Chỉ dùng một trong hai                                                          |
 | `add`             | Chỉ cho API `POST` trả 2xx                                                      |
 | `update`          | Chỉ cho API `PUT`, `PATCH` trả 2xx, đường dẫn có tham số                        |

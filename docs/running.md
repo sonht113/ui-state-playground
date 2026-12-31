@@ -4,11 +4,18 @@ Claude đề xuất một kịch bản API giả, người dùng duyệt trong t
 
 Panel là nút nổi **Dữ liệu giả** ở góc dưới màn hình. Bấm để mở, **Esc** hoặc nút mũi tên xuống để thu gọn, nút mũi tên ngang để chuyển góc khi nó che mất nút cần bấm. Kéo cạnh trên, cạnh bên hoặc góc để đổi kích thước, bấm đúp để về cỡ gốc. Panel có ba mục:
 
-- **Kịch bản**: bấm một kịch bản thì app đổi theo ngay. Nhãn bên phải cho biết kịch bản làm gì, ví dụ `lỗi 500 rồi được` hay `chờ 3 giây`. **Tạo kịch bản** ở đầu danh sách làm ra trạng thái rỗng, chậm, mất mạng, lỗi 500, lỗi rồi thử lại được và 403 từ kịch bản bạn chọn, hoặc mở màn hình **Tự soạn**. App tự gọi lại thì có thể không kịp thấy lỗi 500 trên màn hình, xem ở **Nhật ký**.
+- **Kịch bản**: bấm một kịch bản thì app đổi theo ngay. Nhãn bên phải cho biết kịch bản làm gì, ví dụ `lỗi 500 rồi được` hay `chờ 3 giây`. **Tạo kịch bản** ở đầu danh sách làm ra trạng thái rỗng, chậm, mất mạng, lỗi 500, lỗi rồi thử lại được và 403 từ kịch bản bạn chọn, hoặc mở màn hình **Tự soạn**. Nhóm **Cho màn hình này** có sẵn các tình huống cho API của màn hình đang mở, bấm để thử, bấm lần nữa để về cũ. Mẫu lỗi rồi được giữ lỗi tới khi bấm gì đó trong app, nên app tự gọi lại vẫn thấy lỗi.
 - **Nhật ký**: từng lượt gọi API, mới nhất ở trên, nên app tự gọi lại vẫn thấy được lượt lỗi.
 - **Claude**: các bước ghép tab, có sẵn lệnh để sao chép.
 
  Các ca cần thử nằm trong [hướng dẫn PoC](mcp-poc.md).
+
+## Nhập file API và test case
+
+- **Nhập file** nhận file OpenAPI 3 dạng JSON, file kịch bản và file test case Markdown. App pilot có tùy chọn **Không khai báo API nào trong code** để thử một app chỉ chạy bằng file API.
+- Mục **Test case** nhận test case dán từ sheet hoặc từ câu trả lời của AI. Panel không gọi AI, chỉ tạo câu lệnh để sao chép.
+
+Cách dùng nằm ở [Nhập file API](../apps/site/guide/file-api.md) và [Test theo test case](../apps/site/guide/test-case.md).
 
 ## Sửa kịch bản trong tab
 
@@ -99,7 +106,7 @@ Ghi kết quả vào [biên bản](mcp-poc.md#biên-bản-và-quyết-định).
 
 ## App pilot
 
-`pnpm pilot` mở app "Quản lý thành viên" ở `http://localhost:5174`, có tìm kiếm, phân trang, trang chi tiết, cache và tự gọi lại. Ghép với Claude giống demo. Phần **Tùy chọn thử nghiệm** cuối trang bật được bản xóa bị lỗi, tự gọi lại khi xóa, service worker riêng và tắt mock.
+`pnpm pilot` mở app "Quản lý thành viên" ở `http://localhost:5174`, có tìm kiếm, phân trang, trang chi tiết, cache và tự gọi lại. Ghép với Claude giống demo. Phần **Tùy chọn thử nghiệm** cuối trang bật được bản xóa bị lỗi, tự gọi lại khi xóa, service worker riêng, tắt mock và mở lên dùng API thật (`startOff`).
 
 Khi bật mock, mọi trang có dữ liệu giả. Chọn kịch bản trong panel, hoặc nhờ Claude:
 
@@ -146,6 +153,7 @@ Sửa code pilot và xem ngay: để `pnpm pilot` chạy, mở thêm `VITE_PLAYG
 - Trang mã ghép chỉ mở được trên máy đang chạy server, nhưng chương trình khác trên cùng máy vẫn đọc được mã.
 - Tải lại tab làm mất phiên ghép. Kịch bản đang chọn được giữ, nhưng dữ liệu và bộ đếm lượt chạy lại từ đầu.
 - API không có trong kịch bản bị chặn và báo 501, không tới server.
+- Phiên đăng nhập và những gì app lưu trong trình duyệt dùng chung cho lúc bật và lúc tắt dữ liệu giả.
 - Mock không chặn WebSocket, và link mở tab mới có `rel="noreferrer"` vẫn đi tới server thật.
 - Phần đang sửa mà chưa **Áp dụng** sẽ mất khi tải lại trang.
 - Kịch bản đã lưu nằm trong trình duyệt của từng người. Xóa dữ liệu trang web là mất, muốn giữ lâu thì tải file.

@@ -25,6 +25,11 @@ export type ApiEndpoint = Endpoint & {
     input: unknown,
     request: { url: URL; params: Record<string, string>; row?: FixtureRow },
   ): object
+  /**
+   * The app cannot be used while this one fails, for example login or who is logged in. Templates
+   * leave it alone, unless a person picks it by name.
+   */
+  essential?: boolean
 }
 
 export type Api = {
@@ -64,8 +69,17 @@ export type LogEntry = {
 const LOG_LIMIT = 200
 
 type Rule = Scenario['rules'][number]
+type Progress = {
+  /** Requests so far. */
+  turn: number
+  /** The response that the last one got, from 1. */
+  step: number
+  /** What the person had done when that response arrived. null while it is on its way. */
+  seenAt: number | null
+}
 
-function createMatcher({ origin, endpoints }: Api) {
+/** Finds the endpoint a request is for. */
+export function createMatcher({ origin, endpoints }: Api) {
   const list = Object.entries(endpoints)
     .map(([alias, { method, path }]) => ({ alias, method, segments: pathSegments(path) }))
     // `/users/me` is tried before `/users/:id`.
@@ -137,13 +151,15 @@ export function createEngine(api: Api, scenario: Scenario, onLog?: () => void) {
   const original = structuredClone(scenario)
 
   const startSession = () => ({
-    turns: new Map<Rule, number>(),
+    progress: new Map<Rule, Progress>(),
     rows: createRows(original.fixtures),
     log: [] as LogEntry[],
     logged: 0,
     ended: new AbortController(),
   })
   let session = startSession()
+  /** How often the person did something in the app. */
+  let actions = 0
 
   /** Rejects when the request is cancelled or the scenario is reset while it waits. */
   async function handle(request: MockRequest): Promise<MockReply> {
@@ -151,7 +167,7 @@ export function createEngine(api: Api, scenario: Scenario, onLog?: () => void) {
     const url = new URL(address)
     // Kept for the whole request, so one that outlives a reset cannot touch the new session.
     const own = session
-    const { turns, rows, log, ended } = own
+    const { progress, rows, log, ended } = own
     const write = (entry: Omit<LogEntry, 'id' | 'at'>) => {
       log.push({ id: ++own.logged, at: Date.now(), ...entry })
       if (log.length > LOG_LIMIT) log.shift()
@@ -173,10 +189,19 @@ export function createEngine(api: Api, scenario: Scenario, onLog?: () => void) {
     if (!rule) return block('MOCK_UNHANDLED', alias, null)
 
     // Taken before waiting, so requests sent together keep their order.
-    const turn = (turns.get(rule) ?? 0) + 1
-    turns.set(rule, turn)
+    const last = progress.get(rule) ?? { turn: 0, step: 0, seenAt: null }
+    const isHeld =
+      !!rule.responses[last.step - 1]?.untilAction &&
+      (last.seenAt === null || last.seenAt === actions)
+    const now: Progress = {
+      turn: last.turn + 1,
+      step: isHeld ? last.step : last.step + 1,
+      seenAt: isHeld ? last.seenAt : null,
+    }
+    progress.set(rule, now)
+    const { turn, step } = now
     const response =
-      rule.responses[turn - 1] ?? (rule.afterLast === 'repeatLast' ? rule.responses.at(-1) : null)
+      rule.responses[step - 1] ?? (rule.afterLast === 'repeatLast' ? rule.responses.at(-1) : null)
     if (!response) return block('MOCK_EXHAUSTED', alias, turn)
 
     const { status, body, fixture, add, update, remove } = response
@@ -188,6 +213,9 @@ export function createEngine(api: Api, scenario: Scenario, onLog?: () => void) {
       write({ endpoint: alias, turn, status: null, outcome: 'cancelled' })
       throw reason
     }
+
+    const current = progress.get(rule)
+    if (current?.step === step) current.seenAt = actions
 
     const answer = (reply: MockReply) => {
       write({ endpoint: alias, turn, status: reply.status, outcome: 'answered' })
@@ -231,6 +259,10 @@ export function createEngine(api: Api, scenario: Scenario, onLog?: () => void) {
 
   return {
     handle,
+    /** The person did something in the app, such as pressing a button to try again. */
+    act() {
+      actions++
+    },
     countRows: () => session.rows.count(),
     getLog: (): readonly LogEntry[] => [...session.log],
     /** Back to the first turn with the original rows. Waiting requests are cancelled. */

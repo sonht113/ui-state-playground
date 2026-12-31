@@ -28,17 +28,24 @@ const firstSteps = (scenario: Scenario) =>
   [
     'Mở đúng bản build và màn hình ở trên.',
     `Trong panel Playground bấm "Nhập file", chọn ${fileName(scenario)} rồi chạy.`,
-    ...(scenario.hint ?? '').split(/\s*\n\s*/),
+    // Test cases often number their steps.
+    ...(scenario.hint ?? '').split(/\s*\n\s*/).map((line) => line.replace(/^\d+[.)]\s+/, '')),
   ]
     .map((step, at) => `${at + 1}. ${step}`)
     .join('\n')
 
-export const newReport = (scenario: Scenario, build: string, screen: string): Report => ({
+export const newReport = (
+  scenario: Scenario,
+  build: string,
+  screen: string,
+  /** From the test case that failed. */
+  { steps, expected = '' }: { steps?: string; expected?: string } = {},
+): Report => ({
   build,
   screen,
-  steps: firstSteps(scenario),
+  steps: firstSteps(steps ? { ...scenario, hint: steps } : scenario),
   actual: '',
-  expected: '',
+  expected,
 })
 
 export const missingFields = (report: Report, scenario: Scenario) =>

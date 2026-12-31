@@ -31,5 +31,18 @@ export const idFrom = (name: string) =>
     .slice(0, 50)
     .replace(/^-|-$/g, '') || 'kich-ban'
 
-/** Both have been through `parseScenario`, which puts the fields in a fixed order. */
-export const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+/**
+ * Whether two values would be the same JSON, in whatever order their fields are. What was made just
+ * now has them in another order than what was read back.
+ */
+export function isSame(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  const [mine, other] = [a, b].map((value) =>
+    Object.entries(value).filter(([, field]) => field !== undefined),
+  )
+  if (mine?.length !== other?.length) return false
+  const fields = new Map(other)
+  return !!mine?.every(([name, field]) => fields.has(name) && isSame(field, fields.get(name)))
+}

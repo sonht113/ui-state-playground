@@ -405,7 +405,10 @@ test('tạo từ mẫu: một lần bấm ra trạng thái mới, bấm lại th
   // The new one is at the end of the list, and still in view.
   await expect(running(page)).toBeFocused()
   await expect(running(page)).toBeInViewport()
-  // This app tries again by itself, so only the log shows the error.
+  // This app tries twice more by itself. The error stays until somebody presses something.
+  await expect(page.getByText('HTTP 500')).toBeVisible()
+  await button(page, 'Sang phải').click()
+  await button(page, 'Tải lại').click()
   await expect(total(page)).toHaveText('2 thành viên')
   // It is at the end of the list. All of it stays visible after the first calls are reported.
   await expect(page.getByText('Vừa gọi')).toBeVisible()
@@ -414,7 +417,8 @@ test('tạo từ mẫu: một lần bấm ra trạng thái mới, bấm lại th
   })
   const log = await openLog(page)
   await expect(log.getByRole('row', { name: 'users.list 1 500' })).toBeVisible()
-  await expect(log.getByRole('row', { name: 'users.list 2 200' })).toBeVisible()
+  await expect(log.getByRole('row', { name: 'users.list 3 500' })).toBeVisible()
+  await expect(log.getByRole('row', { name: 'users.list 4 200' })).toBeVisible()
 
   await runScenario(page, 'normal')
   await button(page, 'Tạo kịch bản').click()

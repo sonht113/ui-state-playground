@@ -5,6 +5,9 @@ const money = new Intl.NumberFormat('vi', { style: 'currency', currency: 'VND' }
 const reload = () => void loadOrders()
 const reason = (code: number) => (code === OFFLINE ? 'mất kết nối' : `HTTP ${code}`)
 
+/** Turned off in the panel. */
+const isOff = sessionStorage.getItem('playground:on') === '0'
+
 export function App() {
   const state = useOrders()
   const [failed, setFailed] = useState<{ order: Order; code: number } | null>(null)
@@ -61,11 +64,13 @@ export function App() {
             {state.code === 403 ? 'Bạn không có quyền xem đơn hàng' : 'Không tải được đơn hàng'}
           </b>
           <p>
-            {state.code === 403
-              ? 'Hãy nhờ quản trị viên cấp quyền.'
-              : state.code === OFFLINE
-                ? 'Hãy kiểm tra kết nối mạng.'
-                : `Máy chủ báo lỗi ${state.code}.`}
+            {isOff
+              ? 'Demo này không có API thật. Bấm nút Dữ liệu giả ở góc dưới để bật lại.'
+              : state.code === 403
+                ? 'Hãy nhờ quản trị viên cấp quyền.'
+                : state.code === OFFLINE
+                  ? 'Hãy kiểm tra kết nối mạng.'
+                  : `Máy chủ báo lỗi ${state.code}.`}
           </p>
           <button type="button" onClick={reload}>
             Tải lại

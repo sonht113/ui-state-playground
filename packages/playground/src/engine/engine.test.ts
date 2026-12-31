@@ -406,3 +406,65 @@ test('only reads what was sent when it is needed', async () => {
   expect(await handle({ method: 'POST', url, readBody })).toEqual({ status: 422 })
   expect(readBody).not.toHaveBeenCalled()
 })
+
+test('a response can stay until the person does something, however often the app asks', async () => {
+  const { send, act, reset, getLog } = start({
+    ...sample,
+    rules: [
+      {
+        endpoint: 'users.list',
+        responses: [
+          { status: 500, untilAction: true },
+          { status: 403, delayMs: 100, untilAction: true },
+          { status: 200, fixture: 'users' },
+        ],
+        afterLast: 'repeatLast',
+      },
+    ],
+  })
+  const status = async () => {
+    const reply = send('GET', '/api/users')
+    await vi.runAllTimersAsync()
+    return (await reply).status
+  }
+  // What was done before does not count: nobody had seen the error yet.
+  act()
+  expect(await status()).toBe(500)
+  expect(await status()).toBe(500)
+  act()
+  const slow = send('GET', '/api/users')
+  // Impatient, while the answer is still on its way.
+  act()
+  await vi.runAllTimersAsync()
+  expect((await slow).status).toBe(403)
+  expect(await status()).toBe(403)
+  act()
+  expect(await status()).toBe(200)
+  expect(await status()).toBe(200)
+  // Requests are counted, not responses.
+  expect(getLog().map(({ turn }) => turn)).toEqual([1, 2, 3, 4, 5, 6])
+
+  reset()
+  expect(await status()).toBe(500)
+})
+
+test('two requests at once both get the response that stays', async () => {
+  const { send, act } = start({
+    ...sample,
+    rules: [
+      {
+        endpoint: 'users.list',
+        responses: [
+          { status: 500, delayMs: 50, untilAction: true },
+          { status: 200, fixture: 'users' },
+        ],
+        afterLast: 'repeatLast',
+      },
+    ],
+  })
+  const both = [send('GET', '/api/users'), send('GET', '/api/users')]
+  act()
+  const third = send('GET', '/api/users')
+  await vi.runAllTimersAsync()
+  expect((await Promise.all([...both, third])).map(({ status }) => status)).toEqual([500, 500, 500])
+})

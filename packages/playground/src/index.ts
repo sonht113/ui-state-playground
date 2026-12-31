@@ -1,45 +1,24 @@
 import { DEFAULT_BRIDGE_PORT, parseScenario, type Scenario } from '@ui-state-playground/contracts'
 import { createStore } from 'zustand/vanilla'
-import type { BacklogConfig } from './backlog.ts'
 import { createBridge } from './bridge/bridge.ts'
+import { followAddress, openPage } from './browser/address.ts'
 import { watchEarlyRequests } from './browser/early.ts'
 import { startMock } from './browser/mock.ts'
-import type { ApiEndpoint } from './engine/engine.ts'
-import type { PeopleConfig } from './fixtures/people.ts'
-import { mountPanel } from './react/mount.ts'
+import { leaveNotice } from './browser/notice.ts'
+import { isOn } from './browser/power.ts'
+import { NORMAL, type AppConfig, type PlaygroundConfig } from './config.ts'
+import type { MockRequest } from './engine/engine.ts'
+import { createPages, withoutIds } from './pages.ts'
+import { mountFailure, mountOff, mountPanel } from './react/mount.ts'
 import { createSession } from './session.ts'
+import { withSpecs, type Defaults } from './spec/defaults.ts'
+import { openFiles, type ApiFile } from './storage/files.ts'
 import { createLibrary } from './storage/library.ts'
 
 export type { ApiEndpoint } from './engine/engine.ts'
 export type { BacklogConfig } from './backlog.ts'
+export type { PlaygroundConfig } from './config.ts'
 export type { PeopleConfig, Person } from './fixtures/people.ts'
-
-export type PlaygroundConfig = {
-  api: {
-    /** Defaults to the origin of the page. */
-    origin?: string
-    /** Requests under this path are mocked or blocked, for example `/api/`. */
-    prefix: `/${string}/`
-    /** Scenarios may only refer to these, by alias. */
-    endpoints: Record<string, ApiEndpoint>
-  }
-  /** Scenario v1 objects, checked on start. The first one runs in a new tab. */
-  scenarios: readonly unknown[]
-  /** Drops cached data and reloads it. Called each time a scenario starts. */
-  refresh: () => Promise<unknown>
-  /** Adds made-up people to the editor. Left out when no fixture holds people. */
-  people?: PeopleConfig
-  /** Names this build in bug reports, for example a commit. */
-  build?: string
-  /** Enables ticket creation in the share view. */
-  backlog?: BacklogConfig
-  bridgePort?: number
-  /**
-   * Where the app serves the mock worker, `/mockServiceWorker.js` by default. An app under a
-   * sub path passes `${import.meta.env.BASE_URL}mockServiceWorker.js`.
-   */
-  workerUrl?: string
-}
 
 export type Playground = {
   /**
@@ -52,10 +31,12 @@ export type Playground = {
 // Kept per tab, so a reload starts the scenario that ran here, whatever other tabs do.
 const SCENARIO_KEY = 'playground:scenario'
 const RUNNING_KEY = 'playground:running'
+/** Set when the running scenario is only being tried. */
+const TRIAL_KEY = 'playground:trial'
 const UNSAVED_KEY = 'playground:drafts'
 
 /** Reads a list of scenarios. The app may have changed since, so they are checked again. */
-function recall(key: string, { api, scenarios }: PlaygroundConfig) {
+function recall(key: string, { api, scenarios }: AppConfig) {
   let items: unknown
   try {
     items = JSON.parse(sessionStorage.getItem(key) ?? '[]')
@@ -83,18 +64,24 @@ function remember(key: string, items: readonly Scenario[]): boolean {
   }
 }
 
-function restore(config: PlaygroundConfig) {
+function restore(config: AppConfig, defaults: Defaults) {
   const { found: unsaved, lost } = recall(UNSAVED_KEY, config)
-  const session = createSession(config, location.origin, {
+  const saved = {
     scenarioId: sessionStorage.getItem(SCENARIO_KEY),
     running: recall(RUNNING_KEY, config).found[0],
-  })
+    isTrial: sessionStorage.getItem(TRIAL_KEY) === '1',
+  }
+  const session = createSession(config, location.origin, saved, defaults)
 
   let running: Scenario | null = null
+  let wasTrial = false
   const rememberRunning = () => {
-    const { scenario } = session.store.getState()
-    if (scenario === running) return
+    const { scenario, isTrial } = session.store.getState()
+    if (scenario === running && isTrial === wasTrial) return
     running = scenario
+    wasTrial = isTrial
+    if (isTrial) sessionStorage.setItem(TRIAL_KEY, '1')
+    else sessionStorage.removeItem(TRIAL_KEY)
     const isPreset = session.isPreset(scenario.id)
     if (isPreset) sessionStorage.setItem(SCENARIO_KEY, scenario.id)
     if (!remember(RUNNING_KEY, isPreset ? [] : [scenario])) {
@@ -119,15 +106,27 @@ function restore(config: PlaygroundConfig) {
 let running = false
 /** After a dispose the app may well have used the real API. */
 let isFirstStart = true
+let clearFailure = () => {}
 
 /**
  * Call before importing the app: a router may load data as soon as it is imported. Rejects when the mock
- * cannot start, in which case the app must not be mounted.
+ * cannot start, in which case the app must not be mounted. The page then says why.
  */
-export async function startPlayground(config: PlaygroundConfig): Promise<Playground> {
+export async function startPlayground(given: PlaygroundConfig): Promise<Playground> {
   if (running) throw new Error('Playground đang chạy. Gọi dispose() trước khi chạy lại.')
   running = true
-  const baseUrl = `${config.api.origin ?? location.origin}${config.api.prefix}`
+  clearFailure()
+  if (!isOn(given.startOff)) {
+    isFirstStart = false
+    const unmount = mountOff()
+    return {
+      async dispose() {
+        unmount()
+        running = false
+      },
+    }
+  }
+  const baseUrl = `${given.api.origin ?? location.origin}${given.api.prefix}`
   const leaked = createStore(() => false)
   if (isFirstStart) {
     watchEarlyRequests(baseUrl, performance.now(), () => {
@@ -139,41 +138,85 @@ export async function startPlayground(config: PlaygroundConfig): Promise<Playgro
   }
   isFirstStart = false
   try {
-    const { session, library } = restore(config)
+    const files = await openFiles(given)
+    const own: AppConfig = {
+      ...given,
+      api: { ...given.api, endpoints: given.api.endpoints ?? {} },
+      scenarios: given.scenarios?.length ? given.scenarios : [NORMAL],
+    }
+    const use = (apiFiles: readonly ApiFile[]) => {
+      const { config, defaults } = withSpecs(
+        own,
+        apiFiles.map(({ spec }) => spec),
+      )
+      return restore(config, defaults)
+    }
+    let parts: ReturnType<typeof restore>
+    try {
+      parts = use(files.apiFiles)
+    } catch (error) {
+      const builtIn = files.apiFiles.filter(({ at }) => at === undefined)
+      if (builtIn.length === files.apiFiles.length) throw error
+      // Whoever added the file could not open the panel to remove it.
+      console.error('Playground: file API đã nhập không dùng được.', error)
+      const message = error instanceof Error ? error.message : String(error)
+      const added = files.apiFiles.filter((file) => !builtIn.includes(file))
+      files.unusable.push(...added.map(({ spec: { name } }) => ({ name, message })))
+      parts = use(builtIn)
+    }
+    const { session, library } = parts
+    if (files.unusable.length) {
+      const names = files.unusable.map(({ name }) => `“${name}”`).join(', ')
+      leaveNotice(`File API ${names} không hợp với bản app này nên bị bỏ qua. Vào Nhập file để gỡ.`)
+    }
     const blockedWorker = createStore<string | null>(() => null)
+    const pages = createPages(openPage)
+    const handle = (request: MockRequest) => {
+      const { method, url } = request
+      const call = session.aliasOf(request) ?? `${method} ${withoutIds(new URL(url).pathname)}`
+      pages.note(call, method === 'GET')
+      return session.handle(request)
+    }
     const stopMock = await startMock({
       baseUrl,
-      workerUrl: config.workerUrl,
-      handle: session.handle,
+      workerUrl: given.workerUrl,
+      handle,
       onWorkerBlocked: (path) => blockedWorker.setState(path, true),
     })
 
-    const bridgePort = config.bridgePort ?? DEFAULT_BRIDGE_PORT
+    const stopFollowing = followAddress(pages, session.act)
+    const bridgePort = given.bridgePort ?? DEFAULT_BRIDGE_PORT
     const bridge = createBridge(session, bridgePort)
     const unmount = mountPanel({
       session,
       library,
+      files,
+      pages,
       bridge,
       bridgePort,
       blockedWorker,
       leaked,
-      people: config.people,
-      build: config.build ?? '',
-      backlog: config.backlog,
+      people: given.people,
+      build: given.build ?? '',
+      backlog: given.backlog,
+      base: given.workerUrl?.replace(/[^/]*$/, '') ?? '/',
     })
 
     return {
       async dispose() {
         bridge.disconnect()
         unmount()
+        stopFollowing()
         session.stop()
         library.close()
+        files.close()
         await stopMock()
         running = false
       },
     }
   } catch (error) {
     running = false
+    clearFailure = mountFailure(error instanceof Error ? error.message : String(error))
     throw error
   }
 }

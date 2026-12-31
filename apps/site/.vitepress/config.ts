@@ -26,6 +26,8 @@ const guide = [
     text: 'Sử dụng',
     items: [
       { text: 'Dùng panel', link: '/guide/panel' },
+      { text: 'Nhập file API', link: '/guide/file-api' },
+      { text: 'Test theo test case', link: '/guide/test-case' },
       { text: 'Chuyển lỗi cho dev', link: '/guide/chia-se-loi' },
       { text: 'Dùng với Claude', link: '/guide/claude' },
     ],

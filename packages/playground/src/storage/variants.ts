@@ -1,4 +1,10 @@
-import { NETWORK_ERROR, SCENARIO_LIMITS, type Scenario } from '@ui-state-playground/contracts'
+import {
+  NETWORK_ERROR,
+  pathParams,
+  SCENARIO_LIMITS,
+  type Scenario,
+} from '@ui-state-playground/contracts'
+import type { AppConfig } from '../config.ts'
 
 /** Situations that can be made from any scenario without writing it by hand. */
 export const VARIANTS = {
@@ -8,9 +14,11 @@ export const VARIANTS = {
   error: 'Lỗi server 500',
   retry: 'Lỗi 500, thử lại thì được',
   forbidden: 'Không có quyền 403',
+  missing: 'Không tìm thấy 404',
 } as const
 export type Variant = keyof typeof VARIANTS
 
+type Api = Pick<AppConfig['api'], 'endpoints'>
 /** The only API that a variant changes. */
 type Only = { alias: string; label: string }
 type Rule = Scenario['rules'][number]
@@ -45,53 +53,94 @@ const CHANGES: Record<Exclude<Variant, 'empty'>, (rule: Rule) => Partial<Rule>> 
   offline: () => always({ status: NETWORK_ERROR, delayMs: 0 }),
   error: () => always(failure(500, 'SERVER_ERROR')),
   forbidden: () => always(failure(403, 'FORBIDDEN')),
-  retry: ({ responses }) => ({
-    responses: [failure(500, 'SERVER_ERROR'), ...responses].slice(0, SCENARIO_LIMITS.responses),
-  }),
+  missing: () => always(failure(404, 'NOT_FOUND')),
+  retry: ({ responses }) => {
+    const first = { ...failure(500, 'SERVER_ERROR'), untilAction: true }
+    return { responses: [first, ...responses].slice(0, SCENARIO_LIMITS.responses) }
+  },
 }
 
 type Content = Pick<Scenario, 'fixtures' | 'rules'>
 
-function withoutRows({ fixtures, rules }: Scenario): Content {
+export const freeName = (wanted: string, taken: object) => {
+  let name = wanted
+  for (let count = 2; Object.hasOwn(taken, name); count++) name = `${wanted}${count}`
+  return name
+}
+
+const answersRows = ({ responses }: Rule) => responses.some(({ fixture }) => fixture !== undefined)
+
+/** The same rule, answering with the rows of another fixture. */
+const readFrom = (rule: Rule, rename: (fixture: string) => string): Rule => ({
+  ...rule,
+  responses: rule.responses.map((response) =>
+    response.fixture === undefined ? response : { ...response, fixture: rename(response.fixture) },
+  ),
+})
+
+/** Empties the lists themselves, so what the person adds shows up on every screen. */
+function withoutRows({ fixtures, rules }: Scenario, isChanged: (rule: Rule) => boolean): Content {
+  const lists: Scenario['fixtures'] = Object.fromEntries(
+    Object.keys(fixtures).map((name) => [name, []]),
+  )
+  // What the app cannot do without, such as who is logged in, may come from the same rows.
+  const kept = new Map<string, string>()
+  const keep = (fixture: string) => {
+    const name = kept.get(fixture) ?? freeName('kept', lists)
+    kept.set(fixture, name)
+    lists[name] = fixtures[fixture] ?? []
+    return name
+  }
   return {
-    fixtures: Object.fromEntries(Object.keys(fixtures).map((name) => [name, []])),
     // Rules for one row name a row that is gone.
-    rules: rules.filter(({ responses }) =>
-      responses.every(({ remove }) => remove?.id === undefined),
-    ),
+    rules: rules
+      .filter(({ responses }) => responses.every(({ remove }) => remove?.id === undefined))
+      .map((rule) => (isChanged(rule) ? rule : readFrom(rule, keep))),
+    fixtures: lists,
   }
 }
 
 /** The API gets an empty list of its own, because others may show the same rows. */
-function withoutRowsFor(alias: string, { fixtures, rules }: Scenario): Content | undefined {
-  const answersRows = ({ endpoint, responses }: Rule) =>
-    endpoint === alias && responses.some(({ fixture }) => fixture !== undefined)
-  if (!rules.some(answersRows)) return undefined
-
-  let name = 'empty'
-  for (let count = 2; Object.hasOwn(fixtures, name); count++) name = `empty${count}`
-  const change = (response: Rule['responses'][number]) =>
-    response.fixture === undefined ? response : { ...response, fixture: name }
+function withoutRowsFor(
+  { fixtures, rules }: Scenario,
+  isChanged: (rule: Rule) => boolean,
+): Content | undefined {
+  const isEmptied = (rule: Rule) => isChanged(rule) && answersRows(rule)
+  if (!rules.some(isEmptied)) return undefined
+  const name = freeName('empty', fixtures)
   return {
     fixtures: { ...fixtures, [name]: [] },
-    rules: rules.map((rule) =>
-      answersRows(rule) ? { ...rule, responses: rule.responses.map(change) } : rule,
-    ),
+    rules: rules.map((rule) => (isEmptied(rule) ? readFrom(rule, () => name) : rule)),
   }
 }
 
+/** Answers about one row, for example `/api/users/:id`, but not `/api/users/:id/files`. */
+const isAboutOne = (path: string) => /\/:[^/]+$/.test(path)
+
 /**
- * Changes every API, or only one of them. Undefined when nothing would be left to answer, for
- * example without any list.
+ * Changes one API, or every API except the ones the app cannot do without. Undefined when that
+ * makes no sense, for example an empty list where no API answers with one.
  */
-export function variantOf(scenario: Scenario, kind: Variant, only?: Only): Scenario | undefined {
+export function variantOf(
+  scenario: Scenario,
+  kind: Variant,
+  api: Api,
+  only?: Only,
+): Scenario | undefined {
+  const { endpoints } = api
+  const isChanged = ({ endpoint }: Rule) =>
+    only ? endpoint === only.alias : !endpoints[endpoint]?.essential
+  if (!scenario.rules.some(isChanged)) return undefined
+
   let content: Content | undefined
   if (kind === 'empty') {
-    content = only ? withoutRowsFor(only.alias, scenario) : withoutRows(scenario)
-  } else {
+    const isOne = only && isAboutOne(endpoints[only.alias]?.path ?? '')
+    if (!only) content = withoutRows(scenario, isChanged)
+    else if (!isOne) content = withoutRowsFor(scenario, isChanged)
+  } else if (kind !== 'missing' || (only && pathParams(endpoints[only.alias]?.path ?? '').length)) {
     const change = CHANGES[kind]
     const rules = scenario.rules.map((rule) =>
-      !only || rule.endpoint === only.alias ? { ...rule, ...change(rule) } : rule,
+      isChanged(rule) ? { ...rule, ...change(rule) } : rule,
     )
     content = { fixtures: scenario.fixtures, rules }
   }

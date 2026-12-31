@@ -1,4 +1,4 @@
-import type { Scenario } from '@ui-state-playground/contracts'
+import { SCENARIO_LIMITS, type Scenario } from '@ui-state-playground/contracts'
 import { useState } from 'react'
 import { fullNameOf, labelOf } from '../endpoints.ts'
 import type { Session } from '../session.ts'
@@ -9,20 +9,13 @@ import { Field } from './Field.tsx'
 import { Icon } from './Icon.tsx'
 
 const ABOUT: Record<Variant, string> = {
-  empty: 'Mọi danh sách không có dòng nào.',
-  slow: 'Mọi API trả lời sau 3 giây.',
-  offline: 'Mọi API mất kết nối, app không nhận được mã nào.',
-  error: 'Mọi API đều lỗi, thử lại vẫn lỗi.',
-  retry: 'Mỗi API lỗi ở lần gọi đầu, lần sau thì được.',
-  forbidden: 'Mọi API từ chối người dùng.',
-}
-const ABOUT_ONE: Record<Variant, string> = {
-  empty: 'API này trả lời là không có dòng nào.',
-  slow: 'API này trả lời sau 3 giây.',
-  offline: 'API này mất kết nối, app không nhận được mã nào.',
-  error: 'API này luôn lỗi, thử lại vẫn lỗi.',
-  retry: 'API này lỗi ở lần gọi đầu, lần sau thì được.',
-  forbidden: 'API này từ chối người dùng.',
+  empty: 'không có dòng nào.',
+  slow: 'trả lời sau 3 giây.',
+  offline: 'mất kết nối, app không nhận được mã nào.',
+  error: 'luôn lỗi, thử lại vẫn lỗi.',
+  retry: 'lỗi cho tới khi bạn bấm thử lại trong app.',
+  forbidden: 'từ chối người dùng.',
+  missing: 'báo không có dữ liệu này.',
 }
 
 type CreateProps = {
@@ -30,30 +23,42 @@ type CreateProps = {
   library: Library
   /** Opens the editor with a copy of that scenario. */
   onWrite: (source: Scenario) => void
+  /** The APIs that each page has called. */
+  visited: Readonly<Record<string, readonly string[]>>
   /** The new scenario is saved and running. */
   onCreated: () => void
   onClose: () => void
 }
 
 /** Makes a scenario from another one: a common situation in one click, or written by hand. */
-export function Create({ session, library, onWrite, onCreated, onClose }: CreateProps) {
+export function Create({ session, library, visited, onWrite, onCreated, onClose }: CreateProps) {
   const { scenario, drafts } = session.store.getState()
   const all = [...session.presets, ...drafts]
-  const { endpoints } = session
+  const { api, endpoints } = session
   const aliases = Object.keys(endpoints)
   const [sourceId, setSourceId] = useState(() => originOf(scenario, session.find, aliases).id)
   const [chosen, setChosen] = useState('')
   const [busy, setBusy] = useState(false)
-  const source = session.find(sourceId) ?? session.presets[0]
+  const own = session.find(sourceId) ?? session.presets[0]
+  // A large backend has more APIs than one scenario can hold. The app will not call most of them.
+  const wide = aliases.length > SCENARIO_LIMITS.rules ? Object.values(visited).flat() : aliases
+  const source = session.complete(own, chosen ? [...wide, chosen] : wide)
   // Others are not answered by this scenario, so there is nothing to change.
   const answered = aliases.filter((alias) => source.rules.some((rule) => rule.endpoint === alias))
   const only = answered.includes(chosen)
     ? { alias: chosen, label: labelOf(endpoints, chosen) }
     : undefined
+  const spared = aliases.filter((alias) => endpoints[alias]?.essential)
+
+  function describe(kind: Variant) {
+    const subject = only ? 'API này' : kind === 'empty' ? 'Mọi danh sách' : 'Mọi API'
+    return `${subject} ${ABOUT[kind]}`
+  }
 
   async function run(made: Scenario) {
     setBusy(true)
-    const existing = session.find(made.id)
+    // Not `session.find`, which also knows the one that is only being tried.
+    const existing = all.find((item) => item.id === made.id)
     const { id } = existing && isSame(existing, made) ? existing : await library.save(made)
     void session.apply(id)
     onCreated()
@@ -86,7 +91,7 @@ export function Create({ session, library, onWrite, onCreated, onClose }: Create
             value={only?.alias ?? ''}
             onChange={({ target }) => setChosen(target.value)}
           >
-            <option value="">Mọi API</option>
+            <option value="">{spared.length ? 'Mọi API, trừ API thiết yếu' : 'Mọi API'}</option>
             {answered.map((alias) => (
               <option key={alias} value={alias}>
                 Chỉ {fullNameOf(endpoints, alias)}
@@ -95,10 +100,17 @@ export function Create({ session, library, onWrite, onCreated, onClose }: Create
           </select>
         )}
       </Field>
+      {!only && spared.length > 0 && (
+        <p className="muted small">
+          API thiết yếu vẫn chạy để app dùng được:{' '}
+          {spared.map((alias) => labelOf(endpoints, alias)).join(', ')}. Muốn thử thì chọn riêng.
+        </p>
+      )}
       <h3>Chọn mẫu, lưu và chạy ngay</h3>
       <ul className="list">
         {(Object.keys(VARIANTS) as Variant[]).map((kind) => {
-          const made = variantOf(source, kind, only)
+          const made = variantOf(source, kind, api, only)
+          if (!made && kind === 'missing') return null
           return (
             <li key={kind}>
               <button
@@ -110,9 +122,7 @@ export function Create({ session, library, onWrite, onCreated, onClose }: Create
                 <span className="name">
                   {VARIANTS[kind]}
                   <span className="about">
-                    {made
-                      ? (only ? ABOUT_ONE : ABOUT)[kind]
-                      : 'Không có danh sách nào để làm rỗng.'}
+                    {made ? describe(kind) : 'Không có danh sách nào để làm rỗng.'}
                   </span>
                 </span>
               </button>
@@ -122,7 +132,7 @@ export function Create({ session, library, onWrite, onCreated, onClose }: Create
       </ul>
       <div className="actions row">
         <span className="muted">Không có mẫu bạn cần?</span>
-        <button type="button" disabled={busy} onClick={() => onWrite(source)}>
+        <button type="button" disabled={busy} onClick={() => onWrite(own)}>
           <Icon name="edit" />
           Tự soạn
         </button>

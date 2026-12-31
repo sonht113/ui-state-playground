@@ -86,7 +86,8 @@ test('sửa code khi đang chạy: giữ kịch bản, không nhân đôi panel'
   await runScenario(page, 'Tải chậm 3 giây')
   await expect(page.getByTestId('total')).toHaveText('2 thành viên')
   edit('src/scenarios.ts', "name: 'Lan Hương'", "name: 'Lan Hương Mới'")
-  await expect(page.getByRole('row', { name: 'Lan Hương Mới' })).toBeVisible()
+  // The reload comes on top of the 3 seconds of this scenario.
+  await expect(page.getByRole('row', { name: 'Lan Hương Mới' })).toBeVisible({ timeout: 15_000 })
   await expectRunning(page, 'slow')
   await expect(page.getByLabel('Playground')).toHaveCount(1)
   expect(realRequests).toBe(0)

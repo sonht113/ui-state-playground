@@ -8,6 +8,10 @@ const DEFAULTS = {
   ownWorker: false,
   /** Talk to the test server even in a build that contains Playground. */
   mockOff: false,
+  /** Start with the real API, as a build that everybody uses. */
+  startOff: false,
+  /** Declare no API in the code, so that a file has to bring them. */
+  noApis: false,
 }
 export type LabOption = keyof typeof DEFAULTS
 

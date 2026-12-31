@@ -68,6 +68,14 @@ test('build test: đổi kịch bản trong panel, không gọi API thật', asy
     await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2)
     const counter = await request.get(`${server.url}/__test/counter`)
     expect(await counter.json()).toEqual({ apiRequests: 0 })
+
+    // React 18 passes refs in another way, and focus depends on them.
+    await page.getByRole('button', { name: 'Thu gọn' }).press('Escape')
+    const launcher = page.getByRole('button', { name: 'Dữ liệu giả' })
+    await expect(launcher).toBeFocused()
+    await launcher.click()
+    await page.getByRole('switch', { name: 'Dữ liệu giả' }).click()
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveText('Từ server thật')
   } finally {
     server.close()
   }

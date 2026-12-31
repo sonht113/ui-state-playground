@@ -44,7 +44,7 @@ export const startWithPanelOpen = (context: BrowserContext) =>
     if (!sessionStorage.getItem('playground:open')) sessionStorage.setItem('playground:open', '1')
   })
 
-export const openTab = (page: Page, name: 'Kịch bản' | 'Nhật ký' | 'Claude') =>
+export const openTab = (page: Page, name: 'Kịch bản' | 'Test case' | 'Nhật ký' | 'Claude') =>
   page.getByRole('navigation', { name: 'Các mục' }).getByRole('button', { name }).click()
 
 /** `scenario` is an id or a name. */
@@ -52,9 +52,13 @@ export async function runScenario(page: Page, scenario: string) {
   await openTab(page, 'Kịch bản')
   const items = page.locator('[data-scenario]')
   const isId = /^[a-z0-9-]+$/.test(scenario)
-  await (
-    isId ? page.locator(`[data-scenario="${scenario}"]`) : items.filter({ hasText: scenario })
-  ).click()
+  const item = isId
+    ? page.locator(`[data-scenario="${scenario}"]`)
+    : items.filter({ hasText: scenario })
+  await item.waitFor({ state: 'attached' })
+  // Scenarios that change nothing on the open page are folded.
+  if (!(await item.isVisible())) await unfold(page, 'Kịch bản cho màn hình khác')
+  await item.click()
 }
 
 /** Opens a part of the editor that is folded, in the API or list that is open. */

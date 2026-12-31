@@ -103,8 +103,14 @@ export const config: PlaygroundConfig = {
 refresh: () => queryClient.resetQueries(),
 ```
 
+::: tip Backend đã có Swagger?
+Đưa file OpenAPI vào [`openapi`](./cau-hinh#file-api) thì bỏ được cả `endpoints` và `scenarios` ở trên. Panel tự có dữ liệu mẫu cho mọi API trong file.
+:::
+
 ::: tip Chỉ cần viết kịch bản bình thường
-Rỗng, chậm, 500, 403 và lỗi rồi thử lại được đều tạo được bằng nút **Tạo kịch bản** trong panel.
+Rỗng, chậm, 500, 403 và lỗi rồi thử lại được đều có sẵn trong panel cho từng màn hình.
+
+App có đăng nhập thì khai báo thêm [`essential`](./cau-hinh#api-thiet-yeu) để chọn lỗi cho mọi API mà app vẫn mở được.
 :::
 
 ## 4. Khởi động trước khi hiện app
@@ -153,10 +159,24 @@ Không thấy nút? Xem [Xử lý sự cố](./xu-ly-su-co).
 
 ## Đưa cho QC dùng
 
-Build riêng một bản có Playground rồi đặt lên địa chỉ test:
+Build một bản có Playground rồi đặt lên địa chỉ test. Địa chỉ đó phải là HTTPS.
 
 ```sh
 VITE_PLAYGROUND=1 npx vite build --outDir dist-test
 ```
 
 Đừng phát hành thư mục `dist-test` cho người dùng thật.
+
+### Bản dev mọi người cùng dùng
+
+Mặc định, ai mở bản có Playground cũng thấy dữ liệu giả. Team chỉ có một địa chỉ dev thì khai báo thêm `startOff` để mở lên vẫn là API thật:
+
+```ts [src/playground.config.ts]
+export const config: PlaygroundConfig = {
+  // Chạy trên máy thì bật sẵn, bản đã build thì tắt sẵn.
+  startOff: import.meta.env.PROD,
+  // ...
+}
+```
+
+Ai cần dữ liệu giả thì bấm nút **Dữ liệu giả** ở góc dưới. Chỉ tab đó đổi, người khác không bị ảnh hưởng. Xem [Tắt, bật dữ liệu giả](./panel#tat-bat-du-lieu-gia).

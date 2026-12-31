@@ -5,6 +5,7 @@ import {
   type Status,
 } from '@ui-state-playground/contracts'
 import { labelOf } from '../endpoints.ts'
+import type { ApiEndpoint } from '../engine/engine.ts'
 import { describeStatus, isFailure } from '../status.ts'
 import type { NameProps } from './Name.tsx'
 
@@ -26,12 +27,19 @@ export const describeApi = (
   ].join(' '),
 })
 
-type Turn = { status: number | string; delayMs: number | string }
+type Turn = { status: number | string; delayMs: number | string; untilAction?: boolean }
 
 export const describeTurns = (turns: readonly Turn[]) =>
   turns
-    .map(({ status, delayMs }) =>
-      [describeStatus(status), Number(delayMs) && `sau ${delayMs} ms`].filter(Boolean).join(' '),
+    .map(({ status, delayMs, untilAction }, at) =>
+      [
+        describeStatus(status),
+        Number(delayMs) && `sau ${delayMs} ms`,
+        // After the last one there is nothing to wait for.
+        untilAction && at < turns.length - 1 && 'tới khi thử lại',
+      ]
+        .filter(Boolean)
+        .join(' '),
     )
     .join(' → ')
 
@@ -72,14 +80,19 @@ export function describeChanges(before: Scenario, after: Scenario, endpoints: En
  * What to do in the app to see a scenario. When its author did not say, this is worked out from the
  * APIs that fail or are slow. Undefined when opening any screen shows it.
  */
-export function describeHint({ hint, rules }: Scenario, endpoints: Endpoints): string | undefined {
+export function describeHint(
+  { hint, rules }: Scenario,
+  endpoints: Record<string, ApiEndpoint>,
+): string | undefined {
   if (hint) return hint
   const special = rules.filter(({ responses }) =>
     responses.some(({ status, delayMs }) => isFailure(status) || delayMs >= SLOW_MS),
   )
   const reads = (alias: string) => endpoints[alias]?.method === 'GET'
   const aliases = [...new Set(special.map(({ endpoint }) => endpoint))]
-  const everywhere = special.length === rules.length && aliases.some(reads)
+  const everywhere =
+    aliases.some(reads) &&
+    rules.every((rule) => special.includes(rule) || endpoints[rule.endpoint]?.essential)
   // With more of them the tester meets one soon enough, and the line would be too long.
   if (everywhere || aliases.length > 3) return undefined
 

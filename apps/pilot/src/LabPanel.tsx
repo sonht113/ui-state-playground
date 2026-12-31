@@ -6,6 +6,8 @@ const OPTIONS: Record<LabOption, string> = {
   retryDelete: 'App tự gọi lại một lần khi xóa lỗi',
   ownWorker: 'App có sẵn service worker riêng',
   mockOff: 'Tắt mock, gọi thẳng server test',
+  startOff: 'Mở tab mới thì dùng API thật, bật dữ liệu giả bằng nút',
+  noApis: 'Không khai báo API nào trong code, chờ file API',
 }
 
 export function LabPanel({ playground }: { playground: boolean }) {
@@ -28,7 +30,7 @@ export function LabPanel({ playground }: { playground: boolean }) {
     <details className="lab" open>
       <summary>Tùy chọn thử nghiệm (riêng cho tab này)</summary>
       {(Object.keys(OPTIONS) as LabOption[])
-        .filter((option) => playground || option !== 'mockOff')
+        .filter((option) => playground || !['mockOff', 'startOff', 'noApis'].includes(option))
         .map((option) => (
           <label key={option}>
             <input

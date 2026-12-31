@@ -1,10 +1,13 @@
 import type { Scenario } from '@ui-state-playground/contracts'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useStore } from 'zustand'
+import { apisOn, changedApis, type Pages } from '../pages.ts'
 import type { Session } from '../session.ts'
 import { copyOf } from '../storage/ids.ts'
 import type { Library } from '../storage/library.ts'
 import { describeHint, describeTags } from './describe.ts'
+import { Fold } from './Fold.tsx'
+import { ForPage } from './ForPage.tsx'
 import { Hint } from './Hint.tsx'
 import { Icon } from './Icon.tsx'
 
@@ -13,6 +16,7 @@ type ScenariosProps = {
   leaked: boolean
   session: Session
   library: Library
+  pages: Pages
   onEdit: () => void
   onImport: () => void
   onCreate: () => void
@@ -24,12 +28,13 @@ export function Scenarios({
   leaked,
   session,
   library,
+  pages,
   onCreate,
   onEdit,
   onImport,
   onShare,
 }: ScenariosProps) {
-  const { scenario, drafts, applying } = useStore(session.store)
+  const { scenario, isTrial, drafts, applying } = useStore(session.store)
   const { status, unsaved, hidden, note } = useStore(library.store)
   // Tied to one scenario, so choosing another one closes it.
   const [asking, setAsking] = useState<{ what: 'more' | 'rename' | 'remove'; id: string } | null>(
@@ -41,26 +46,50 @@ export function Scenarios({
   const hintId = useId()
   // The button that was pressed goes away together with the scenario it belongs to.
   const moveFocus = useRef(false)
+  const visited = useStore(pages.store)
+  // Until the app calls something, the group for the page is a guess that takes more room.
+  const isLoading = !Object.keys(visited.calls).length
+  const atStart = useRef(scenario.id)
   // A scenario made just now is at the end of the list.
   // Runs again for another scenario, and once it runs: its labels may then need one more line.
   useEffect(() => {
+    if (isLoading && scenario.id === atStart.current) return
     const active = list.current?.querySelector('.active')
     active?.scrollIntoView({ block: 'nearest' })
     if (moveFocus.current) active?.querySelector<HTMLElement>('.pick')?.focus()
     moveFocus.current = false
-  }, [scenario.id, applying])
-  const own = !session.isPreset(scenario.id)
+  }, [scenario.id, applying, isLoading])
+  const own = !isTrial && !session.isPreset(scenario.id)
   const open = asking?.id === scenario.id ? asking.what : null
   const ask = (what: 'more' | 'rename' | 'remove') =>
     setAsking(open === what ? null : { what, id: scenario.id })
   const current = session.find(scenario.id) ?? scenario
 
+  const apis = apisOn(visited, session.api)
+  const { presets } = session
+  // Compares all rows, which is too much work for every request that is logged.
+  const changes = useMemo(
+    () =>
+      new Map(
+        [...presets, ...drafts].map((item) => [item, changedApis(item, presets[0])] as const),
+      ),
+    [presets, drafts],
+  )
+  /** Whether choosing it changes something on the open page, as far as that is known. */
+  const fits = (item: Scenario) => {
+    const changed = changes.get(item) ?? []
+    if (item.id === scenario.id || !changed.length || !apis.all.size) return true
+    return changed.some((alias) => apis.all.has(alias))
+  }
+
   const isUnsaved = ({ id }: Scenario) => unsaved.some((item) => item.id === id)
-  const groups = [
-    ['Có sẵn trong app', session.presets],
-    ['Đã lưu trên trình duyệt này', drafts.filter((item) => !isUnsaved(item))],
-    ['Chưa lưu, chỉ có trong tab này', drafts.filter(isUnsaved)],
-  ] as const
+  const groups = (items: (item: Scenario) => boolean) =>
+    [
+      ['Có sẵn trong app', presets.filter(items)],
+      ['Đã lưu trên trình duyệt này', drafts.filter((item) => items(item) && !isUnsaved(item))],
+      ['Chưa lưu, chỉ có trong tab này', drafts.filter((item) => items(item) && isUnsaved(item))],
+    ] as const
+  const others = [...presets, ...drafts].filter((item) => !fits(item)).length
 
   async function work(task: () => Promise<unknown>) {
     setBusy(true)
@@ -84,16 +113,32 @@ export function Scenarios({
           <Icon name="share" />
           Chia sẻ
         </button>
-        <button
-          type="button"
-          className="square"
-          aria-label="Thao tác khác"
-          title="Thao tác khác"
-          aria-expanded={open !== null}
-          onClick={() => (open ? setAsking(null) : ask('more'))}
-        >
-          <Icon name="more" />
-        </button>
+        {isTrial ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              work(async () => {
+                const { id } = await library.save(scenario)
+                moveFocus.current = true
+                void session.apply(id)
+              })
+            }
+          >
+            Lưu
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="square"
+            aria-label="Thao tác khác"
+            title="Thao tác khác"
+            aria-expanded={open !== null}
+            onClick={() => (open ? setAsking(null) : ask('more'))}
+          >
+            <Icon name="more" />
+          </button>
+        )}
       </div>
       {open && (
         <div className="row more">
@@ -187,6 +232,54 @@ export function Scenarios({
     </div>
   )
 
+  const show = (item: Scenario) => {
+    const active = item.id === scenario.id
+    const hint = active ? describeHint(item, session.endpoints) : undefined
+    return (
+      <li key={item.id} className={active ? 'active' : undefined}>
+        <button
+          type="button"
+          className="pick"
+          data-scenario={item.id}
+          data-focus={active ? 'running' : undefined}
+          aria-current={active || undefined}
+          aria-describedby={hint && hintId}
+          onClick={() => {
+            // It moves out of the folded ones once it runs.
+            moveFocus.current = !fits(item)
+            void session.apply(item.id)
+          }}
+        >
+          <span className="radio" />
+          <span className="name">{item.name}</span>
+          <span className="tags">
+            {active && applying ? (
+              <span className="tag">đang đổi…</span>
+            ) : (
+              describeTags(item).map(({ text, tone }) => (
+                <span key={text} className={`tag ${tone}`}>
+                  {text}
+                </span>
+              ))
+            )}
+          </span>
+        </button>
+        <Hint id={hintId} text={hint} />
+        {active && tools}
+      </li>
+    )
+  }
+  const showGroup = (label: string, items: readonly Scenario[]) =>
+    items.length > 0 && (
+      // Not a fieldset, which is for form fields.
+      <div key={label} role="group" aria-label={label}>
+        <h2>{label}</h2>
+        <ul className="list">{items.map(show)}</ul>
+      </div>
+    )
+  const showGroups = (items: (item: Scenario) => boolean) =>
+    groups(items).map(([label, found]) => showGroup(label, found))
+
   return (
     <section ref={list}>
       <p className="muted intro">
@@ -224,49 +317,19 @@ export function Scenarios({
         </p>
       )}
 
-      {groups.map(
-        ([label, items]) =>
-          items.length > 0 && (
-            // Not a fieldset, which is for form fields.
-            <div key={label} role="group" aria-label={label}>
-              <h2>{label}</h2>
-              <ul className="list">
-                {items.map((item) => {
-                  const active = item.id === scenario.id
-                  const hint = active ? describeHint(item, session.endpoints) : undefined
-                  return (
-                    <li key={item.id} className={active ? 'active' : undefined}>
-                      <button
-                        type="button"
-                        className="pick"
-                        data-scenario={item.id}
-                        data-focus={active ? 'running' : undefined}
-                        aria-current={active || undefined}
-                        aria-describedby={hint && hintId}
-                        onClick={() => session.apply(item.id)}
-                      >
-                        <span className="radio" />
-                        <span className="name">{item.name}</span>
-                        <span className="tags">
-                          {active && applying ? (
-                            <span className="tag">đang đổi…</span>
-                          ) : (
-                            describeTags(item).map(({ text, tone }) => (
-                              <span key={text} className={`tag ${tone}`}>
-                                {text}
-                              </span>
-                            ))
-                          )}
-                        </span>
-                      </button>
-                      <Hint id={hintId} text={hint} />
-                      {active && tools}
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          ),
+      <ForPage
+        session={session}
+        running={scenario}
+        page={visited.page}
+        apis={apis}
+        onImport={onImport}
+      />
+      {isTrial && showGroup('Đang thử, chưa lưu', [scenario])}
+      {showGroups(fits)}
+      {others > 0 && (
+        <Fold title={`Kịch bản cho màn hình khác (${others})`}>
+          {showGroups((item) => !fits(item))}
+        </Fold>
       )}
       {hidden > 0 && (
         <p className="muted">

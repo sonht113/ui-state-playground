@@ -1,6 +1,7 @@
 import { parseScenario, type Endpoints, type Scenario } from '@ui-state-playground/contracts'
 import { expect, test } from 'vitest'
 import { describeHint, describeTags } from '../react/describe.ts'
+import { isSame } from './ids.ts'
 import { originOf, variantOf, VARIANTS, type Variant } from './variants.ts'
 
 const endpoints: Endpoints = {
@@ -37,31 +38,36 @@ const { scenario } = parsed
 const turns = (made: Scenario | undefined) =>
   made?.rules.map(({ responses }) => responses.slice(0, 2).map(({ status }) => status))
 
+const api = { endpoints }
 const lists = { alias: 'users.list', label: 'Danh sách thành viên' }
 const deletes = { alias: 'users.delete', label: 'l'.repeat(120) }
 
 test.each(Object.keys(VARIANTS) as Variant[])('%s is a valid scenario', (kind) => {
-  for (const only of [undefined, lists]) {
-    expect(parseScenario(variantOf(scenario, kind, only), endpoints)).toMatchObject({ ok: true })
+  for (const only of kind === 'missing' ? [] : [undefined, lists]) {
+    expect(parseScenario(variantOf(scenario, kind, api, only), endpoints)).toMatchObject({
+      ok: true,
+    })
   }
   if (kind === 'empty') return
-  expect(parseScenario(variantOf(scenario, kind, deletes), endpoints)).toMatchObject({ ok: true })
+  expect(parseScenario(variantOf(scenario, kind, api, deletes), endpoints)).toMatchObject({
+    ok: true,
+  })
 })
 
 test('an empty list can still be added to', () => {
   const rule = { responses: [{ status: 204, delayMs: 0, remove: { fixture: 'users' } }] }
   const rules = scenario.rules.map((old, at) => (at === 1 ? { ...old, ...rule, params: {} } : old))
-  expect(turns(variantOf({ ...scenario, rules }, 'empty'))).toEqual([[200], [204]])
+  expect(turns(variantOf({ ...scenario, rules }, 'empty', api))).toEqual([[200], [204]])
 })
 
 test('each one does what its name says', () => {
-  expect(variantOf(scenario, 'empty')).toMatchObject({ fixtures: { users: [] } })
-  expect(turns(variantOf(scenario, 'empty'))).toEqual([[200]])
-  expect(variantOf(scenario, 'slow')?.rules[0]?.responses[0]?.delayMs).toBe(3000)
-  expect(turns(variantOf(scenario, 'offline'))).toEqual([['networkError'], ['networkError']])
-  expect(turns(variantOf(scenario, 'error'))).toEqual([[500], [500]])
-  expect(turns(variantOf(scenario, 'forbidden'))).toEqual([[403], [403]])
-  expect(turns(variantOf(scenario, 'retry'))).toEqual([
+  expect(variantOf(scenario, 'empty', api)).toMatchObject({ fixtures: { users: [] } })
+  expect(turns(variantOf(scenario, 'empty', api))).toEqual([[200]])
+  expect(variantOf(scenario, 'slow', api)?.rules[0]?.responses[0]?.delayMs).toBe(3000)
+  expect(turns(variantOf(scenario, 'offline', api))).toEqual([['networkError'], ['networkError']])
+  expect(turns(variantOf(scenario, 'error', api))).toEqual([[500], [500]])
+  expect(turns(variantOf(scenario, 'forbidden', api))).toEqual([[403], [403]])
+  expect(turns(variantOf(scenario, 'retry', api))).toEqual([
     [500, 200],
     [500, 204],
   ])
@@ -69,7 +75,7 @@ test('each one does what its name says', () => {
 
 test('a variant of a variant starts from the original again', () => {
   const original = { ...scenario, id: 'normal' }
-  const made = variantOf(original, 'forbidden') as Scenario
+  const made = variantOf(original, 'forbidden', api) as Scenario
   const find = (id: string) => [original, made].find((item) => item.id === id)
   const aliases = Object.keys(endpoints)
   expect(originOf(made, find, aliases)).toBe(original)
@@ -77,35 +83,93 @@ test('a variant of a variant starts from the original again', () => {
   // The original was deleted.
   expect(originOf(made, () => undefined, aliases)).toBe(made)
 
-  const forOne = variantOf(original, 'error', deletes) as Scenario
+  const forOne = variantOf(original, 'error', api, deletes) as Scenario
   expect(forOne.id).toBe('normal-users-delete-error')
   expect(originOf(forOne, find, aliases)).toBe(original)
 })
 
 test('for one API the others answer as before', () => {
   const [list, remove] = scenario.rules
-  expect(turns(variantOf(scenario, 'error', deletes))).toEqual([[200], [500]])
-  expect(variantOf(scenario, 'slow', deletes)?.rules[0]).toEqual(list)
-  expect(variantOf(scenario, 'retry', lists)?.rules[1]).toEqual(remove)
+  expect(turns(variantOf(scenario, 'error', api, deletes))).toEqual([[200], [500]])
+  expect(variantOf(scenario, 'slow', api, deletes)?.rules[0]).toEqual(list)
+  expect(variantOf(scenario, 'retry', api, lists)?.rules[1]).toEqual(remove)
 
   // Both use the same rows, and only one of them may lose them.
   const taken = { ...scenario, fixtures: { ...scenario.fixtures, empty: [{ id: 1 }] } }
-  expect(variantOf(taken, 'empty', lists)).toMatchObject({
+  expect(variantOf(taken, 'empty', api, lists)).toMatchObject({
     fixtures: { users: [{ id: 42 }], empty: [{ id: 1 }], empty2: [] },
     rules: [{ responses: [{ fixture: 'empty2' }] }, remove],
   })
-  expect(variantOf(scenario, 'empty', deletes)).toBeUndefined()
+  expect(variantOf(scenario, 'empty', api, deletes)).toBeUndefined()
+})
+
+test('not found is only for an API that names a row, and an empty list only for lists', () => {
+  expect(variantOf(scenario, 'missing', api)).toBeUndefined()
+  expect(variantOf(scenario, 'missing', api, lists)).toBeUndefined()
+  expect(turns(variantOf(scenario, 'missing', api, deletes))).toEqual([[200], [404]])
+
+  const read = (path: `/${string}`) =>
+    ({ endpoints: { 'users.list': { method: 'GET', path } } }) as const
+  expect(variantOf(scenario, 'empty', read('/api/users/:id'), lists)).toBeUndefined()
+  expect(variantOf(scenario, 'empty', read('/api/teams/:id/users'), lists)).toBeDefined()
+  // Another scenario may answer it, but this one does not.
+  expect(variantOf(scenario, 'error', api, { alias: 'other', label: '' })).toBeUndefined()
+})
+
+test('making one again gives what was saved, so it is not saved twice', () => {
+  for (const kind of Object.keys(VARIANTS) as Variant[]) {
+    const made = variantOf(scenario, kind, api, deletes)
+    if (!made) continue
+    const saved = parseScenario(JSON.parse(JSON.stringify(made)), endpoints)
+    expect(saved.ok && isSame(saved.scenario, made), kind).toBe(true)
+  }
+})
+
+test('an error that passes stays until the person tries again', () => {
+  const [list] = variantOf(scenario, 'retry', api)?.rules ?? []
+  expect(list?.responses.map(({ untilAction }) => untilAction)).toEqual([true, undefined])
+})
+
+test('what the app cannot do without keeps working, unless it is picked', () => {
+  const withMe = {
+    endpoints: { ...endpoints, me: { method: 'GET', path: '/api/me', essential: true } },
+  } as const
+  const me = { endpoint: 'me', responses: [{ status: 200, delayMs: 0, fixture: 'users' }] }
+  const [list] = scenario.rules
+  const parsed = parseScenario(
+    { ...scenario, id: 'normal', rules: [list, { ...me, afterLast: 'repeatLast' }] },
+    withMe.endpoints,
+  )
+  if (!parsed.ok) throw new Error('bad sample')
+  const { scenario: normal } = parsed
+  for (const kind of ['slow', 'offline', 'error', 'retry', 'forbidden'] as const) {
+    expect(variantOf(normal, kind, withMe)?.rules[1]).toEqual(normal.rules[1])
+  }
+  expect(turns(variantOf(normal, 'error', withMe, { alias: 'me', label: 'me' }))).toEqual([
+    [200],
+    [500],
+  ])
+  // Both read the same rows, and only the list loses them.
+  const empty = variantOf(normal, 'empty', withMe)
+  expect(empty).toMatchObject({
+    fixtures: { users: [], kept: [{ id: 42 }] },
+    rules: [{ responses: [{ fixture: 'users' }] }, { responses: [{ fixture: 'kept' }] }],
+  })
+  expect(parseScenario(empty, withMe.endpoints)).toMatchObject({ ok: true })
+  expect(variantOf({ ...normal, rules: normal.rules.slice(1) }, 'error', withMe)).toBeUndefined()
+  // Opening any screen still shows it.
+  expect(describeHint(variantOf(normal, 'error', withMe)!, withMe.endpoints)).toBeUndefined()
 })
 
 test('no empty variant when only deletes are left', () => {
   const onlyDelete = { ...scenario, rules: scenario.rules.slice(1) }
-  expect(variantOf(onlyDelete, 'empty')).toBeUndefined()
+  expect(variantOf(onlyDelete, 'empty', api)).toBeUndefined()
 })
 
 test('says which API to use when nobody wrote what to do', () => {
   const hinted = { ...scenario, hint: 'Bấm Xóa ở dòng Lan Hương.' }
   const hint = (kind: Variant, only?: typeof lists) =>
-    describeHint(variantOf(hinted, kind, only)!, {
+    describeHint(variantOf(hinted, kind, api, only)!, {
       ...endpoints,
       'users.delete': { method: 'DELETE', path: '/api/users/:id', label: 'Xóa thành viên' },
     })
@@ -119,7 +183,8 @@ test('says which API to use when nobody wrote what to do', () => {
 })
 
 test('the list says what each one does', () => {
-  const tags = (kind: Variant) => describeTags(variantOf(scenario, kind)!).map(({ text }) => text)
+  const tags = (kind: Variant) =>
+    describeTags(variantOf(scenario, kind, api)!).map(({ text }) => text)
   expect(tags('empty')).toEqual(['rỗng'])
   expect(tags('slow')).toEqual(['chờ 3 giây'])
   expect(tags('offline')).toEqual(['mất mạng'])

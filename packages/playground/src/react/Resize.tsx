@@ -6,7 +6,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react'
-import type { Side } from './Panel.tsx'
+import type { Side } from './Launcher.tsx'
 
 type Size = { width: number; height: number }
 type Axis = keyof Size
