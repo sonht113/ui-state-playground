@@ -20,6 +20,10 @@ yarn add -D @ui-state-playground/core@beta
 
 :::
 
+::: tip Kiểm tra phiên bản đã cài
+pnpm 11 trở lên bỏ qua bản phát hành chưa đủ 24 giờ và cài bản cũ hơn mà không báo. Xem số phiên bản trong `package.json`, bản mới nhất nằm ở [Nhật ký thay đổi](./nhat-ky-thay-doi).
+:::
+
 ## 2. Thêm plugin vào Vite
 
 ```ts{1,6} [vite.config.ts]
@@ -107,7 +111,6 @@ Rỗng, chậm, 500, 403 và lỗi rồi thử lại được đều tạo đư�
 
 ```tsx [src/main.tsx]
 import { createRoot } from 'react-dom/client'
-import { App } from './App'
 
 const root = createRoot(document.getElementById('root')!)
 
@@ -117,13 +120,18 @@ if (import.meta.env.VITE_PLAYGROUND === '1') {
   await startPlayground(config)
 }
 
+// Import app sau cùng, vì có app gọi API ngay lúc được import.
+const { App } = await import('./App')
 root.render(<App />)
 ```
 
-Hai điều cần giữ đúng:
+Ba điều cần giữ đúng:
 
 - Viết điều kiện `=== '1'` ngay tại đó. Nhờ vậy bản build thường bỏ hẳn Playground.
 - Chờ `startPlayground` xong rồi mới hiện app. Nếu nó báo lỗi thì đừng hiện app, vì app sẽ gọi API thật.
+- Đừng `import` app, router hay file gọi API ở đầu `main.tsx`. Ví dụ `createBrowserRouter` của React Router chạy `loader` ngay khi được import, nên request đó tới API thật trước khi Playground bật. `main.tsx` có nhiều phần như router và provider thì chuyển hết sang một file, rồi import file đó sau cùng.
+
+Lỡ có request gửi sớm thì panel và console của trình duyệt sẽ báo.
 
 ## 5. Chạy
 

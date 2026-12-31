@@ -4,6 +4,8 @@ Nút **Dữ liệu giả** ở góc dưới cho biết app đang dùng dữ li�
 
 Panel che mất nút cần bấm? Dùng nút mũi tên ngang để chuyển sang góc kia, hoặc bấm <kbd>Esc</kbd> để thu gọn.
 
+Nút **Dữ liệu giả** cũng che thì kéo nó lên, xuống hoặc sang mép bên kia. Dùng bàn phím: bấm <kbd>Tab</kbd> tới nút rồi bấm phím mũi tên. Tab đang mở nhớ chỗ bạn đặt.
+
 App đang mở hộp thoại thì panel vẫn dùng được, hộp thoại không bị đóng. <kbd>Esc</kbd> trong panel chỉ thu gọn panel.
 
 ## Đổi kích thước

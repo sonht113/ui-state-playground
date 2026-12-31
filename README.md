@@ -91,6 +91,8 @@ if (import.meta.env.VITE_PLAYGROUND === '1') {
   await startPlayground(config)
 }
 
+// Import app sau cùng, vì có app gọi API ngay lúc được import.
+const { App } = await import('./App')
 root.render(<App />)
 ```
 

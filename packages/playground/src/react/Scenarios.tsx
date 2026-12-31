@@ -9,6 +9,8 @@ import { Hint } from './Hint.tsx'
 import { Icon } from './Icon.tsx'
 
 type ScenariosProps = {
+  /** The app sent API requests before the mock started. */
+  leaked: boolean
   session: Session
   library: Library
   onEdit: () => void
@@ -19,6 +21,7 @@ type ScenariosProps = {
 
 /** Chooses the scenario that runs, and manages it. */
 export function Scenarios({
+  leaked,
   session,
   library,
   onCreate,
@@ -186,7 +189,9 @@ export function Scenarios({
 
   return (
     <section ref={list}>
-      <p className="muted intro">Bấm một kịch bản, app đổi theo ngay. API thật không bị gọi.</p>
+      <p className="muted intro">
+        Bấm một kịch bản, app đổi theo ngay.{!leaked && ' API thật không bị gọi.'}
+      </p>
       <div className="row starts">
         <button type="button" className="primary" data-focus="create-open" onClick={onCreate}>
           <Icon name="plus" />

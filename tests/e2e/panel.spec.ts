@@ -260,6 +260,57 @@ for (const [width, height] of [
   })
 }
 
+test('kéo nút nổi khỏi chỗ cần bấm: không mở panel, tải lại vẫn ở đó', async ({ page }) => {
+  const corner = async () => {
+    const box = await page.locator('[data-playground]').boundingBox()
+    if (!box) throw new Error('no box')
+    return { left: box.x, right: 1280 - box.x - box.width, bottom: 720 - box.y - box.height }
+  }
+  const drag = async (by: [number, number]) => {
+    const box = await launcher(page).boundingBox()
+    if (!box) throw new Error('no box')
+    const [x, y] = [box.x + 20, box.y + 20]
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + by[0] / 2, y + by[1] / 2)
+    await page.mouse.move(x + by[0], y + by[1])
+    await page.mouse.up()
+  }
+  await page.goto(`${ON}/users`)
+  await expect(launcher(page)).toBeVisible()
+  expect(await corner()).toMatchObject({ right: 12, bottom: 12 })
+
+  await drag([0, -200])
+  await expect.poll(corner).toMatchObject({ right: 12, bottom: 212 })
+  await expect(panel(page)).toHaveCount(0)
+  await page.reload()
+  await expect(launcher(page)).toBeVisible()
+  expect(await corner()).toMatchObject({ right: 12, bottom: 212 })
+
+  // The open panel needs the height. Collapsed, the button is back where it was put.
+  await launcher(page).click()
+  await expect(panel(page)).toBeVisible()
+  await expect.poll(corner).toMatchObject({ right: 12, bottom: 12 })
+  await page.keyboard.press('Escape')
+  await expect.poll(corner).toMatchObject({ right: 12, bottom: 212 })
+
+  await drag([-900, 0])
+  await expect.poll(corner).toMatchObject({ left: 12, bottom: 212 })
+  // Never out of the window.
+  await drag([0, -480])
+  await expect.poll(async () => (await launcher(page).boundingBox())?.y).toBeGreaterThanOrEqual(12)
+  await drag([0, 686])
+  await expect.poll(corner).toMatchObject({ left: 12, bottom: 12 })
+
+  await launcher(page).focus()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(corner).toMatchObject({ right: 12, bottom: 36 })
+  // A click with the keyboard right after a drag still opens it.
+  await page.keyboard.press('Enter')
+  await expect(panel(page)).toBeVisible()
+})
+
 test('kéo để đổi kích thước: góc dưới đứng yên, nhớ cỡ ở mọi tab, bấm đúp để về cỡ gốc', async ({
   page,
   context,

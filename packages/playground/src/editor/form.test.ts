@@ -181,9 +181,12 @@ test.each<[string, Parameters<typeof edited>[0], Record<string, string>]>([
   [
     'removing with another status',
     ({ success }) => {
-      success.status = '200'
+      success.status = '500'
     },
-    { 'rules[1].responses[1].remove': 'Chỉ dùng được với phản hồi 204 của endpoint DELETE.' },
+    {
+      'rules[1].responses[1].remove':
+        'Chỉ dùng được với phản hồi thành công (2xx) của endpoint DELETE.',
+    },
   ],
   [
     'removing a row that is gone',

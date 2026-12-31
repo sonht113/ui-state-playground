@@ -2,6 +2,7 @@ import { DEFAULT_BRIDGE_PORT, parseScenario, type Scenario } from '@ui-state-pla
 import { createStore } from 'zustand/vanilla'
 import type { BacklogConfig } from './backlog.ts'
 import { createBridge } from './bridge/bridge.ts'
+import { watchEarlyRequests } from './browser/early.ts'
 import { startMock } from './browser/mock.ts'
 import type { ApiEndpoint } from './engine/engine.ts'
 import type { PeopleConfig } from './fixtures/people.ts'
@@ -116,19 +117,32 @@ function restore(config: PlaygroundConfig) {
 }
 
 let running = false
+/** After a dispose the app may well have used the real API. */
+let isFirstStart = true
 
 /**
- * Call before importing anything that sends API requests. Rejects when the mock
+ * Call before importing the app: a router may load data as soon as it is imported. Rejects when the mock
  * cannot start, in which case the app must not be mounted.
  */
 export async function startPlayground(config: PlaygroundConfig): Promise<Playground> {
   if (running) throw new Error('Playground đang chạy. Gọi dispose() trước khi chạy lại.')
   running = true
+  const baseUrl = `${config.api.origin ?? location.origin}${config.api.prefix}`
+  const leaked = createStore(() => false)
+  if (isFirstStart) {
+    watchEarlyRequests(baseUrl, performance.now(), () => {
+      leaked.setState(true, true)
+      console.warn(
+        `Playground: app đã gọi API thật dưới ${baseUrl} trước khi Playground bật. Import app sau khi startPlayground chạy xong.`,
+      )
+    })
+  }
+  isFirstStart = false
   try {
     const { session, library } = restore(config)
     const blockedWorker = createStore<string | null>(() => null)
     const stopMock = await startMock({
-      baseUrl: `${config.api.origin ?? location.origin}${config.api.prefix}`,
+      baseUrl,
       workerUrl: config.workerUrl,
       handle: session.handle,
       onWorkerBlocked: (path) => blockedWorker.setState(path, true),
@@ -142,6 +156,7 @@ export async function startPlayground(config: PlaygroundConfig): Promise<Playgro
       bridge,
       bridgePort,
       blockedWorker,
+      leaked,
       people: config.people,
       build: config.build ?? '',
       backlog: config.backlog,

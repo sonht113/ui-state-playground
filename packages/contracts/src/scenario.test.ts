@@ -165,6 +165,15 @@ test('accepts responses that add, update and remove any row', () => {
   expect(errorsOf(valid)).toEqual([])
 })
 
+test('a response that removes a row can have a body', () => {
+  const success = { status: 200, body: { success: true }, remove: users }
+  const valid = (s: Loose) => {
+    s.rules.pop()
+    change('users.delete', success)(s)
+  }
+  expect(errorsOf(valid)).toEqual([])
+})
+
 test.each<[string, string, object]>([
   ['add', 'users.update', { status: 200, add: users }],
   ['add', 'users.create', { status: 422, add: users }],

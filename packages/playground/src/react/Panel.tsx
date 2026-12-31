@@ -16,6 +16,7 @@ import { Create } from './Create.tsx'
 import { Editor } from './Editor.tsx'
 import { Icon } from './Icon.tsx'
 import { Import } from './Import.tsx'
+import { Launcher, useLift } from './Launcher.tsx'
 import { describeEntry, isGood, Log } from './Log.tsx'
 import { Proposal } from './Proposal.tsx'
 import { Resize, useSize } from './Resize.tsx'
@@ -42,23 +43,27 @@ export type PanelProps = {
   bridge: Bridge
   bridgePort: number
   blockedWorker: StoreApi<string | null>
+  /** Whether the app sent API requests before the mock started. */
+  leaked: StoreApi<boolean>
   people?: PeopleConfig
   build: string
   backlog?: BacklogConfig
-  /** Moves the panel to that corner of the window. */
-  onSide: (side: Side) => void
+  /** Moves the panel to that corner of the window, or that many pixels above it. */
+  onPlace: (side: Side, lift: number) => void
 }
 
 export function Panel(props: PanelProps) {
-  const { session, library, bridge, bridgePort, blockedWorker, people, build, backlog, onSide } =
+  const { session, library, bridge, bridgePort, blockedWorker, people, build, backlog, onPlace } =
     props
   const { proposal, connection } = useStore(bridge.store)
   const { scenario, log } = useStore(session.store)
   const blocked = useStore(blockedWorker)
+  const leaked = useStore(props.leaked)
   const [open, setOpen] = useState(() => sessionStorage.getItem(OPEN_KEY) === '1')
   const [side, setSide] = useState<Side>(() =>
     sessionStorage.getItem(SIDE_KEY) === 'left' ? 'left' : 'right',
   )
+  const [lift, setLift] = useLift()
   const [size, setSize] = useSize()
   // Kept here, so collapsing the panel does not lose what was typed.
   const [view, setView] = useState<View>({ name: 'main' })
@@ -84,8 +89,9 @@ export function Panel(props: PanelProps) {
 
   useLayoutEffect(() => {
     sessionStorage.setItem(SIDE_KEY, side)
-    onSide(side)
-  }, [side, onSide])
+    // The open panel needs the height, so only the button is lifted.
+    onPlace(side, open ? 0 : lift)
+  }, [side, lift, open, onPlace])
 
   const root = useRef<HTMLElement>(null)
   const [focusOn, setFocusOn] = useState<string | null>(null)
@@ -133,16 +139,14 @@ export function Panel(props: PanelProps) {
 
   if (!open) {
     return (
-      <button
+      <Launcher
         ref={launcher}
-        type="button"
-        className="launcher"
-        aria-expanded={false}
-        onClick={() => toggle(true)}
-      >
-        <span className="badge">Dữ liệu giả</span>
-        <span>{scenario.name}</span>
-      </button>
+        name={scenario.name}
+        lift={lift}
+        onLift={setLift}
+        onSide={setSide}
+        onOpen={() => toggle(true)}
+      />
     )
   }
 
@@ -267,6 +271,12 @@ export function Panel(props: PanelProps) {
         )}
         {view.name === 'main' && (
           <>
+            {leaked && (
+              <p role="status" className="error">
+                App đã gọi API thật trước khi Playground bật. Báo dev import app sau khi{' '}
+                <code>startPlayground</code> chạy xong.
+              </p>
+            )}
             {blocked && (
               <p role="status" className="note">
                 Đã chặn app đăng ký service worker <code>{blocked}</code>, vì nó sẽ làm request đi
@@ -275,6 +285,7 @@ export function Panel(props: PanelProps) {
             )}
             {tab === 'scenarios' && (
               <Scenarios
+                leaked={leaked}
                 session={session}
                 library={library}
                 onCreate={() => show({ name: 'create' }, 'source')}
