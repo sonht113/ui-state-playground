@@ -59,6 +59,13 @@ test('the hint can be added, and clearing it leaves nothing behind', () => {
   expect(cleared.ok && Object.keys(cleared.scenario)).not.toContain('hint')
 })
 
+test('a turn can stay until the person does something', () => {
+  const made = edited(({ failure }) => (failure.untilAction = true))
+  if (!made.ok) throw new Error('should be valid')
+  expect(made.scenario.rules[1]?.responses[0]).toMatchObject({ status: 500, untilAction: true })
+  expect(checkForm(toForm(made.scenario, 'draft'), endpoints)).toEqual(made)
+})
+
 test('keeps falsy bodies, string ids and rules without params', () => {
   const rows = [{ id: 'a' }, { id: 7 }]
   const other: Scenario = {

@@ -21,7 +21,7 @@ File chỉ chứa dữ liệu giả ban đầu và thứ tự phản hồi. Khô
 4. Làm theo các bước. Bấm **Chạy lại** để thử lại từ đầu.
 5. Sửa code xong thì chạy lại đúng file đó để chắc là đã hết lỗi.
 
-File sai thì panel chỉ ra chỗ sai và không đổi gì. Nếu bạn đã có kịch bản cùng mã nhưng khác nội dung, bạn chọn lưu riêng hoặc thay.
+File sai thì panel chỉ ra chỗ sai và không đổi gì. Panel báo **App chưa đăng ký endpoint** thì người gửi đang dùng [file API](./file-api) mà bạn chưa có: xin file đó, nhập trước, rồi nhập lại kịch bản. Nếu bạn đã có kịch bản cùng mã nhưng khác nội dung, bạn chọn lưu riêng hoặc thay.
 
 ::: tip Tên bản build
 Đặt [`build`](./cau-hinh#build) trong config, ví dụ mã commit, để ticket luôn ghi đúng phiên bản.

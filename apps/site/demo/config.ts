@@ -28,6 +28,54 @@ const cancelEach = (...before: object[]) =>
     afterLast: 'repeatLast',
   }))
 
+const testCases = `
+## TC-01: Chưa có đơn hàng nào
+Trang: ${location.pathname}
+Bước:
+1. Mở trang Đơn hàng
+Mong đợi:
+- Hiện "Chưa có đơn hàng nào"
+API:
+- GET /orders: rỗng
+
+## TC-02: Mất mạng khi tải đơn hàng
+Trang: ${location.pathname}
+Bước:
+1. Mở trang Đơn hàng
+Mong đợi:
+- Nhắc kiểm tra kết nối mạng, có nút Tải lại
+API:
+- GET /orders: mất mạng
+
+## TC-03: Tên khách hàng rất dài
+Trang: ${location.pathname}
+Bước:
+1. Mở trang Đơn hàng
+2. Nhìn đơn đầu tiên
+Mong đợi:
+- Tên không đè lên số tiền và nút Hủy đơn
+API:
+- GET /orders: 3 dòng
+  [{ "customer": "Công ty Trách nhiệm hữu hạn Thương mại Dịch vụ Xuất nhập khẩu Minh Anh" }]
+
+## TC-04: Hủy đơn khi không có quyền
+Trang: ${location.pathname}
+Bước:
+1. Bấm Hủy đơn ở một dòng bất kỳ
+Mong đợi:
+- Báo không có quyền, đơn vẫn còn trong danh sách
+API:
+- DELETE /orders/:id: lỗi 403
+
+## TC-05: Khách nhận email khi đơn bị hủy
+Trang: ${location.pathname}
+Bước:
+1. Hủy một đơn
+Mong đợi:
+- Khách nhận được email
+API thật: phải gửi email thật
+`
+
 export const config: PlaygroundConfig = {
   api: {
     prefix: '/api/',
@@ -83,6 +131,7 @@ export const config: PlaygroundConfig = {
       ],
     },
   ],
+  testCases,
   refresh: loadOrders,
   build: 'demo',
   workerUrl: `${import.meta.env.BASE_URL}mockServiceWorker.js`,

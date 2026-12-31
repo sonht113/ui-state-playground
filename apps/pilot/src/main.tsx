@@ -18,7 +18,12 @@ try {
   if (import.meta.env.VITE_PLAYGROUND === '1' && !lab.mockOff) {
     const { startPlayground } = await import('@ui-state-playground/core')
     const { config } = await import('./playground.config.ts')
-    await startPlayground(config)
+    const { api, ...rest } = config
+    await startPlayground({
+      ...rest,
+      startOff: lab.startOff,
+      ...(lab.noApis ? { api: { ...api, endpoints: {} }, scenarios: [] } : { api }),
+    })
   }
   root.render(
     <QueryClientProvider client={queryClient}>

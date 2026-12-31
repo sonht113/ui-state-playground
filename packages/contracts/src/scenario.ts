@@ -3,7 +3,8 @@ import { pathParams, type Endpoints, type Method } from './endpoints.ts'
 
 export const SCENARIO_LIMITS = {
   fileBytes: 1024 * 1024,
-  rules: 50,
+  /** One for each API of a large backend. */
+  rules: 200,
   responses: 10,
   rows: 1000,
   delayMs: 10_000,
@@ -18,6 +19,11 @@ const FixtureRow = z.object({ id: RowId }).catchall(z.json())
 const ScenarioResponse = z.strictObject({
   status: z.union([z.int().min(200).max(599), z.literal(NETWORK_ERROR)]),
   delayMs: z.int().min(0).max(SCENARIO_LIMITS.delayMs).default(0),
+  /**
+   * Requests keep getting this response until the person does something in the app. Without it an
+   * app that repeats failed requests by itself is past the error before anybody sees it.
+   */
+  untilAction: z.boolean().optional(),
   body: z.json().optional(),
   /** Answers with the current rows of this fixture. */
   fixture: z.string().optional(),

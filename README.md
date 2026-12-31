@@ -19,14 +19,18 @@ lỗi 500, mạng chậm, danh sách rỗng, không có quyền.
 [Hướng dẫn cài đặt](https://sonht113.github.io/ui-state-playground/guide/bat-dau) ·
 [Xử lý sự cố](https://sonht113.github.io/ui-state-playground/guide/xu-ly-su-co)
 
-<img src="apps/site/public/images/panel.png" width="820" alt="Panel mở cạnh trang Đơn hàng, liệt kê các kịch bản: bình thường, chưa có đơn nào, mạng chậm, hủy đơn lỗi một lần rồi được, không có quyền">
+<img src="apps/site/public/images/panel.png" width="820" alt="Panel mở cạnh trang Đơn hàng, có nút tình huống cho API của màn hình này và danh sách kịch bản có sẵn">
 
 </div>
 
 ## Làm được gì
 
 - **Đổi trạng thái bằng một lần bấm.** Chọn một kịch bản, app đổi theo ngay. Không sửa code, không cần backend.
+- **Gợi ý theo màn hình đang mở.** Panel biết màn hình này gọi API nào và có sẵn nút cho từng API: rỗng, chậm, mất mạng, lỗi 500, 403.
 - **Tự tạo tình huống.** Chọn mẫu có sẵn (rỗng, chậm 3 giây, mất mạng, lỗi 500, lỗi rồi thử lại được, 403) hoặc tự soạn từng API trả về gì.
+- **Chạy từ file Swagger.** Nhập file OpenAPI của backend là mọi API có dữ liệu mẫu đúng kiểu, không phải khai báo từng cái.
+- **Test theo test case.** Dán test case từ sheet, nhờ AI bất kỳ chuyển giúp, rồi bấm từng cái: app hiện đúng tình huống, ghi Đạt hoặc Không đạt tại chỗ.
+- **Bật tắt bằng một nút.** Tắt thì tab đó dùng API thật, các tab khác không đổi.
 - **Biết app đã gọi gì.** Nhật ký ghi từng lượt gọi API và mã trả về, kể cả khi app tự gọi lại.
 - **Gửi lỗi cho dev bằng một file.** Dev nhập file là mở lại đúng tình huống QC gặp.
 - **Nhờ Claude chọn giúp.** Bạn nói muốn xem gì, Claude đề xuất một kịch bản đã có, bạn xác nhận thì tab mới đổi. Không bắt buộc.
@@ -105,6 +109,10 @@ VITE_PLAYGROUND=1 npx vite
 Trên Windows PowerShell: `$env:VITE_PLAYGROUND = '1'; npx vite`.
 
 Bấm nút **Dữ liệu giả** ở góc dưới màn hình, rồi **Tạo kịch bản** để thêm các trạng thái còn lại. Xem app mẫu hoàn chỉnh trong [`example/`](example).
+
+Backend đã có Swagger thì đưa file OpenAPI vào [`api.openapi`](https://sonht113.github.io/ui-state-playground/guide/cau-hinh#file-api), không cần `endpoints` và `scenarios` như ở bước 3.
+
+Đặt lên địa chỉ dev mà cả team dùng chung thì khai báo [`startOff`](https://sonht113.github.io/ui-state-playground/guide/cau-hinh#startoff) để mở lên vẫn là API thật. Địa chỉ đó phải là HTTPS.
 
 ## Dùng với Claude
 

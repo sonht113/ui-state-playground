@@ -57,7 +57,9 @@ export function createLibrary(
   function publish(change: Partial<LibraryState> = {}) {
     if (closed) return
     const state = { ...store.getState(), ...change }
-    const { scenario } = session.store.getState()
+    const { scenario, isTrial } = session.store.getState()
+    // Belongs to the app or is only being tried, so it is not missing from the library.
+    const isApart = isTrial || session.isPreset(scenario.id)
     // Saved after all, for example by a request that seemed to have failed.
     const savedAfterAll = (item: Scenario) => saved.some((other) => isSame(item, other))
     if (state.unsaved.some(savedAfterAll)) {
@@ -65,13 +67,13 @@ export function createLibrary(
     }
     const listed = [...saved, ...state.unsaved].some(({ id }) => id === scenario.id)
     // Deleted in another tab, or the library cannot be read. This tab still has it.
-    if (state.status !== 'loading' && !listed && !session.isPreset(scenario.id)) {
+    if (state.status !== 'loading' && !listed && !isApart) {
       state.unsaved = [...state.unsaved, scenario]
     }
     const own = new Set(state.unsaved.map(({ id }) => id))
     const drafts = [...saved.filter(({ id }) => !own.has(id)), ...state.unsaved]
     if (state.status === 'loading' && !drafts.some(({ id }) => id === scenario.id)) {
-      if (!session.isPreset(scenario.id)) drafts.push(scenario)
+      if (!isApart) drafts.push(scenario)
     }
     session.setDrafts(drafts.sort((a, b) => a.name.localeCompare(b.name, 'vi')))
     store.setState(state)

@@ -4,42 +4,64 @@ import { useStore } from 'zustand'
 import type { StoreApi } from 'zustand/vanilla'
 import type { BacklogConfig } from '../backlog.ts'
 import type { Bridge } from '../bridge/bridge.ts'
+import { takeNotice } from '../browser/notice.ts'
+import { turn } from '../browser/power.ts'
+import { scenarioIdOf } from '../cases/compile.ts'
 import { toForm, type ScenarioForm } from '../editor/form.ts'
 import { labelOf } from '../endpoints.ts'
 import type { PeopleConfig } from '../fixtures/people.ts'
+import { apisOn, type Pages } from '../pages.ts'
 import type { Session } from '../session.ts'
+import type { CaseItem, Files } from '../storage/files.ts'
 import { copyOf, idFrom } from '../storage/ids.ts'
 import type { Library } from '../storage/library.ts'
 import { newReport } from '../storage/report.ts'
+import { AddCases, NO_CASES } from './AddCases.tsx'
+import { Cases } from './Cases.tsx'
 import { Connection } from './Connection.tsx'
 import { Create } from './Create.tsx'
 import { Editor } from './Editor.tsx'
 import { Icon } from './Icon.tsx'
 import { Import } from './Import.tsx'
-import { Launcher, useLift } from './Launcher.tsx'
+import { Launcher, usePlace, type OnPlace } from './Launcher.tsx'
 import { describeEntry, isGood, Log } from './Log.tsx'
 import { Proposal } from './Proposal.tsx'
 import { Resize, useSize } from './Resize.tsx'
 import { Scenarios } from './Scenarios.tsx'
 import { Share, type Sharing } from './Share.tsx'
 
-const OPEN_KEY = 'playground:open'
-const SIDE_KEY = 'playground:side'
+export const OPEN_KEY = 'playground:open'
 
-export type Side = 'left' | 'right'
-type Tab = 'scenarios' | 'log' | 'claude'
+const TABS = ['scenarios', 'cases', 'log', 'claude'] as const
+type Tab = (typeof TABS)[number]
+/** Both are kept over a reload, which opens the page of a test case. */
+const TAB_KEY = 'playground:tab'
+const CASE_KEY = 'playground:case'
+const savedTab = () =>
+  TABS.find((name) => name === sessionStorage.getItem(TAB_KEY)) ?? ('scenarios' as const)
 
 type View =
   | { name: 'main' }
   /** `base` is the saved version that the edit replaces. */
-  | { name: 'edit'; form: ScenarioForm; initial: ScenarioForm; base?: Scenario; isNew?: boolean }
+  | {
+      name: 'edit'
+      form: ScenarioForm
+      initial: ScenarioForm
+      base?: Scenario
+      isNew?: boolean
+      /** The test case that the scenario belongs to. */
+      caseKey?: string
+    }
   | { name: 'create' }
   | { name: 'import' }
+  | { name: 'cases' }
   | { name: 'share'; sharing: Sharing }
 
 export type PanelProps = {
   session: Session
   library: Library
+  files: Files
+  pages: Pages
   bridge: Bridge
   bridgePort: number
   blockedWorker: StoreApi<string | null>
@@ -48,26 +70,34 @@ export type PanelProps = {
   people?: PeopleConfig
   build: string
   backlog?: BacklogConfig
-  /** Moves the panel to that corner of the window, or that many pixels above it. */
-  onPlace: (side: Side, lift: number) => void
+  /** The path the app is served under. */
+  base: string
+  onPlace: OnPlace
 }
 
 export function Panel(props: PanelProps) {
-  const { session, library, bridge, bridgePort, blockedWorker, people, build, backlog, onPlace } =
-    props
+  const { session, library, files, pages, bridge, bridgePort, blockedWorker, people } = props
+  const { build, backlog, base, onPlace } = props
   const { proposal, connection } = useStore(bridge.store)
-  const { scenario, log } = useStore(session.store)
+  const { scenario, isTrial, log } = useStore(session.store)
   const blocked = useStore(blockedWorker)
   const leaked = useStore(props.leaked)
   const [open, setOpen] = useState(() => sessionStorage.getItem(OPEN_KEY) === '1')
-  const [side, setSide] = useState<Side>(() =>
-    sessionStorage.getItem(SIDE_KEY) === 'left' ? 'left' : 'right',
-  )
-  const [lift, setLift] = useLift()
+  const place = usePlace()
+  const { side, lift, setSide } = place
   const [size, setSize] = useSize()
   // Kept here, so collapsing the panel does not lose what was typed.
   const [view, setView] = useState<View>({ name: 'main' })
-  const [tab, setTab] = useState<Tab>('scenarios')
+  const [tab, setTab] = useState<Tab>(savedTab)
+  const [openCase, setOpenCase] = useState(() => sessionStorage.getItem(CASE_KEY))
+  const [casesDraft, setCasesDraft] = useState(NO_CASES)
+  const [notice, setNotice] = useState(takeNotice)
+  useEffect(() => sessionStorage.setItem(TAB_KEY, tab), [tab])
+  useEffect(() => {
+    if (openCase) sessionStorage.setItem(CASE_KEY, openCase)
+    else sessionStorage.removeItem(CASE_KEY)
+  }, [openCase])
+  const { cases } = useStore(files.store)
   const launcher = useRef<HTMLButtonElement>(null)
   const collapse = useRef<HTMLButtonElement>(null)
   const proposed = session.find(proposal?.preset)
@@ -88,7 +118,6 @@ export function Panel(props: PanelProps) {
   }, [open, moveFocus])
 
   useLayoutEffect(() => {
-    sessionStorage.setItem(SIDE_KEY, side)
     // The open panel needs the height, so only the button is lifted.
     onPlace(side, open ? 0 : lift)
   }, [side, lift, open, onPlace])
@@ -103,19 +132,40 @@ export function Panel(props: PanelProps) {
 
   function edit() {
     const current = session.find(scenario.id) ?? scenario
-    const base = session.isPreset(current.id) ? undefined : current
+    const base = isTrial || session.isPreset(current.id) ? undefined : current
     const draft = base ?? copyOf(current, 'edited', '(đã sửa)')
-    const form = toForm(draft, draft.id)
+    const form = toForm(withPage(draft), draft.id)
     show({ name: 'edit', form, initial: form, base }, 'name')
   }
 
+  /** With the APIs of the open page, which a file may answer for so far. */
+  const withPage = (source: Scenario) =>
+    session.complete(source, apisOn(pages.store.getState(), session.api).all)
+
+  const share = (test?: CaseItem) => {
+    // Without the query, which may hold what a person typed.
+    const screen = `${location.origin}${location.pathname}`
+    const report = newReport(scenario, build, screen, test)
+    const project = backlog?.projects.length === 1 ? backlog.projects[0] : ''
+    const ticket = backlog?.projects.length
+      ? { title: scenario.name, project: project ?? '' }
+      : undefined
+    show({ name: 'share', sharing: { scenario, log, report, ticket } }, 'share')
+  }
+
   const write = (source: Scenario) => {
-    const form = { ...toForm(source, source.id), name: 'Kịch bản mới', hint: '' }
+    const form = { ...toForm(withPage(source), source.id), name: 'Kịch bản mới', hint: '' }
     show({ name: 'edit', form, initial: form, isNew: true }, 'name')
   }
 
-  async function save(draft: Scenario, base?: Scenario) {
+  async function save(draft: Scenario, base?: Scenario, caseKey?: string) {
     show({ name: 'main' }, null)
+    if (caseKey) {
+      await files.writeScenario(caseKey, draft)
+      void session.tryOut({ ...draft, id: scenarioIdOf(caseKey) })
+      setFocusOn('edit')
+      return
+    }
     const { id } = await library.save(draft, base)
     void session.apply(id)
     // Not earlier: the buttons move to the scenario that was saved.
@@ -140,13 +190,15 @@ export function Panel(props: PanelProps) {
   if (!open) {
     return (
       <Launcher
-        ref={launcher}
-        name={scenario.name}
-        lift={lift}
-        onLift={setLift}
-        onSide={setSide}
-        onOpen={() => toggle(true)}
-      />
+        buttonRef={launcher}
+        place={place}
+        aria-expanded={false}
+        title="Bấm để mở. Kéo hoặc dùng phím mũi tên để dời chỗ."
+        onPress={() => toggle(true)}
+      >
+        <span className="badge">Dữ liệu giả</span>
+        <span>{scenario.name}</span>
+      </Launcher>
     )
   }
 
@@ -165,7 +217,21 @@ export function Panel(props: PanelProps) {
     >
       <Resize panel={root} side={side} size={size} onChange={setSize} />
       <div className="head">
-        <span className="badge">Dữ liệu giả</span>
+        {/* Not while something is being written, which would be lost with the page. */}
+        {view.name === 'main' ? (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={true}
+            className="badge"
+            title="Tắt để dùng API thật trong tab này. Trang sẽ tải lại."
+            onClick={() => turn(false)}
+          >
+            Dữ liệu giả
+          </button>
+        ) : (
+          <span className="badge">Dữ liệu giả</span>
+        )}
         {/* The panel may cover the very button that has to be tested. */}
         <button
           type="button"
@@ -197,6 +263,10 @@ export function Panel(props: PanelProps) {
           >
             Kịch bản
           </button>
+          <button type="button" aria-pressed={tab === 'cases'} onClick={() => setTab('cases')}>
+            Test case
+            {cases.length > 0 && <span className="count">{cases.length}</span>}
+          </button>
           <button type="button" aria-pressed={tab === 'log'} onClick={() => setTab('log')}>
             Nhật ký
             {log.length > 0 && <span className="count">{log.length}</span>}
@@ -207,7 +277,8 @@ export function Panel(props: PanelProps) {
           </button>
         </nav>
       )}
-      <div className="body">
+      {/* Firefox would stop here with Tab and read all of it. What is inside can be reached anyway. */}
+      <div className="body" tabIndex={-1}>
         {proposal && proposed && (
           <Proposal
             scenario={proposed}
@@ -232,7 +303,7 @@ export function Panel(props: PanelProps) {
             sampleRow={(name) => session.presets.flatMap(({ fixtures }) => fixtures[name] ?? [])[0]}
             isNew={isNew}
             onApply={(draft) =>
-              save(isNew ? { ...draft, id: idFrom(draft.name) } : draft, view.base)
+              save(isNew ? { ...draft, id: idFrom(draft.name) } : draft, view.base, view.caseKey)
             }
             onCancel={() => (isNew ? show({ name: 'create' }, 'source') : back('edit'))}
           />
@@ -241,6 +312,7 @@ export function Panel(props: PanelProps) {
           <Create
             session={session}
             library={library}
+            visited={pages.store.getState().calls}
             onWrite={write}
             onCreated={() => back('running')}
             onClose={() => back('create-open')}
@@ -250,8 +322,23 @@ export function Panel(props: PanelProps) {
           <Import
             session={session}
             library={library}
-            endpoints={session.endpoints}
-            onDone={() => back('import-open')}
+            files={files}
+            onDone={() => back(tab === 'cases' ? 'cases-open' : 'import-open')}
+            onCases={() => {
+              setTab('cases')
+              back('cases-open')
+            }}
+          />
+        )}
+        {view.name === 'cases' && (
+          <AddCases
+            draft={casesDraft}
+            session={session}
+            files={files}
+            pages={pages}
+            onChange={setCasesDraft}
+            onSaved={() => back('cases-open')}
+            onClose={() => back('cases-open')}
           />
         )}
         {view.name === 'share' && (
@@ -271,6 +358,19 @@ export function Panel(props: PanelProps) {
         )}
         {view.name === 'main' && (
           <>
+            {notice && (
+              <div role="status" className="note good">
+                <p>{notice}</p>
+                <button
+                  type="button"
+                  className="square"
+                  aria-label="Đóng thông báo"
+                  onClick={() => setNotice(null)}
+                >
+                  <Icon name="cross" />
+                </button>
+              </div>
+            )}
             {leaked && (
               <p role="status" className="error">
                 App đã gọi API thật trước khi Playground bật. Báo dev import app sau khi{' '}
@@ -288,19 +388,28 @@ export function Panel(props: PanelProps) {
                 leaked={leaked}
                 session={session}
                 library={library}
+                pages={pages}
                 onCreate={() => show({ name: 'create' }, 'source')}
                 onEdit={edit}
                 onImport={() => show({ name: 'import' }, null)}
-                onShare={() => {
-                  // Without the query, which may hold what a person typed.
-                  const screen = `${location.origin}${location.pathname}`
-                  const report = newReport(scenario, build, screen)
-                  const project = backlog?.projects.length === 1 ? backlog.projects[0] : ''
-                  const ticket = backlog?.projects.length
-                    ? { title: scenario.name, project: project ?? '' }
-                    : undefined
-                  show({ name: 'share', sharing: { scenario, log, report, ticket } }, 'share')
+                onShare={() => share()}
+              />
+            )}
+            {tab === 'cases' && (
+              <Cases
+                session={session}
+                files={files}
+                pages={pages}
+                base={base}
+                open={openCase}
+                onOpen={setOpenCase}
+                onAdd={() => show({ name: 'cases' }, 'sheet')}
+                onImport={() => show({ name: 'import' }, null)}
+                onEdit={({ key }, source) => {
+                  const form = toForm(withPage(source), source.id)
+                  show({ name: 'edit', form, initial: form, caseKey: key }, 'name')
                 }}
+                onReport={share}
               />
             )}
             {tab === 'log' && <Log entries={log} endpoints={session.endpoints} />}
@@ -309,7 +418,7 @@ export function Panel(props: PanelProps) {
         )}
       </div>
       {/* Also when empty: appearing later, it would cover the scenario that was scrolled to. */}
-      {view.name === 'main' && tab === 'scenarios' && (
+      {view.name === 'main' && (tab === 'scenarios' || tab === 'cases') && (
         <button type="button" className="latest" onClick={() => setTab('log')}>
           <span className="muted">{latest ? 'Vừa gọi' : 'App chưa gọi API nào'}</span>
           {latest && (

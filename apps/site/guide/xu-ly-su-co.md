@@ -4,7 +4,23 @@
 
 - App phải được chạy với `VITE_PLAYGROUND=1`. Đổi biến này thì phải khởi động lại Vite.
 - `playground()` phải có trong `plugins` của `vite.config.ts`.
-- Mở app bằng `localhost` hoặc HTTPS. Địa chỉ như `http://192.168.1.5:5173` không dùng được service worker.
+- Chạy trên máy thì thấy nhưng bản đã đặt lên server thì không: lệnh build trên server hoặc trong Docker phải có `VITE_PLAYGROUND=1`.
+
+## Báo Không bật được dữ liệu giả
+
+Khung ở góc dưới ghi rõ lý do. App dừng lại, có thể là trang trắng, để không gọi nhầm API thật. Bấm **Dùng API thật** để vào app như bình thường.
+
+Lý do hay gặp nhất là địa chỉ không phải HTTPS. Trình duyệt chỉ cho giả lập API trên HTTPS hoặc `localhost`, nên `http://192.168.1.5:5173` hay `http://dev.example.com` không dùng được. Các lý do khác có ở những mục bên dưới.
+
+## Vẫn thấy dữ liệu thật
+
+Nút ở góc dưới ghi **Đang tắt** thì tab này đang dùng API thật. Bấm vào nút để bật.
+
+## Tắt dữ liệu giả thì app bắt đăng nhập lại
+
+Bạn đã đăng nhập lúc đang bật dữ liệu giả, nên phiên đó không có trên server thật. Đăng nhập lại là được.
+
+App lưu dữ liệu đã tải vào trình duyệt, ví dụ React Query với `persistQueryClient`, thì có thể còn hiện dữ liệu giả sau khi tắt. Đừng lưu trong bản có Playground, hoặc dùng khóa lưu riêng cho bản đó.
 
 ## Panel báo app đã gọi API thật trước khi Playground bật
 
@@ -46,9 +62,31 @@ void start()
 
 Request nằm dưới `prefix` nhưng kịch bản không có câu trả lời. Mục **Nhật ký** nói rõ lý do, xem [bảng kết quả](./panel#xem-app-da-goi-gi).
 
+Nhật ký ghi **API chưa khai báo** thì [nhập file API](./file-api) mới nhất của dev.
+
+## Nhập file API xong mà màn hình vẫn trống
+
+- Panel liệt kê **API không ghi kiểu trả về** lúc xem trước. Những API này không có dữ liệu mẫu, cần dev bổ sung kiểu trong Swagger rồi xuất lại file.
+- API dev đã khai báo trong config thì vẫn theo config, file không thay được.
+- Bấm **Sửa** ở kịch bản đang chạy để xem API trả về gì và sửa tay.
+
+## AI trả lời không đúng định dạng
+
+Panel báo không thấy test case nào, hoặc thiếu vài cái:
+
+- Bấm nút sao chép của khối code trong câu trả lời, đừng bôi đen bằng tay.
+- Câu trả lời dài bị cắt giữa chừng thì panel báo còn thiếu cái nào và có nút sao chép câu lệnh cho [phần còn lại](./test-case#them-nhieu-test-case-mot-lan).
+- Panel báo **không hiểu** một dòng thì sửa thẳng trong ô, theo [các cách ghi](./test-case#dinh-dang).
+
 ## Chọn lỗi 500 mà app không hiện lỗi
 
-App tự gọi lại và lượt sau đã thành công. Xem **Nhật ký** để thấy lượt 500. Muốn giữ lỗi trên màn hình, dùng **Tạo kịch bản → Lỗi server 500**, kịch bản này lỗi mọi lần. Chọn API ở ô **Áp dụng mẫu cho** nếu chỉ cần một API lỗi.
+App tự gọi lại và lượt sau đã thành công. Xem **Nhật ký** để thấy lượt 500. Kịch bản do dev viết thì bấm **Sửa**, mở API đó và bật **Giữ tới khi thử lại** ở lượt lỗi. Các mẫu có sẵn trong panel và test case đã làm việc này. Muốn lỗi mọi lần thì bấm **Lỗi 500** ở nhóm **Cho màn hình này**.
+
+App có thể mất vài giây mới báo lỗi, vì phải gọi lại đủ số lần. Đừng bấm gì trong app lúc chờ.
+
+## Chọn lỗi cho mọi API thì cả app không dùng được
+
+API lấy thông tin người đăng nhập cũng bị lỗi theo. Đánh dấu nó là [`essential`](./cau-hinh#api-thiet-yeu) để các mẫu bỏ qua, hoặc bấm **Lỗi 500** ở nhóm **Cho màn hình này** để chỉ một API lỗi.
 
 ## Không chạy được mockServiceWorker.js
 

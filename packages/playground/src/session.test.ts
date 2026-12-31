@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import type { PlaygroundConfig } from './index.ts'
+import type { AppConfig } from './config.ts'
 import { createSession, type Saved } from './session.ts'
 
 const ORIGIN = 'https://app.test'
@@ -11,7 +11,7 @@ const scenario = (id: string, response: object = { status: 200, body: id }) => (
   rules: [{ endpoint: 'users.list', responses: [response], afterLast: 'repeatLast' }],
 })
 
-function start(change: Partial<PlaygroundConfig> = {}, saved?: Saved) {
+function start(change: Partial<AppConfig> = {}, saved?: Saved) {
   return createSession(
     {
       api: {
@@ -41,8 +41,7 @@ test('starts with the first scenario and tells Claude no paths', async () => {
   })
 })
 
-test.each<[string, Partial<PlaygroundConfig>]>([
-  ['Cần ít nhất một', { scenarios: [] }],
+test.each<[string, Partial<AppConfig>]>([
   ['cùng id "a"', { scenarios: [scenario('a'), scenario('a')] }],
   [
     'Kịch bản thứ 2 không hợp lệ. rules[0].responses[0].status: Phải từ 200.',
@@ -125,4 +124,36 @@ test('runs the copy this tab remembers, also when the list changes', async () =>
   session.rename('Renamed')
   expect(session.store.getState()).toMatchObject({ scenario: { name: 'Renamed' }, applying: false })
   expect(session.store.getState().log).toHaveLength(1)
+})
+
+test('a scenario that is being tried is gone once another one runs', async () => {
+  const session = start()
+  const [made] = start({ scenarios: [scenario('made')] }).presets
+  await session.tryOut(made)
+  expect(await get(session)).toMatchObject({ body: 'made' })
+  expect(session.store.getState()).toMatchObject({ isTrial: true, drafts: [] })
+  // Running it again keeps it, and Claude is told what runs.
+  await session.apply('made')
+  expect(session.store.getState().isTrial).toBe(true)
+  expect(session.registry().presets.map(({ id }) => id)).toEqual(['first', 'second', 'made'])
+
+  await session.apply('second')
+  expect(session.store.getState().isTrial).toBe(false)
+  expect(session.find('made')).toBeUndefined()
+})
+
+test('trying one that is in the list runs that one, and never takes the id of another', async () => {
+  const session = start()
+  const [first] = session.presets
+  await session.tryOut(structuredClone(first))
+  expect(session.store.getState()).toMatchObject({ scenario: { id: 'first' }, isTrial: false })
+  await session.tryOut({ ...first, name: 'other' })
+  expect(session.store.getState()).toMatchObject({ scenario: { id: 'first-2' }, isTrial: true })
+})
+
+test('after a reload the tab is still trying the same one', async () => {
+  const [made] = start({ scenarios: [scenario('made')] }).presets
+  const session = start({}, { running: made, isTrial: true })
+  expect(await get(session)).toMatchObject({ body: 'made' })
+  expect(session.store.getState()).toMatchObject({ isTrial: true, drafts: [] })
 })

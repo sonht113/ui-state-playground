@@ -11,6 +11,10 @@ const PATHS = {
   trash: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5',
   plus: 'M8 3.5v9M3.5 8h9',
   back: 'M9.5 4l-4 4 4 4',
+  next: 'M6.5 4l4 4-4 4',
+  check: 'M3.5 8.5l3 3 6-7',
+  cross: 'M4.5 4.5l7 7M11.5 4.5l-7 7',
+  file: 'M9 2.5H4v11h8v-8zM9 2.5v3h3',
 } as const
 
 export function Icon({ name }: { name: keyof typeof PATHS }) {

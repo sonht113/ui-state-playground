@@ -182,3 +182,22 @@ test('after a reload the tab still runs its own copy', async () => {
   expect(session.find('one')?.name).toBe('v2')
   expect(unsavedIds()).toEqual(['only-here'])
 })
+
+test('a scenario that is being tried is only listed after it was saved', async () => {
+  const { library, session, ids, unsavedIds } = await openTab()
+  await session.tryOut(scenario('trial'))
+  await library.save(scenario('other'))
+  expect([ids(), unsavedIds()]).toEqual([['other'], []])
+
+  // Saved by another tab, it is no longer something only this tab knows.
+  const other = await openTab()
+  await other.session.tryOut(scenario('trial'))
+  await library.save(session.store.getState().scenario)
+  await vi.waitFor(() => expect(other.session.store.getState().isTrial).toBe(false))
+  expect(other.ids()).toEqual(['other', 'trial'])
+
+  const { id } = session.store.getState().scenario
+  await session.apply(id)
+  expect(session.store.getState()).toMatchObject({ scenario: { id: 'trial' }, isTrial: false })
+  expect([ids(), unsavedIds()]).toEqual([['other', 'trial'], []])
+})

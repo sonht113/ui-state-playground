@@ -6,14 +6,30 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ## [Chưa phát hành]
 
-File kịch bản có `remove` với status khác 204 chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
+File kịch bản có `untilAction`, hoặc có `remove` với status khác 204, chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
 
 ### Thêm
 
+- `core`: nhập file API trong panel. Dev gửi file OpenAPI 3 dạng JSON, QC bấm **Nhập file** là mọi API trong đó có dữ liệu mẫu đúng kiểu. Nhập bản mới cùng tên thì thay bản cũ, panel cho xem trước API nào mới, đổi hoặc bị bỏ. Dev cũng đưa được file vào `api.openapi` cho cả team.
+- `core`: mục **Test case** trong panel. Dán các dòng trong sheet, sao chép câu lệnh cho một AI bất kỳ, dán câu trả lời vào. AI trả thiếu thì panel báo thiếu cái nào và sao chép được câu lệnh cho phần còn lại. Bấm từng test case thì app hiện đúng tình huống, ghi **Đạt** hoặc **Không đạt**, rồi sao chép kết quả về sheet. Dev đưa sẵn được test case bằng `testCases`.
+- `core`: nhóm **Cho màn hình này** trong panel. Panel nhận ra màn hình đang mở gọi API nào và có sẵn tình huống cho từng API: rỗng, chậm, mất mạng, lỗi 500, lỗi rồi được, không có quyền, không tìm thấy. Bấm để thử mà không phải lưu, bấm lần nữa để về cũ, bấm **Lưu** để giữ lại.
+- `core`: công tắc **Dữ liệu giả** ở đầu panel. Tắt thì tab đó dùng API thật, bật lại bằng nút ở góc dưới. Mỗi tab bật tắt riêng.
+- `core`: `startOff` để app mở lên dùng API thật, ai cần dữ liệu giả thì tự bật. Nên khai báo cho bản dev mà cả team dùng chung.
+- `core`: không bật được dữ liệu giả, ví dụ trang không phải HTTPS, thì có khung nêu lý do và nút **Dùng API thật**. Trước đây trang có thể trắng mà không báo gì.
+- `core`: panel báo khi màn hình gọi API chưa khai báo, có nút nhập file API và đoạn cấu hình để chép cho dev.
+- `core`: `untilAction` giữ một phản hồi tới khi người dùng bấm hoặc gõ gì đó trong app. App tự gọi lại, ví dụ vì dùng React Query, vẫn thấy lỗi trên màn hình. Mẫu **Lỗi 500, thử lại thì được** và test case dùng sẵn, màn hình **Sửa** có nút **Giữ tới khi thử lại**.
+- `core`: `essential` cho từng API, ví dụ đăng nhập hay người đang đăng nhập. Mẫu cho mọi API bỏ qua các API này, nên chọn lỗi 500 không còn làm cả app không mở được.
+- `core`: mẫu **Không tìm thấy 404** cho API của một dòng, ví dụ trang chi tiết.
 - `core`: QC tạo ticket Nulab Backlog ngay trong màn hình **Chia sẻ** sau khi xem lại báo lỗi. Ticket có file kịch bản JSON để dev chạy lại.
 - `core`: panel và console báo khi app gọi API thật trước lúc Playground bật, ví dụ vì router tải dữ liệu ngay khi được import. Hướng dẫn cài đặt giờ import app sau cùng, app đang dùng nên sửa `main.tsx` theo.
 - `core`: kéo được nút **Dữ liệu giả** lên, xuống hoặc sang mép bên kia khi nó che nút của app. Dùng được bằng phím mũi tên.
 - `core`: `remove` dùng được với mọi status 2xx, kèm `body` nếu cần. Trước đây chỉ nhận 204.
+
+### Thay đổi
+
+- `core`: `api.endpoints` và `scenarios` không còn bắt buộc.
+- `core`: một kịch bản có tối đa 200 rule, trước đây là 50.
+- `core`: kịch bản không làm màn hình đang mở thay đổi được gom vào **Kịch bản cho màn hình khác**, ở cuối danh sách.
 
 ## [0.1.0-beta.7] - 2026-12-30
 

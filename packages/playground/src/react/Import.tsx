@@ -1,28 +1,33 @@
 import type { Endpoints, Scenario, ScenarioError } from '@ui-state-playground/contracts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '../session.ts'
-import { readScenarioFile } from '../storage/file.ts'
+import { readAnyFile, type AnyFile } from '../storage/file.ts'
+import type { Files } from '../storage/files.ts'
 import { copyOf, isSame } from '../storage/ids.ts'
 import type { Library } from '../storage/library.ts'
+import { ApiFiles, ApiPreview } from './ApiPreview.tsx'
+import { CasesPreview } from './CasesPreview.tsx'
 import { describeChanges, describeHint } from './describe.ts'
 import { Hint } from './Hint.tsx'
+import { Icon } from './Icon.tsx'
 import { Name } from './Name.tsx'
 
 const MAX_SHOWN = 10
 
-type Loaded = { file: string } & (
-  { scenario: Scenario; errors?: undefined } | { scenario?: undefined; errors: ScenarioError[] }
-)
+type Loaded = AnyFile & { file: string }
 
 type ImportProps = {
   session: Session
   library: Library
-  endpoints: Endpoints
+  files: Files
   onDone: () => void
+  /** Test cases were saved. */
+  onCases: () => void
 }
 
 /** Shows what a file would change. Nothing is saved or run before the person says so. */
-export function Import({ session, library, endpoints, onDone }: ImportProps) {
+export function Import({ session, library, files, onDone, onCases }: ImportProps) {
+  const { endpoints } = session
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -32,12 +37,8 @@ export function Import({ session, library, endpoints, onDone }: ImportProps) {
   async function read(file: File | undefined) {
     if (!file) return
     const turn = ++latest.current
-    const result = await readScenarioFile(file, endpoints)
-    if (turn !== latest.current) return
-    const { name } = file
-    setLoaded(
-      result.ok ? { file: name, scenario: result.scenario } : { file: name, errors: result.errors },
-    )
+    const result = await readAnyFile(file, endpoints, files.read)
+    if (turn === latest.current) setLoaded({ ...result, file: file.name })
   }
 
   async function run(work: () => Promise<Scenario> | Scenario) {
@@ -49,43 +50,45 @@ export function Import({ session, library, endpoints, onDone }: ImportProps) {
 
   return (
     <section aria-label="Nhập file">
-      <h2>Nhập file kịch bản</h2>
-      <div className="field">
-        <label htmlFor="import-file">File .json (tối đa 1 MiB)</label>
+      <h2>Nhập file</h2>
+      <div className="drop-zone">
+        <Icon name="file" />
+        <label htmlFor="import-file">
+          <b>Kéo file vào đây hoặc bấm để chọn</b>
+          <span className="muted small">File .json hoặc .md</span>
+        </label>
+        {/* Over the whole box, so the browser itself takes a file that is dropped. */}
         <input
           ref={input}
           id="import-file"
           type="file"
-          accept=".json,application/json"
+          accept=".json,.md,.txt,.csv,.tsv,application/json,text/markdown,text/plain,text/csv"
           onChange={({ target }) => {
             void read(target.files?.[0])
           }}
         />
       </div>
+      {!loaded && (
+        <ul className="kinds">
+          <li>
+            <b>File API</b> dev gửi (OpenAPI, Swagger): panel tự trả dữ liệu mẫu cho mọi API.
+          </li>
+          <li>
+            <b>Kịch bản</b> người khác chia sẻ.
+          </li>
+          <li>
+            <b>Test case</b> đã chuyển sang Markdown.
+          </li>
+        </ul>
+      )}
       <div role="status">
-        {loaded?.errors && (
-          <div className="error">
-            <p>
-              <b>{loaded.file}</b> không dùng được. Kịch bản đang chạy giữ nguyên.
-            </p>
-            <ul>
-              {loaded.errors.slice(0, MAX_SHOWN).map(({ path, message }) => (
-                <li key={path + message}>
-                  {path && (
-                    <>
-                      <code>{path}</code>:{' '}
-                    </>
-                  )}
-                  {message}
-                </li>
-              ))}
-            </ul>
-            {loaded.errors.length > MAX_SHOWN && (
-              <p>Còn {loaded.errors.length - MAX_SHOWN} lỗi khác.</p>
-            )}
-          </div>
+        {loaded && (
+          <p className="small muted">
+            Đã đọc <b>{loaded.file}</b>
+          </p>
         )}
-        {loaded?.scenario && (
+        {loaded?.kind === 'errors' && <Problems file={loaded.file} errors={loaded.errors} />}
+        {loaded?.kind === 'scenario' && (
           <Changes
             running={session.store.getState().scenario}
             next={loaded.scenario}
@@ -93,13 +96,64 @@ export function Import({ session, library, endpoints, onDone }: ImportProps) {
           />
         )}
       </div>
-      <div className="row">
-        {loaded?.scenario && choices(loaded.scenario, { session, library, run, busy })}
-        <button type="button" onClick={onDone}>
-          Đóng
-        </button>
-      </div>
+      {loaded?.kind === 'api' && (
+        <ApiPreview
+          key={loaded.file}
+          spec={loaded.spec}
+          content={loaded.content}
+          session={session}
+          files={files}
+          onClose={onDone}
+        />
+      )}
+      {loaded?.kind === 'cases' && (
+        <CasesPreview
+          parsed={loaded.parsed}
+          session={session}
+          files={files}
+          onSaved={onCases}
+          onClose={onDone}
+        />
+      )}
+      {(!loaded || loaded.kind === 'errors' || loaded.kind === 'scenario') && (
+        <div className="row">
+          {loaded?.kind === 'scenario' && choices(loaded.scenario, { session, library, run, busy })}
+          <button type="button" onClick={onDone}>
+            Đóng
+          </button>
+        </div>
+      )}
+      {!loaded && <ApiFiles files={files} />}
     </section>
+  )
+}
+
+function Problems({ file, errors }: { file: string; errors: readonly ScenarioError[] }) {
+  return (
+    <div className="error">
+      <p>
+        <b>{file}</b> không dùng được. Kịch bản đang chạy giữ nguyên.
+      </p>
+      <ul>
+        {errors.slice(0, MAX_SHOWN).map(({ path, message }) => (
+          <li key={path + message}>
+            {path && (
+              <>
+                <code>{path}</code>:{' '}
+              </>
+            )}
+            {message}
+          </li>
+        ))}
+      </ul>
+      {errors.length > MAX_SHOWN && <p>Còn {errors.length - MAX_SHOWN} lỗi khác.</p>}
+      {errors.some(({ path }) => path.endsWith('.endpoint')) && (
+        <p>
+          Kịch bản này dùng API mà app chưa biết. Nếu người gửi có nhập file API thì xin file đó và
+          nhập trước.
+        </p>
+      )}
+    </div>
   )
 }
 

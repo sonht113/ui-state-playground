@@ -49,8 +49,9 @@ test('dùng hoàn toàn bằng bàn phím, đóng thì trả focus về nút n�
       expect(await focused(page)).toMatch(new RegExp(`^${name}`))
     }
   }
-  await next(['Kịch bản', 'Nhật ký', 'Claude', 'Tạo kịch bản', 'Nhập file'])
-  await next(['Bình thường', 'Chạy lại'])
+  await next(['Kịch bản', 'Test case', 'Nhật ký', 'Claude', 'Tạo kịch bản', 'Nhập file'])
+  await next(['Rỗng', 'Chậm 3 giây', 'Mất mạng', 'Lỗi 500', 'Lỗi rồi được', 'Không có quyền'])
+  await next(['Thêm, sửa, xóa', 'Bình thường', 'Chạy lại'])
   await page.keyboard.press('Enter')
   await next(['Sửa', 'Chia sẻ', 'Thao tác khác'])
   await page.keyboard.press('Enter')

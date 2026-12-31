@@ -22,7 +22,8 @@ test('trang chủ: demo chạy thật trong khung, mọi kịch bản đúng nh�
   const demo = page.frameLocator('iframe')
   const run = (id: string) => demo.locator(`[data-scenario="${id}"]`).click()
   const cancel = demo.getByRole('button', { name: 'Hủy đơn', exact: true })
-  await expect(demo.getByText('3 đơn')).toBeVisible()
+  // The demo is only loaded once it is in view, which takes a while on a busy machine.
+  await expect(demo.getByText('3 đơn')).toBeVisible({ timeout: 15_000 })
 
   await run('empty')
   await expect(demo.getByText('Chưa có đơn hàng nào')).toBeVisible()
@@ -43,6 +44,15 @@ test('trang chủ: demo chạy thật trong khung, mọi kịch bản đúng nh�
   await demo.getByRole('button', { name: 'Tạo kịch bản' }).click()
   await demo.getByRole('button', { name: 'Mất mạng' }).click()
   await expect(demo.getByText('Hãy kiểm tra kết nối mạng.')).toBeVisible()
+
+  // The test cases that come with the demo.
+  await demo.getByRole('button', { name: 'Test case' }).click()
+  await demo.locator('[data-case="tc-04"]').click()
+  await expect(demo.getByText('3 đơn')).toBeVisible()
+  await cancel.first().click()
+  await expect(demo.getByRole('alert')).toContainText('không có quyền')
+  await demo.locator('[data-case="tc-03"]').click()
+  await expect(demo.getByText(/^Công ty Trách nhiệm hữu hạn/)).toBeVisible()
   expect(problems).toEqual([])
 })
 
@@ -76,7 +86,7 @@ test('nút đổi nền sáng tối đổi cả demo bên trong', async ({ page 
       const [red = 0] = getComputedStyle(node).backgroundColor.match(/\d+/g) ?? []
       return Number(red) < 128
     })
-  await expect(demo.getByText('3 đơn')).toBeVisible()
+  await expect(demo.getByText('3 đơn')).toBeVisible({ timeout: 15_000 })
   await expect.poll(() => isDark('.panel')).toBe(false)
   expect(await isDark('html')).toBe(false)
   await page.getByRole('switch', { name: 'Chuyển sang giao diện tối' }).click()
@@ -96,13 +106,17 @@ test('nhật ký thay đổi có bản mới nhất, không có mục nào trố
 })
 
 test('mọi trang mở được, link trong trang tới đúng chỗ', async ({ page }) => {
+  // It opens every page of the guide.
+  test.slow()
   const problems = watch(page)
   await page.goto('guide/gioi-thieu')
   const links = page.locator('.VPSidebar a')
   const pages = await links.evaluateAll((all) =>
     all.map((link) => (link as HTMLAnchorElement).href),
   )
-  expect(pages).toHaveLength(9)
+  expect(pages).toHaveLength(11)
+  /** Many links lead to the same page. */
+  const read = new Map<string, string>()
   for (const url of pages) {
     await page.goto(url)
     await expect(page.locator('.vp-doc h1')).toBeVisible()
@@ -112,7 +126,8 @@ test('mọi trang mở được, link trong trang tới đúng chỗ', async ({ 
       .evaluateAll((all) => all.map((link) => (link as HTMLAnchorElement).href))
     for (const target of new Set(targets)) {
       const { pathname, hash } = new URL(target)
-      const html = await (await page.request.get(pathname)).text()
+      const html = read.get(pathname) ?? (await (await page.request.get(pathname)).text())
+      read.set(pathname, html)
       // Not toContain, which would print the whole page.
       expect(html.includes(`id="${hash.slice(1)}"`), target).toBe(true)
     }
@@ -151,6 +166,8 @@ test('điện thoại và máy tính bảng: không tràn ngang, demo thu gọn 
       await expect(page.getByText(`v${core.version}`, { exact: true })).toBeInViewport({ ratio: 1 })
     }
   }
+  // At one of the widths above the demo may have started with its panel open, and remembered that.
+  await page.evaluate(() => sessionStorage.clear())
   await page.goto('./')
   await page.locator('.window').scrollIntoViewIfNeeded()
   const demo = page.frameLocator('iframe')
@@ -158,4 +175,16 @@ test('điện thoại và máy tính bảng: không tràn ngang, demo thu gọn 
   await demo.locator('[data-scenario="empty"]').click()
   await demo.getByRole('button', { name: 'Thu gọn' }).click()
   await expect(demo.getByText('Chưa có đơn hàng nào')).toBeVisible()
+})
+
+test('tắt dữ liệu giả trong demo thì nói rõ là không có API thật, bật lại được', async ({
+  page,
+}) => {
+  await page.goto('demo/index.html')
+  await expect(page.getByText('3 đơn')).toBeVisible()
+  const power = page.getByRole('switch', { name: 'Dữ liệu giả' })
+  await power.click()
+  await expect(page.getByText('Demo này không có API thật')).toBeVisible()
+  await power.click()
+  await expect(page.getByText('3 đơn')).toBeVisible()
 })

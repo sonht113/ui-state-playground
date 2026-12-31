@@ -85,6 +85,31 @@ test('thêm lượt lỗi, đổi thứ tự, áp dụng, tải lại vẫn còn
   await expect(page.getByTestId('total')).toHaveText('1 thành viên')
 })
 
+test('giữ một lượt tới khi bấm: app tự gọi lại vẫn thấy lỗi', async ({ page, context }) => {
+  await context.addInitScript(() =>
+    sessionStorage.setItem('pilot:lab', JSON.stringify({ retryDelete: true })),
+  )
+  await open(page, context, 'delete-retry')
+  await fold(rule(page, 'users.delete')).click()
+  const hold = (number: number) =>
+    turn(page, 'users.delete', number).getByRole('button', { name: 'Giữ tới khi thử lại' })
+  // Nothing comes after the last one.
+  await expect(hold(2)).toHaveCount(0)
+  await hold(1).click()
+  await expect(hold(1)).toHaveAttribute('aria-pressed', 'true')
+  await expect(rule(page, 'tới khi thử lại → 204')).toHaveCount(1)
+  await apply(page).click()
+  await expectRunning(page, 'delete-retry-edited')
+
+  await page.getByRole('button', { name: 'Xóa Lan Hương', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('HTTP 500')
+  await page.getByRole('button', { name: 'Thử lại', exact: true }).click()
+  await expect(page.getByTestId('total')).toHaveText('1 thành viên')
+  const log = await openLog(page)
+  await expect(log.getByRole('row', { name: 'users.delete 2 500' })).toBeVisible()
+  await expect(log.getByRole('row', { name: 'users.delete 3 204' })).toBeVisible()
+})
+
 test('báo lỗi tại ô, không áp dụng được, kịch bản đang chạy giữ nguyên', async ({
   page,
   context,

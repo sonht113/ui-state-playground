@@ -68,7 +68,7 @@ export function checkPeople(options: PeopleOptions): PeopleErrors {
   return errors
 }
 
-const avatar = (id: number) =>
+export const avatar = (id: number) =>
   `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Crect width='2' height='2' fill='${COLORS[id % COLORS.length]}'/%3E%3C/svg%3E`
 
 /** The same options give the same people, as long as the Faker version stays the same. */

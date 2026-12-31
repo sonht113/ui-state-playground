@@ -393,6 +393,7 @@ function RuleEditor(props: RuleEditorProps) {
             errors={errors}
             fixtures={fixtures}
             list={list}
+            hasNext={index < responses.length - 1}
             method={endpoints[endpoint]?.method}
             rowParam={names.at(-1)}
             drop={
@@ -514,6 +515,8 @@ type ResponseEditorProps = {
   errors: readonly ScenarioError[]
   fixtures: readonly string[]
   list?: string
+  /** Another turn comes after this one. */
+  hasNext: boolean
   method?: Method
   /** Path param that names the row a request is about. */
   rowParam?: string
@@ -525,8 +528,9 @@ type ResponseEditorProps = {
 }
 
 function ResponseEditor(props: ResponseEditorProps) {
-  const { response, path, errors, fixtures, list, method, rowParam, drop, moves, onChange } = props
-  const { status, delayMs, content, body, change } = response
+  const { response, path, errors, fixtures, list, hasNext, method, rowParam } = props
+  const { drop, moves, onChange } = props
+  const { status, delayMs, untilAction, content, body, change } = response
   const contentError = messageAt(errors, `${path}.body`, `${path}.fixture`)
   const kind = changeOf(method)
   // Without a param in the path nothing says which row it is.
@@ -587,6 +591,16 @@ function ResponseEditor(props: ResponseEditorProps) {
         >
           Chậm 3 giây
         </button>
+        {hasNext && (
+          <button
+            type="button"
+            title="App tự gọi lại bao nhiêu lần vẫn nhận lượt này, tới khi bạn bấm hoặc gõ gì đó trong app."
+            aria-pressed={untilAction}
+            onClick={() => onChange({ ...response, untilAction: !untilAction })}
+          >
+            Giữ tới khi thử lại
+          </button>
+        )}
       </div>
       {drop}
       <Fold

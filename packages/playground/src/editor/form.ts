@@ -16,6 +16,8 @@ export type ResponseForm = {
   key: number
   status: string
   delayMs: string
+  /** Stays until the person does something in the app. */
+  untilAction: boolean
   /** `none`, `body` or `fixture:<name>`. */
   content: string
   body: string
@@ -59,6 +61,7 @@ export const newResponse = (): ResponseForm => ({
   key: newKey(),
   status: '500',
   delayMs: '0',
+  untilAction: false,
   content: 'none',
   body: '{\n  "code": "ERROR"\n}',
   change: null,
@@ -81,13 +84,14 @@ export function editFixture(text: string, { rows }: FixtureForm): FixtureForm {
 }
 
 function toResponseForm(response: ScenarioResponse, params: Record<string, string>): ResponseForm {
-  const { status, delayMs, body, fixture, add, update, remove } = response
+  const { status, delayMs, untilAction = false, body, fixture, add, update, remove } = response
   const param = Object.keys(params).find((name) => params[name] === String(remove?.id))
   const change = add ?? update ?? remove
   return {
     ...newResponse(),
     status: String(status),
     delayMs: String(delayMs),
+    untilAction,
     content: fixture !== undefined ? `${FIXTURE}${fixture}` : body !== undefined ? 'body' : 'none',
     ...(body !== undefined && { body: pretty(body) }),
     change: change ? { fixture: change.fixture, param } : null,
@@ -173,11 +177,12 @@ export function checkForm(form: ScenarioForm, endpoints: Endpoints): ScenarioRes
     ) as Record<string, string>
 
     const responses = rule.responses.map((response, index) => {
-      const { status, delayMs, content, change } = response
+      const { status, delayMs, untilAction, content, change } = response
       const path = `rules[${ruleIndex}].responses[${index}]`
       const result: Record<string, unknown> = {
         status: toNumber(status),
         delayMs: toNumber(delayMs) ?? 0,
+        ...(untilAction && { untilAction }),
       }
       if (content === 'body') {
         const { value, error } = parseJson(response.body)

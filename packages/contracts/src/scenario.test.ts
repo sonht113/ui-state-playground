@@ -112,7 +112,7 @@ test.each<[string, string, (scenario: Loose) => void]>([
     'rules[0].responses',
     (s) => (s.rules[0].responses = Array(11).fill({ status: 200 })),
   ],
-  ['too many rules', 'rules', (s) => (s.rules = Array(51).fill(s.rules[0]))],
+  ['too many rules', 'rules', (s) => (s.rules = Array(201).fill(s.rules[0]))],
   [
     'too many rows',
     'fixtures.users',
