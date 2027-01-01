@@ -1,111 +1,129 @@
-import { useEffect, useState } from 'react'
-import { cancelOrder, loadOrders, OFFLINE, useOrders, type Order } from './orders.ts'
+import { useEffect } from 'react'
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
+import { call, queryClient, useMe, useSave } from './api.ts'
+import { Icon } from './Icon.tsx'
+import { Customers } from './pages/Customers.tsx'
+import { NewOrder } from './pages/NewOrder.tsx'
+import { OrderDetail } from './pages/OrderDetail.tsx'
+import { Orders } from './pages/Orders.tsx'
+import { Overview } from './pages/Overview.tsx'
+import { Products } from './pages/Products.tsx'
+import type { Me } from './types.ts'
+import { Avatar, Blank, Failure, Loading, Problem, Toast } from './ui.tsx'
 
-const money = new Intl.NumberFormat('vi', { style: 'currency', currency: 'VND' })
-const reload = () => void loadOrders()
-const reason = (code: number) => (code === OFFLINE ? 'mất kết nối' : `HTTP ${code}`)
+const PAGES = [
+  { to: '/', icon: 'home', name: 'Tổng quan' },
+  { to: '/orders', icon: 'orders', name: 'Đơn hàng' },
+  { to: '/products', icon: 'products', name: 'Sản phẩm' },
+  { to: '/customers', icon: 'customers', name: 'Khách hàng' },
+] as const
 
-/** Turned off in the panel. */
-const isOff = sessionStorage.getItem('playground:on') === '0'
+const Brand = () => (
+  <span className="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 5v13h13M12 12h.01" />
+    </svg>
+    Góc Máy
+  </span>
+)
 
 export function App() {
-  const state = useOrders()
-  const [failed, setFailed] = useState<{ order: Order; code: number } | null>(null)
-  const [busy, setBusy] = useState<number | null>(null)
-  useEffect(() => {
-    reload()
-  }, [])
-  // What failed belongs to the list that was shown then.
-  useEffect(() => {
-    if (state.status === 'loading') setFailed(null)
-  }, [state.status])
+  const { data: me, error, refetch } = useMe()
+  // Also when the person was logged in until now.
+  if (error?.status === 401) return <Login />
+  if (me) return <Shell me={me} />
+  return (
+    <main className="alone">
+      {error ? (
+        <Failure what="thông tin đăng nhập" error={error} onRetry={refetch} />
+      ) : (
+        <Loading what="app" lines={2} />
+      )}
+    </main>
+  )
+}
 
-  async function cancel(order: Order) {
-    setBusy(order.id)
-    setFailed(null)
-    const code = await cancelOrder(order.id)
-    if (code !== null) setFailed({ order, code })
-    setBusy(null)
-  }
+function Shell({ me }: { me: Me }) {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    scrollTo(0, 0)
+    // The site shows the address above its frame.
+    frameElement?.dispatchEvent(new CustomEvent('page', { detail: pathname }))
+  }, [pathname])
 
   return (
-    <main>
+    <div className="shell">
       <header>
-        <h1>Đơn hàng</h1>
-        {state.status === 'ready' && <span className="total">{state.orders.length} đơn</span>}
+        <Brand />
+        <nav aria-label="Menu chính">
+          {PAGES.map(({ to, icon, name }) => (
+            <NavLink key={to} to={to} end={to === '/'}>
+              <Icon name={icon} />
+              {name}
+            </NavLink>
+          ))}
+        </nav>
+        <p className="me">
+          <Avatar name={me.name} />
+          <span>
+            <b>{me.name}</b>
+            <small>{me.title}</small>
+          </span>
+        </p>
       </header>
+      <main>
+        <Routes>
+          <Route path="/" element={<Overview />} />
+          <Route path="/orders" element={<Orders canEdit={me.canEdit} />} />
+          <Route path="/orders/new" element={<NewOrder />} />
+          <Route path="/orders/:id" element={<OrderDetail canEdit={me.canEdit} />} />
+          <Route path="/products" element={<Products canEdit={me.canEdit} />} />
+          <Route path="/customers" element={<Customers />} />
+          <Route
+            path="*"
+            element={
+              <Blank title="Không có trang này">
+                <Link to="/">Về Tổng quan</Link>
+              </Blank>
+            }
+          />
+        </Routes>
+      </main>
+      <Toast />
+    </div>
+  )
+}
 
-      {failed && (
-        <div role="alert" className="notice bad">
-          {failed.code === 403
-            ? `Bạn không có quyền hủy đơn của ${failed.order.customer}.`
-            : `Chưa hủy được đơn của ${failed.order.customer} (${reason(failed.code)}).`}
-          {failed.code !== 403 && (
-            <button type="button" onClick={() => cancel(failed.order)}>
-              Thử lại
-            </button>
-          )}
-        </div>
-      )}
-
-      {state.status === 'loading' && (
-        <ul aria-label="Đang tải đơn hàng">
-          {[1, 2, 3].map((line) => (
-            <li key={line} className="skeleton">
-              <span />
-              <span />
-            </li>
-          ))}
-        </ul>
-      )}
-      {state.status === 'error' && (
-        <div role="alert" className="blank">
-          <b>
-            {state.code === 403 ? 'Bạn không có quyền xem đơn hàng' : 'Không tải được đơn hàng'}
-          </b>
-          <p>
-            {isOff
-              ? 'Demo này không có API thật. Bấm nút Dữ liệu giả ở góc dưới để bật lại.'
-              : state.code === 403
-                ? 'Hãy nhờ quản trị viên cấp quyền.'
-                : state.code === OFFLINE
-                  ? 'Hãy kiểm tra kết nối mạng.'
-                  : `Máy chủ báo lỗi ${state.code}.`}
-          </p>
-          <button type="button" onClick={reload}>
-            Tải lại
-          </button>
-        </div>
-      )}
-      {state.status === 'ready' && state.orders.length === 0 && (
-        <div className="blank">
-          <b>Chưa có đơn hàng nào</b>
-          <p>Đơn mới sẽ hiện ở đây.</p>
-        </div>
-      )}
-      {state.orders.length > 0 && (
-        <ul>
-          {state.orders.map((order) => (
-            <li key={order.id}>
-              <div className="who">
-                <b>{order.customer}</b>
-                <span>
-                  #{order.id} · {order.item}
-                </span>
-              </div>
-              <div className="sum">
-                <b>{money.format(order.total)}</b>
-                <span className={order.paid ? 'paid' : 'unpaid'}>
-                  {order.paid ? 'Đã thanh toán' : 'Chờ thanh toán'}
-                </span>
-              </div>
-              <button type="button" disabled={busy === order.id} onClick={() => cancel(order)}>
-                {busy === order.id ? 'Đang hủy…' : 'Hủy đơn'}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+function Login() {
+  const login = useSave(
+    () => call('/auth/login', { method: 'POST', input: { email: 'ha.my@test.example' } }),
+    () => queryClient.refetchQueries({ queryKey: ['me'] }),
+  )
+  return (
+    <main className="alone">
+      <form
+        className="card login"
+        onSubmit={(event) => {
+          event.preventDefault()
+          login.mutate()
+        }}
+      >
+        <Brand />
+        <h1>Phiên đăng nhập đã hết</h1>
+        <p className="muted">Đăng nhập lại để làm tiếp.</p>
+        <label>
+          Email
+          <input type="email" name="email" defaultValue="ha.my@test.example" required />
+        </label>
+        <label>
+          Mật khẩu
+          <input type="password" name="password" defaultValue="mat-khau-demo" required />
+        </label>
+        <Problem what="đăng nhập" error={login.error} />
+        <button type="submit" className="main" disabled={login.isPending}>
+          {login.isPending ? 'Đang đăng nhập…' : 'Đăng nhập lại'}
+        </button>
+      </form>
     </main>
   )
 }

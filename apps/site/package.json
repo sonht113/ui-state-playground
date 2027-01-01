@@ -11,8 +11,10 @@
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^6.0.1",
+    "@tanstack/react-query": "^5.109.0",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "react-router": "^8.5.5"
   },
   "devDependencies": {
     "@types/react": "catalog:",
