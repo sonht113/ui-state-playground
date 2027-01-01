@@ -1,11 +1,14 @@
 import { withoutIds, type Pages } from '../pages.ts'
 
-/** The page the app shows. The query is left out: a search is still the same page. */
-export function openPage(): string {
+/** Where the app is, without the query, which may hold what a person typed. */
+export function openPath(): string {
   const [route = ''] = location.hash.split('?')
   // The older kind of router keeps the page after the #.
-  return withoutIds(route.startsWith('#/') ? `${location.pathname}${route}` : location.pathname)
+  return route.startsWith('#/') ? `${location.pathname}${route}` : location.pathname
 }
+
+/** The page the app shows. A search is still the same page, and so is another row. */
+export const openPage = () => withoutIds(openPath())
 
 /** Held down on the way to another window or tab, which is not something done in the app. */
 const MODIFIERS = ['Alt', 'AltGraph', 'CapsLock', 'Control', 'Meta', 'Shift']

@@ -15,44 +15,172 @@ function watch(page: Page) {
   return problems
 }
 
-test('trang chủ: demo chạy thật trong khung, mọi kịch bản đúng như tên', async ({ page }) => {
+test('trang chủ: demo chạy thật trong khung, đổi kịch bản thì app đổi theo', async ({ page }) => {
   const problems = watch(page)
   await page.goto('./')
   await page.locator('.window').scrollIntoViewIfNeeded()
   const demo = page.frameLocator('iframe')
   const run = (id: string) => demo.locator(`[data-scenario="${id}"]`).click()
-  const cancel = demo.getByRole('button', { name: 'Hủy đơn', exact: true })
+  const open = (name: string) => demo.getByRole('link', { name, exact: true }).click()
   // The demo is only loaded once it is in view, which takes a while on a busy machine.
-  await expect(demo.getByText('3 đơn')).toBeVisible({ timeout: 15_000 })
+  await expect(demo.getByText('Doanh thu 14 ngày')).toBeVisible({ timeout: 15_000 })
 
-  await run('empty')
+  await run('sales-down')
+  await expect(demo.getByText('Không tải được doanh thu')).toBeVisible()
+  await expect(demo.getByText('Nguyễn Minh Anh')).toBeVisible()
+  await demo.getByRole('button', { name: 'Tải lại', exact: true }).click()
+  await expect(demo.getByText('Doanh thu 14 ngày')).toBeVisible()
+
+  await open('Đơn hàng')
+  await expect(page.getByText('goc-may.test/orders')).toBeVisible()
+  await run('new-shop')
   await expect(demo.getByText('Chưa có đơn hàng nào')).toBeVisible()
   await run('slow')
   await expect(demo.getByLabel('Đang tải đơn hàng')).toBeVisible()
-  await run('cancel-retry')
-  await cancel.first().click()
-  await expect(demo.getByRole('alert')).toContainText('HTTP 500')
-  await demo.getByRole('button', { name: 'Thử lại', exact: true }).click()
-  await expect(demo.getByText('2 đơn')).toBeVisible()
-  await run('cancel-forbidden')
-  await expect(demo.getByText('3 đơn')).toBeVisible()
-  await cancel.last().click()
-  await expect(demo.getByRole('alert')).toContainText('không có quyền')
   await demo.getByRole('button', { name: 'Tạo kịch bản' }).click()
   await demo.getByRole('button', { name: 'Lỗi server 500' }).click()
-  await expect(demo.getByText('Không tải được đơn hàng')).toBeVisible()
+  await expect(demo.getByText('Máy chủ báo lỗi 500.')).toBeVisible()
   await demo.getByRole('button', { name: 'Tạo kịch bản' }).click()
-  await demo.getByRole('button', { name: 'Mất mạng' }).click()
+  await demo.getByRole('button', { name: 'Mất mạng' }).first().click()
   await expect(demo.getByText('Hãy kiểm tra kết nối mạng.')).toBeVisible()
 
   // The test cases that come with the demo.
   await demo.getByRole('button', { name: 'Test case' }).click()
   await demo.locator('[data-case="tc-04"]').click()
-  await expect(demo.getByText('3 đơn')).toBeVisible()
-  await cancel.first().click()
-  await expect(demo.getByRole('alert')).toContainText('không có quyền')
-  await demo.locator('[data-case="tc-03"]').click()
   await expect(demo.getByText(/^Công ty Trách nhiệm hữu hạn/)).toBeVisible()
+  await expect(demo.getByText('1 đến 3 trong 3 đơn')).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+/** Opens the demo by itself and waits for its first data. */
+async function openDemo(page: Page, route: string) {
+  const problems = watch(page)
+  await page.goto(`demo/index.html#${route}`)
+  await expect(page.locator('.panel .latest .tag')).toHaveText('200')
+  return {
+    problems,
+    run: (id: string) => page.locator(`[data-scenario="${id}"]`).click(),
+    press: (name: string) => page.getByRole('button', { name, exact: true }).click(),
+    alert: page.getByRole('alert'),
+  }
+}
+
+test('demo, cả app: nhân viên chỉ được xem, phiên đăng nhập hết hạn', async ({ page }) => {
+  const { problems, run, press } = await openDemo(page, '/products')
+  const add = page.getByRole('button', { name: 'Thêm sản phẩm', exact: true })
+  await expect(add).toBeVisible()
+  await run('helper')
+  await expect(page.getByText('Phạm Gia Huy')).toBeVisible()
+  await expect(add).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Xóa Tai nghe có mic' })).toBeHidden()
+  await page.getByRole('link', { name: 'Tổng quan' }).click()
+  await expect(page.getByText('Bạn không có quyền xem doanh thu')).toBeVisible()
+  await run('expired')
+  await expect(page.getByText('Phiên đăng nhập đã hết')).toBeVisible()
+  await press('Đăng nhập lại')
+  await expect(page.getByText('Doanh thu 14 ngày')).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('demo, đơn hàng: xác nhận, hủy, và khi máy chủ từ chối', async ({ page }) => {
+  const { problems, run, press, alert } = await openDemo(page, '/orders')
+  await page.getByRole('link', { name: /Nguyễn Minh Anh.*#1084/ }).click()
+  const title = page.getByRole('heading', { level: 1 })
+  await expect(title).toHaveText('Đơn #1084 Chờ xác nhận')
+  await run('update-retry')
+  await press('Xác nhận đơn')
+  await expect(alert).toContainText('Máy chủ báo lỗi 500.')
+  await expect(title).toContainText('Chờ xác nhận')
+  await press('Thử lại')
+  await expect(title).toContainText('Đang giao')
+  await expect(page.getByText('Đã xác nhận, giao cho đơn vị vận chuyển')).toBeVisible()
+
+  await run('conflict')
+  await press('Xác nhận đơn')
+  await expect(alert).toContainText('Phạm Gia Huy vừa sửa đơn này.')
+  await press('Tải bản mới')
+  await expect(alert).toBeHidden()
+
+  await run('normal')
+  await press('Hủy đơn')
+  await page.getByLabel('Hết hàng').check()
+  await press('Hủy đơn này')
+  await expect(title).toContainText('Đã hủy')
+  await expect(page.getByText('Đã hủy đơn: Hết hàng')).toBeVisible()
+  // The other screens know about it.
+  await page.getByRole('link', { name: 'Tổng quan' }).click()
+  await expect(page.getByText('Đơn chờ xác nhận 5')).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('demo, tạo đơn: hết hàng lúc gửi thì giữ nguyên form, sửa lại là được', async ({ page }) => {
+  const { problems, run, press, alert } = await openDemo(page, '/orders/new')
+  await page.getByLabel('Người mua').selectOption({ label: 'Trần Lan Hương, 0900 000 101' })
+  await page.getByLabel('Thêm sản phẩm').selectOption('3')
+  await press('Thêm Màn hình 27 inch')
+  const code = page.getByRole('textbox', { name: 'Mã giảm giá' })
+  await code.fill('sai')
+  await press('Áp dụng')
+  await expect(alert).toHaveText('Không có mã này. Kiểm tra lại chữ và số.')
+  await code.fill('gocmay10')
+  await press('Áp dụng')
+  await expect(page.getByText('Giảm 10%')).toBeVisible()
+
+  await run('sold-out')
+  await press('Tạo đơn')
+  await expect(alert).toHaveText('Vừa có người mua, chỉ còn 1 cái.')
+  await press('Bớt Màn hình 27 inch')
+  await press('Tạo đơn')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Đơn #1085')
+  await expect(page.getByText('4.941.000')).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('demo, sản phẩm: lưu hỏng thì số quay về, lỗi hiện đúng ô, không xóa được', async ({
+  page,
+}) => {
+  const { problems, run, press, alert } = await openDemo(page, '/products')
+  const stock = page.getByLabel('Tồn kho Tai nghe có mic')
+  await press('Thêm một Tai nghe có mic')
+  await expect(stock).toHaveText('33')
+  await run('stock-fails')
+  await expect(stock).toHaveText('32')
+  await press('Thêm một Tai nghe có mic')
+  await expect(page.getByText('Chưa lưu được tồn kho của Tai nghe có mic.')).toBeVisible()
+  await expect(stock).toHaveText('32')
+
+  await run('sku-taken')
+  await press('Thêm sản phẩm')
+  await page.getByLabel('Tên', { exact: true }).fill('Ghế công thái học')
+  await page.getByLabel('Mã sản phẩm').fill('GH-01')
+  await page.getByLabel('Giá bán').fill('3990000')
+  await press('Lưu')
+  await expect(alert).toHaveText('Mã này đã có ở sản phẩm khác.')
+  await press('Lưu')
+  await expect(page.getByText('GH-01')).toBeVisible()
+
+  await run('in-use')
+  await press('Xóa Tai nghe có mic')
+  await press('Xóa sản phẩm')
+  await expect(alert).toContainText('Còn 3 đơn chưa giao có sản phẩm này.')
+  await press('Giữ lại')
+  await expect(stock).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('demo, khách hàng: trang sau bị lỗi thì trang trước vẫn còn', async ({ page }) => {
+  const { problems, run, press, alert } = await openDemo(page, '/customers')
+  const rows = page.locator('.customers li')
+  await run('more-fails')
+  await expect(rows).toHaveCount(12)
+  await press('Xem thêm 12 khách')
+  await expect(alert).toContainText('Chưa tải thêm khách được.')
+  await expect(rows).toHaveCount(12)
+  await press('Thử lại')
+  await expect(rows).toHaveCount(24)
+  // A bug report says where it happened, also when the address is behind a #.
+  await press('Chia sẻ')
+  await expect(page.getByLabel('Màn hình', { exact: true })).toHaveValue(/#\/customers$/)
   expect(problems).toEqual([])
 })
 
@@ -86,7 +214,7 @@ test('nút đổi nền sáng tối đổi cả demo bên trong', async ({ page 
       const [red = 0] = getComputedStyle(node).backgroundColor.match(/\d+/g) ?? []
       return Number(red) < 128
     })
-  await expect(demo.getByText('3 đơn')).toBeVisible({ timeout: 15_000 })
+  await expect(demo.getByText('Doanh thu 14 ngày')).toBeVisible({ timeout: 15_000 })
   await expect.poll(() => isDark('.panel')).toBe(false)
   expect(await isDark('html')).toBe(false)
   await page.getByRole('switch', { name: 'Chuyển sang giao diện tối' }).click()
@@ -172,19 +300,19 @@ test('điện thoại và máy tính bảng: không tràn ngang, demo thu gọn 
   await page.locator('.window').scrollIntoViewIfNeeded()
   const demo = page.frameLocator('iframe')
   await demo.getByRole('button', { name: 'Dữ liệu giả' }).click()
-  await demo.locator('[data-scenario="empty"]').click()
+  await demo.locator('[data-scenario="new-shop"]').click()
   await demo.getByRole('button', { name: 'Thu gọn' }).click()
-  await expect(demo.getByText('Chưa có đơn hàng nào')).toBeVisible()
+  await expect(demo.getByText('Không có đơn nào đang chờ')).toBeVisible()
 })
 
 test('tắt dữ liệu giả trong demo thì nói rõ là không có API thật, bật lại được', async ({
   page,
 }) => {
   await page.goto('demo/index.html')
-  await expect(page.getByText('3 đơn')).toBeVisible()
+  await expect(page.getByText('Doanh thu 14 ngày')).toBeVisible()
   const power = page.getByRole('switch', { name: 'Dữ liệu giả' })
   await power.click()
   await expect(page.getByText('Demo này không có API thật')).toBeVisible()
   await power.click()
-  await expect(page.getByText('3 đơn')).toBeVisible()
+  await expect(page.getByText('Doanh thu 14 ngày')).toBeVisible()
 })

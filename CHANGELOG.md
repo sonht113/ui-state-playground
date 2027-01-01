@@ -31,6 +31,10 @@ File kịch bản có `untilAction`, hoặc có `remove` với status khác 204,
 - `core`: một kịch bản có tối đa 200 rule, trước đây là 50.
 - `core`: kịch bản không làm màn hình đang mở thay đổi được gom vào **Kịch bản cho màn hình khác**, ở cuối danh sách.
 
+### Sửa
+
+- `core`: app có đường dẫn dạng `/#/users` thì nội dung báo lỗi ghi đúng màn hình. Trước đây chỉ có phần trước dấu `#`.
+
 ## [0.1.0-beta.7] - 2026-12-30
 
 File kịch bản có `hint` chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.

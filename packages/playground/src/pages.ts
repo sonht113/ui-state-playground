@@ -30,6 +30,9 @@ export const withoutIds = (path: string) =>
     .join('/')
     .replace(/(.)\/$/, '$1')
 
+/** The page the way people call it. What comes before a # is the same for every page. */
+export const nameOfPage = (page: string) => page.slice(page.indexOf('#') + 1) || '/'
+
 /** Remembers which APIs each page calls. `where` tells the address of the open page. */
 export function createPages(where: () => string) {
   const store = createStore<PagesState>(() => ({ page: where(), calls: {} }))

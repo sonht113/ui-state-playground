@@ -38,6 +38,8 @@ onMounted(() => {
   if (frame.value) watcher.observe(frame.value)
 })
 const demo = withBase('/demo/index.html')
+/** The page that the demo shows. It tells when that changes. */
+const address = ref('/')
 
 const promises = [
   {
@@ -82,30 +84,51 @@ const promises = [
     <section id="demo" class="band">
       <div class="frame">
         <h2>Thử trên app thật, không cần cài gì</h2>
+        <p class="about">
+          Góc Máy là app quản lý một tiệm bán đồ bàn làm việc, có 6 màn hình và 13 API, viết bằng
+          React Router và TanStack Query. App này không có backend, mọi API đều do Playground trả
+          lời.
+        </p>
         <dl class="tries">
           <div>
-            <dt>Xem danh sách rỗng</dt>
-            <dd>Bấm <b>Chưa có đơn nào</b> trong panel.</dd>
+            <dt>Xem tiệm khi chưa có gì</dt>
+            <dd>Bấm <b>Tiệm mới mở, chưa có gì</b>, rồi mở từng màn hình.</dd>
           </div>
           <div>
-            <dt>Kiểm tra nút thử lại</dt>
-            <dd>Bấm <b>Hủy đơn lỗi một lần rồi được</b>, rồi hủy một đơn hai lần.</dd>
+            <dt>Một phần hỏng, phần khác vẫn chạy</dt>
+            <dd>Ở Tổng quan, bấm <b>Chỉ phần doanh thu bị lỗi</b>.</dd>
+          </div>
+          <div>
+            <dt>Đổi vai trò người dùng</dt>
+            <dd>Bấm <b>Nhân viên chỉ được xem</b>, các nút thêm, sửa, xóa biến mất.</dd>
+          </div>
+          <div>
+            <dt>Lưu hỏng thì số có quay về không</dt>
+            <dd>Mở Sản phẩm, bấm <b>Sửa tồn kho bị lỗi</b>, rồi bấm dấu cộng ở một dòng.</dd>
+          </div>
+          <div>
+            <dt>Hết hàng đúng lúc gửi đơn</dt>
+            <dd>Mở Đơn hàng, bấm Tạo đơn, rồi làm theo <b>Hết hàng đúng lúc gửi đơn</b>.</dd>
           </div>
           <div>
             <dt>Tự tạo một tình huống</dt>
-            <dd>Bấm <b>Tạo kịch bản</b>, rồi <b>Lỗi server 500</b>.</dd>
+            <dd>Bấm <b>Lỗi 500</b> ở API bất kỳ trong nhóm <b>Cho màn hình này</b>.</dd>
           </div>
         </dl>
         <div ref="frame" class="window">
           <div class="bar">
-            <span>app-cua-ban.test/don-hang</span>
-            <a :href="demo" target="_blank" rel="noreferrer">Mở tab riêng</a>
+            <span>goc-may.test{{ address }}</span>
+            <a :href="`${REPO}/tree/master/apps/site/demo`" target="_blank" rel="noreferrer"
+              >Mã nguồn</a
+            >
+            <a :href="`${demo}#${address}`" target="_blank" rel="noreferrer">Mở tab riêng</a>
           </div>
           <iframe
             v-if="near"
             :src="demo"
             title="Demo UI State Playground"
             allow="clipboard-write"
+            @page="address = $event.detail"
           />
           <div v-else class="placeholder" />
         </div>
@@ -373,11 +396,16 @@ button:focus-visible {
   border-bottom: 1px solid var(--vp-c-divider);
   scroll-margin-top: var(--vp-nav-height);
 }
+.about {
+  max-width: 54em;
+  margin-top: 16px;
+  font-size: 17px;
+}
 .tries {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 20px 36px;
-  margin: 32px 0 36px;
+  gap: 22px 36px;
+  margin: 30px 0 36px;
 }
 .tries b {
   font-weight: 600;
@@ -397,13 +425,13 @@ button:focus-visible {
 .bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
   padding: 12px 20px;
   font-size: 14px;
   border-bottom: 1px solid var(--vp-c-divider);
 }
 .bar span {
+  flex: 1;
   overflow: hidden;
   font: 13px / 1.5 var(--vp-font-family-mono);
   text-overflow: ellipsis;
