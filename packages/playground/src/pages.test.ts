@@ -1,7 +1,14 @@
 import { assertEndpoints, type Scenario } from '@ui-state-playground/contracts'
 import { expect, test } from 'vitest'
 import type { ApiEndpoint } from './engine/engine.ts'
-import { apisOn, changedApis, createPages, declarationFor, withoutIds } from './pages.ts'
+import {
+  apisOn,
+  changedApis,
+  createPages,
+  declarationFor,
+  nameOfPage,
+  withoutIds,
+} from './pages.ts'
 
 const endpoints: Record<string, ApiEndpoint> = {
   me: { method: 'GET', path: '/api/admin/me', essential: true },
@@ -50,6 +57,14 @@ test.each([
   ['/', '/'],
 ])('%s is the page %s', (path, page) => {
   expect(withoutIds(path)).toBe(page)
+})
+
+test.each([
+  ['/admin/index.html#/users/:id', '/users/:id'],
+  ['/#', '/'],
+  ['/users', '/users'],
+])('people call %s the page %s', (page, name) => {
+  expect(nameOfPage(page)).toBe(name)
 })
 
 test('requests sent together keep their place, whichever arrives first', () => {

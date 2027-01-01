@@ -7,7 +7,7 @@ import type { CaseApi } from '../cases/parse.ts'
 import { isSamePage } from '../cases/place.ts'
 import { createPlanner } from '../cases/planner.ts'
 import { toResultText } from '../cases/results.ts'
-import type { Pages } from '../pages.ts'
+import { nameOfPage, type Pages } from '../pages.ts'
 import type { Session } from '../session.ts'
 import type { CaseItem, Files } from '../storage/files.ts'
 import { isSame } from '../storage/ids.ts'
@@ -254,14 +254,14 @@ export function Cases(props: CasesProps) {
       {here.length > 0 && (
         <div role="group" aria-label="Màn hình này" className="cases">
           <h2>
-            Màn hình này <code title={page}>{page}</code>
+            Màn hình này <code title={page}>{nameOfPage(page)}</code>
           </h2>
           <ul className="list">{here.map(showRow)}</ul>
         </div>
       )}
       {!here.length && !words && (
         <p className="muted small">
-          Chưa có test case cho màn hình đang mở <code>{page}</code>.
+          Chưa có test case cho màn hình đang mở <code>{nameOfPage(page)}</code>.
         </p>
       )}
       {!found.length && <p className="muted">Không có test case nào khớp.</p>}

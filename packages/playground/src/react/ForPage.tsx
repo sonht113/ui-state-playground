@@ -1,5 +1,5 @@
 import type { Scenario } from '@ui-state-playground/contracts'
-import { declarationFor, type PageApis } from '../pages.ts'
+import { declarationFor, nameOfPage, type PageApis } from '../pages.ts'
 import type { Session } from '../session.ts'
 import { originOf } from '../storage/variants.ts'
 import { CopyText } from './CopyText.tsx'
@@ -42,7 +42,7 @@ export function ForPage({ session, running, page, apis, onImport }: ForPageProps
   return (
     <div role="group" aria-label="Cho màn hình này" className="page">
       <h2>
-        Cho màn hình này <code title={page}>{page}</code>
+        Cho màn hình này <code title={page}>{nameOfPage(page)}</code>
       </h2>
       {called.slice(0, MAX_SHOWN).map(choices)}
       {called.length > MAX_SHOWN && (

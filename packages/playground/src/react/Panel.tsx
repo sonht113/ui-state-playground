@@ -4,6 +4,7 @@ import { useStore } from 'zustand'
 import type { StoreApi } from 'zustand/vanilla'
 import type { BacklogConfig } from '../backlog.ts'
 import type { Bridge } from '../bridge/bridge.ts'
+import { openPath } from '../browser/address.ts'
 import { takeNotice } from '../browser/notice.ts'
 import { turn } from '../browser/power.ts'
 import { scenarioIdOf } from '../cases/compile.ts'
@@ -143,8 +144,7 @@ export function Panel(props: PanelProps) {
     session.complete(source, apisOn(pages.store.getState(), session.api).all)
 
   const share = (test?: CaseItem) => {
-    // Without the query, which may hold what a person typed.
-    const screen = `${location.origin}${location.pathname}`
+    const screen = `${location.origin}${openPath()}`
     const report = newReport(scenario, build, screen, test)
     const project = backlog?.projects.length === 1 ? backlog.projects[0] : ''
     const ticket = backlog?.projects.length
