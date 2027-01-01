@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "VITE_PLAYGROUND=1 vite --port 5175 --strictPort",
+    "dev": "cross-env VITE_PLAYGROUND=1 vite --port 5175 --strictPort",
     "build": "tsc && vite build",
-    "build:test": "VITE_PLAYGROUND=1 vite build --outDir dist-test"
+    "build:test": "cross-env VITE_PLAYGROUND=1 vite build --outDir dist-test"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -17,6 +17,7 @@
     "@ui-state-playground/core": "beta",
     "@ui-state-playground/mcp": "beta",
     "@vitejs/plugin-react": "^6.4.0",
+    "cross-env": "^10.1.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }

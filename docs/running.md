@@ -56,6 +56,8 @@ pnpm build        # tạo MCP server và các package, chạy lại sau mỗi l�
 pnpm demo         # mở http://localhost:5173
 ```
 
+Chạy được trên macOS, Linux và Windows. Lệnh nào trong tài liệu có `TÊN=giá trị` ở đầu, ví dụ `BROWSER=firefox pnpm test:e2e`, thì trên PowerShell viết `$env:BROWSER = 'firefox'; pnpm test:e2e`.
+
 Không cần tự chạy MCP server. Claude sẽ khởi chạy nó qua stdio.
 
 Khi commit, các file sắp commit được ESLint sửa lỗi tự sửa được và Prettier định dạng lại. Còn lỗi thì commit dừng lại và báo ở đâu. Bước này tự cài khi chạy `pnpm install`. Muốn làm cho cả repo thì chạy `pnpm format`. CI chạy `pnpm lint` và dừng nếu còn lỗi hoặc sai định dạng.
