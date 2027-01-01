@@ -131,9 +131,11 @@ test('chặn Origin, Host lạ, tham số sai và đoán mã', async () => {
     'http 403',
   )
   const rebound = await new Promise((resolve) =>
-    httpRequest(`${BRIDGE}/pair`, { headers: { host: 'evil.example' } }, (res) =>
-      resolve(res.statusCode),
-    ).end(),
+    httpRequest(`${BRIDGE}/pair`, { headers: { host: 'evil.example' } }, (res) => {
+      // Left unread, the connection stays open and Windows resets it when the server stops.
+      res.resume()
+      resolve(res.statusCode)
+    }).end(),
   )
   expect(rebound).toBe(404)
   expect(await socketResult({ origin: ORIGIN }, { type: 'get_state' })).toBe('close 1008')
