@@ -5,6 +5,7 @@
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { run } from './run.ts'
 
 const PLACEHOLDER = 'https://DIA-CHI-TEST'
 const root = join(import.meta.dirname, '..')
@@ -23,7 +24,7 @@ if (origin !== PLACEHOLDER) {
 }
 
 const pnpm = (args: string[], env: Record<string, string> = {}) =>
-  execFileSync('pnpm', args, { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } })
+  run('pnpm', args, { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } })
 const vite = ['--filter', 'demo-react', 'exec', 'vite', 'build', '--emptyOutDir', '--outDir']
 
 rmSync(out, { recursive: true, force: true })

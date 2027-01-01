@@ -40,7 +40,8 @@ export const start = () => startPlayground({ ...config, refresh: async () => {} 
   }).listen(SERVER_PORT, 'localhost')
   // Without the cache of an earlier run, like the first start on a new machine.
   const args = [COPY, '--port', '5187', '--strictPort', '--force']
-  vite = spawn(join(PILOT, 'node_modules/.bin/vite'), args, {
+  // Not through `.bin`, which holds shell scripts that Windows cannot start.
+  vite = spawn(process.execPath, [join(PILOT, 'node_modules/vite/bin/vite.js'), ...args], {
     env: {
       ...process.env,
       VITE_PLAYGROUND: '1',
