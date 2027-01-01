@@ -99,6 +99,14 @@ const topicsOf = (path: string) =>
 const listOf = ({ path }: Endpoint) => path.replace(/(\/:[^/]+)+$/, '')
 const isUnder = (list: string, { path }: Endpoint) => `${path}/`.startsWith(`${list}/`)
 
+/** Without one of these nobody gets into the app. */
+const ESSENTIAL =
+  /^\/(.*\/)?(auth|login|logout|sign-?in|refresh(-token)?|token|session|me|whoami|csrf(-token)?|current-?user)(\/(login|logout|refresh|token|me))?$/i
+
+/** Whether an API looks like one the app cannot do without, going by its address. */
+export const looksEssential = (path: string, prefix: string) =>
+  ESSENTIAL.test(path.slice(prefix.length - 1))
+
 export type PageApis = {
   /** Called by the page: reads first, then what has its name, then what few other pages call. */
   called: string[]
@@ -108,6 +116,11 @@ export type PageApis = {
   undeclared: string[]
   /** Everything above that has an alias, and what every page needs. */
   all: ReadonlySet<string>
+  /**
+   * Called on any page so far, for an answer that every page uses, such as who is logged in. An app
+   * asks for it once, so the open page may not have called it.
+   */
+  shared: ReadonlySet<string>
 }
 
 /** The APIs that matter on the open page. */
@@ -136,6 +149,10 @@ export function apisOn({ page, calls }: PagesState, { prefix, endpoints }: Api):
   const declared = own.filter(isDeclared)
   // On its own page, such as login, it is what the person is there for.
   const isShown = (alias: string) => !endpoints[alias]?.essential || isNamed(alias)
+  const isShared = (call: string) => {
+    const api = isDeclared(call) && endpoints[call]
+    return !!api && (api.essential || looksEssential(api.path, prefix))
+  }
 
   const called = declared.filter(isShown)
   const lists = called.flatMap((alias) => endpoints[alias] ?? []).map(listOf)
@@ -150,6 +167,7 @@ export function apisOn({ page, calls }: PagesState, { prefix, endpoints }: Api):
     likely: likely.map(({ alias }) => alias),
     undeclared: own.filter((call) => !isDeclared(call)),
     all: new Set([...declared, ...likely.map(({ alias }) => alias)]),
+    shared: new Set(Object.values(calls).flat().filter(isShared)),
   }
 }
 

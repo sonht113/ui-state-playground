@@ -7,7 +7,7 @@ import {
 } from '@ui-state-playground/contracts'
 import type { ApiEndpoint } from '../engine/engine.ts'
 import type { Locale } from '../fixtures/people.ts'
-import { aliasFor, singular } from '../pages.ts'
+import { aliasFor, looksEssential, singular } from '../pages.ts'
 import { createSchemas, schemaOf, type Schema, type Schemas } from './sample.ts'
 
 type Parameter = { name?: string; in?: string; $ref?: string; schema?: Schema }
@@ -78,10 +78,6 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 /** Two paths of the same shape match the same requests, whatever their params are called. */
 export const shapeOf = (method: string, path: string) =>
   `${method} ${path.replace(/:[^/]+/g, ':id')}`
-
-/** Without one of these nobody gets into the app. */
-const ESSENTIAL =
-  /^\/(.*\/)?(auth|login|logout|sign-?in|refresh(-token)?|token|session|me|whoami|csrf(-token)?|current-?user)(\/(login|logout|refresh|token|me))?$/i
 
 const LIST_NAMES = ['data', 'items', 'results', 'rows', 'list', 'content', 'records', 'docs']
 const ONE_NAMES = ['data', 'item', 'result', 'payload', 'response']
@@ -451,7 +447,7 @@ export function readOpenApi(input: unknown, prefix: string, locale: Locale = 'vi
       method,
       path,
       label: cut(operation.summary),
-      ...(ESSENTIAL.test(path.slice(prefix.length - 1)) && { essential: true }),
+      ...(looksEssential(path, prefix) && { essential: true }),
       status,
     }
     const isEmpty = status === 204 || (isVague && !api.schema)

@@ -87,6 +87,23 @@ test('each page has its own APIs, the ones few other pages call first', () => {
   })
 })
 
+test('who is logged in matters on every page, although only the first one asked', () => {
+  const app = open('/companies')
+  app.read('me', 'companies.list')
+  app.click('/users', 'users.list')
+  expect([...app.apis().shared]).toEqual(['me'])
+  // Not an API of this page, which has to stay empty until the page calls something.
+  expect(app.apis().all.has('me')).toBe(false)
+  app.click('/devices')
+  app.pages.look()
+  expect(app.apis().all.size).toBe(0)
+
+  // The name is enough when the developer did not mark it.
+  const unmarked = { ...endpoints, me: { method: 'GET', path: '/api/admin/me' } as const }
+  const state = app.pages.store.getState()
+  expect([...apisOn(state, { ...api, endpoints: unmarked }).shared]).toEqual(['me'])
+})
+
 test('what only fills a select says nothing about the page, even when its own API is missing', () => {
   const isMissing = ([alias]: [string, ApiEndpoint]) => /^users\.(create|lock)$/.test(alias)
   const rest = Object.fromEntries(Object.entries(endpoints).filter((item) => !isMissing(item)))

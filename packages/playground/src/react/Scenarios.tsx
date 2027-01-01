@@ -79,7 +79,7 @@ export function Scenarios({
   const fits = (item: Scenario) => {
     const changed = changes.get(item) ?? []
     if (item.id === scenario.id || !changed.length || !apis.all.size) return true
-    return changed.some((alias) => apis.all.has(alias))
+    return changed.some((alias) => apis.all.has(alias) || apis.shared.has(alias))
   }
 
   const isUnsaved = ({ id }: Scenario) => unsaved.some((item) => item.id === id)
