@@ -209,6 +209,44 @@ test.each([
   expect(rows).toHaveLength(size)
 })
 
+test.each([
+  ['cursor', 'nextCursor', { type: ['string', 'null'] }, '10'],
+  ['cursor', 'next_cursor', number, 10],
+  ['pageToken', 'nextPageToken', text, '10'],
+  ['page', 'nextPage', number, 2],
+])('an endless list that asks for %s by %s reaches its end', async (param, next, type, second) => {
+  const page = {
+    type: 'object',
+    properties: { items: listOf({ id: number }), [next]: type, hasMore: { type: 'boolean' } },
+  }
+  const file = fileWith({
+    '/api/things': {
+      get: { parameters: [{ name: param, in: 'query' }], responses: { 200: json(page) } },
+    },
+  })
+  const session = appWith([read(file)])
+  const seen: number[] = []
+  const nexts: unknown[] = []
+  let query = ''
+  do {
+    const { body } = await call(session, 'GET', `/api/things${query}`)
+    const {
+      items,
+      hasMore,
+      [next]: at,
+    } = body as { items: { id: number }[]; hasMore: boolean } & {
+      [name: string]: unknown
+    }
+    seen.push(...items.map(({ id }) => id))
+    nexts.push(at)
+    expect(hasMore).toBe(at !== null)
+    query = `?${param}=${String(at)}`
+  } while (nexts.at(-1) !== null && nexts.length < 9)
+  expect(seen).toEqual(Array.from({ length: 25 }, (_, index) => index + 1))
+  expect(nexts).toHaveLength(3)
+  expect(nexts[0]).toBe(second)
+})
+
 test('what a row mentions is in the list of those things', () => {
   const team = { id: { ...text, format: 'uuid' }, name: text }
   const { rowAt, sizeOf } = read(

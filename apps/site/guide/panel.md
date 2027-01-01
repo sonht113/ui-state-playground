@@ -59,7 +59,7 @@ Nhóm **Cho màn hình này** liệt kê các API mà màn hình đang mở có 
 
 Có API mà panel chưa biết thì có báo ngay trong nhóm này. Bấm **Nhập file API** để đưa vào [file API](./file-api) dev gửi, hoặc sao chép đoạn cấu hình có sẵn cho dev.
 
-Kịch bản không làm màn hình đang mở thay đổi được gom vào **Kịch bản cho màn hình khác**, ở cuối danh sách.
+Kịch bản không làm màn hình đang mở thay đổi được gom vào **Kịch bản cho màn hình khác**, ở cuối danh sách. Kịch bản đổi API mà cả app dùng chung, ví dụ người đang đăng nhập, thì màn hình nào cũng thấy.
 
 ## Nhập file
 
