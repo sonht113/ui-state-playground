@@ -111,7 +111,7 @@ const PAGE = /^(page|page_?(no|number|index)|current_?page|p)$/i
 const SIZE = /^(limit|per_?page|page_?size|size|take)$/i
 const SKIP = /^(offset|skip)$/i
 const SEARCH = /^(q|search|keyword|keywords|query|term|text)$/i
-const CURSOR = /cursor$/i
+const CURSOR = /(cursor|page_?token)$/i
 const TOTAL = /^(total|total(count|items|records|elements|rows)|row_?count)$/i
 const DEFAULT_SIZE = 10
 /** Enough to fill a page and to see the next one. */
@@ -142,10 +142,13 @@ function pick(rows: readonly Row[], params: URLSearchParams, usual?: number) {
       found = found.filter((row) => value.split(',').includes(String(row[name])))
     }
   }
-  const [asked, wanted, skip] = [PAGE, SIZE, SKIP].map((name) => numberIn(params, name))
-  const isPaged = asked !== undefined || wanted !== undefined || skip !== undefined
+  const [asked, wanted, skip, cursor] = [PAGE, SIZE, SKIP, CURSOR].map((name) =>
+    numberIn(params, name),
+  )
+  const start = skip ?? cursor
+  const isPaged = asked !== undefined || wanted !== undefined || start !== undefined
   const size = wanted || (usual ?? (isPaged ? DEFAULT_SIZE : Math.max(found.length, 1)))
-  const from = skip ?? Math.max((asked ?? 1) - 1, 0) * size
+  const from = start ?? Math.max((asked ?? 1) - 1, 0) * size
   return {
     shown: found.slice(from, from + size),
     isPaged,
@@ -161,6 +164,7 @@ function pick(rows: readonly Row[], params: URLSearchParams, usual?: number) {
 function count(value: unknown, about: ReturnType<typeof pick>): unknown {
   if (!isObject(value)) return value
   const { total, size, from, page, pages, shown } = about
+  const hasMore = from + size < total
   const known: [RegExp, unknown][] = [
     [TOTAL, total],
     [/^(count|item_?count|current_?count|number_?of_?elements)$/i, shown.length],
@@ -168,15 +172,22 @@ function count(value: unknown, about: ReturnType<typeof pick>): unknown {
     [PAGE, page],
     [SIZE, size],
     [SKIP, from],
-    [/^has_?(next(_?page)?|more)$/i, page < pages],
+    [/^has_?(next(_?page)?|more)$/i, hasMore],
     [/^has_?prev(ious)?(_?page)?$/i, page > 1],
-    [CURSOR, null],
+    [/^next_?page$/i, hasMore ? page + 1 : null],
+    [/^(prev|start).*cursor$/i, null],
+    // Where the next part starts. An app only sends it back.
+    [CURSOR, hasMore ? from + size : null],
   ]
   return Object.fromEntries(
     Object.entries(value).map(([name, inside]) => {
       const plain = name.replace(/^total_/i, 'total')
       const match = known.find(([pattern]) => pattern.test(plain))
-      return [name, match && !isObject(inside) ? match[1] : count(inside, about)]
+      if (!match || isObject(inside)) return [name, count(inside, about)]
+      const [, answer] = match
+      // As the file has it, because most cursors are text.
+      const isText = typeof inside === 'string' && typeof answer === 'number'
+      return [name, isText ? String(answer) : answer]
     }),
   )
 }
@@ -261,7 +272,7 @@ export function readOpenApi(input: unknown, prefix: string, locale: Locale = 'vi
     const named = (name: RegExp) => paramNamed(operation, name)
     const usual = Number(schemas.resolve(named(SIZE)?.schema).default)
     if (Number.isInteger(usual) && usual > 0) return usual
-    return named(PAGE) ? DEFAULT_SIZE : undefined
+    return named(PAGE) || named(CURSOR) ? DEFAULT_SIZE : undefined
   }
   let outside = 0
   const found = new Map<string, { method: Verb; path: `/${string}`; operation: Operation }>()

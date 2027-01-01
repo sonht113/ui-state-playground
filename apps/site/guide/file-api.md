@@ -21,7 +21,7 @@ Mở địa chỉ đó rồi lưu lại thành file. Một file dùng cho cả a
 2. Kéo file vào khung hoặc bấm để chọn.
 3. Xem file có bao nhiêu API, rồi bấm **Lưu và tải lại trang**.
 
-Từ đó app nhận dữ liệu mẫu theo đúng kiểu mà file mô tả: danh sách phân trang, tìm và lọc được. Mở chi tiết ra đúng dòng đó. Thêm, sửa, xóa thì danh sách đổi theo. Cùng một file luôn cho cùng dữ liệu.
+Từ đó app nhận dữ liệu mẫu theo đúng kiểu mà file mô tả: danh sách phân trang hoặc cuộn tới đâu tải tới đó, tìm và lọc được. Mở chi tiết ra đúng dòng đó. Thêm, sửa, xóa thì danh sách đổi theo. Cùng một file luôn cho cùng dữ liệu.
 
 Số dòng tùy danh sách:
 
