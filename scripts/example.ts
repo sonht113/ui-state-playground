@@ -4,23 +4,22 @@
 //   node scripts/example.ts --outside  into a copy outside the repo, for the tests: inside it,
 //                                      a missing dependency could still be found in the repo
 //   … --oldest                       with the oldest React and Vite that the package allows
-import { execFileSync } from 'node:child_process'
 import { cpSync, readFileSync, rmSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { OUTSIDE } from '../tests/example/outside.ts'
+import { run } from './run.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const tarballs = join(root, 'dist-packages')
-const run = (command: string, args: string[], cwd = root) =>
-  execFileSync(command, args, { cwd, stdio: 'inherit' })
+const pnpm = (args: string[], cwd = root) => run('pnpm', args, { cwd, stdio: 'inherit' })
 
-run('pnpm', ['build:packages'])
+pnpm(['build:packages'])
 rmSync(tarballs, { recursive: true, force: true })
 for (const [dir, name] of [
   ['packages/playground', 'core'],
   ['packages/playground-mcp', 'mcp'],
 ] as const) {
-  run('pnpm', ['pack', '--out', join(tarballs, `${name}.tgz`)], join(root, dir))
+  pnpm(['pack', '--out', join(tarballs, `${name}.tgz`)], join(root, dir))
 }
 
 const outside = process.argv.includes('--outside')
@@ -30,7 +29,7 @@ if (outside) {
   cpSync(tarballs, join(OUTSIDE, 'dist-packages'), { recursive: true })
   cpSync(join(root, 'example'), join(OUTSIDE, 'example'), {
     recursive: true,
-    filter: (path) => !/\/(node_modules|dist|dist-test)$/.test(path),
+    filter: (path) => !['node_modules', 'dist', 'dist-test'].includes(basename(path)),
   })
 }
 const example = join(base, 'example')
@@ -43,11 +42,10 @@ const oldest = [
   ...['vite@7.0.0', '@vitejs/plugin-react@5.0.0'],
 ]
 if (process.argv.includes('--oldest')) files.push(...oldest)
-run(
-  'npm',
-  ['install', '--no-save', '--no-audit', '--no-fund', '--prefer-offline', ...files],
-  example,
-)
+run('npm', ['install', '--no-save', '--no-audit', '--no-fund', '--prefer-offline', ...files], {
+  cwd: example,
+  stdio: 'inherit',
+})
 
 // Testing the published packages by mistake would hide what is wrong with the new ones.
 const { packages } = JSON.parse(

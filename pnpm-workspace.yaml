@@ -18,3 +18,6 @@ minimumReleaseAgeExclude:
 # Comes with VitePress and works without its install script.
 allowBuilds:
   esbuild: false
+
+# Scripts use POSIX syntax such as `VITE_PLAYGROUND=1 vite build`, which cmd.exe cannot run.
+shellEmulator: true

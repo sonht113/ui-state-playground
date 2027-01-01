@@ -1,9 +1,9 @@
-import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { expect, test } from '@playwright/test'
+import { run } from '../../scripts/run.ts'
 import { callTool, pair, readPairingCode, runScenario, startWithPanelOpen } from '../e2e/helpers.ts'
 import { serve } from '../support/serve.ts'
 import { OUTSIDE } from './outside.ts'
@@ -11,7 +11,7 @@ import { BRIDGE_PORT, DEV_URL } from './playwright.config.ts'
 
 const EXAMPLE = join(OUTSIDE, 'example')
 const build = (script: string) =>
-  execFileSync('npm', ['run', script], { cwd: EXAMPLE, encoding: 'utf8', stdio: 'pipe' })
+  run('npm', ['run', script], { cwd: EXAMPLE, encoding: 'utf8', stdio: 'pipe' })
 const start = (dist: string) =>
   serve({
     dist: join(EXAMPLE, dist),

@@ -13,7 +13,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   use: { channel: 'chrome', trace: 'retain-on-failure' },
   webServer: {
-    command: 'node_modules/.bin/vite --port 5192 --strictPort',
+    command: 'node node_modules/vite/bin/vite.js --port 5192 --strictPort',
     cwd: join(OUTSIDE, 'example'),
     url: DEV_URL,
     env: { VITE_PLAYGROUND: '1', VITE_BRIDGE_PORT: String(BRIDGE_PORT) },
