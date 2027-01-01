@@ -16,7 +16,9 @@ export function thirdPartyLicenses(copied: string[] = []): Rolldown.Plugin {
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== 'chunk' || !chunk.fileName.endsWith('.js')) continue
         for (const [id, { renderedLength }] of Object.entries(chunk.modules)) {
-          const folder = /^\0?(.*\/node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(id)?.[1]
+          // Windows separates folders with a backslash.
+          const path = id.replaceAll('\\', '/')
+          const folder = /^\0?(.*\/node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(path)?.[1]
           if (folder && renderedLength) folders.add(folder)
         }
       }
