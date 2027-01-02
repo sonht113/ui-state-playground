@@ -149,6 +149,20 @@ test('adding and updating survive the form, with or without an id in the rule', 
   expect(checkForm(toForm(parsed.scenario, scenario.id), endpoints)).toEqual(parsed)
 })
 
+test('a POST that changes a row still does after an edit', () => {
+  const lock = { 'users.lock': { method: 'POST', path: '/api/users/:id/lock' } } as const
+  const rule = {
+    endpoint: 'users.lock',
+    responses: [{ status: 200, delayMs: 0, update: { fixture: 'users' } }],
+    afterLast: 'repeatLast' as const,
+  }
+  const locking: Scenario = { ...scenario, rules: [...scenario.rules, rule] }
+  expect(checkForm(toForm(locking, scenario.id), { ...endpoints, ...lock })).toEqual({
+    ok: true,
+    scenario: locking,
+  })
+})
+
 test('suggests the list that is shown at the most similar path', () => {
   const form = toForm(scenario, 'draft')
   const teams = newRule('teams.list')
@@ -252,9 +266,9 @@ test.each<[string, Parameters<typeof edited>[0], Record<string, string>]>([
   [
     'too much data',
     ({ failure }) => {
-      failure.body = JSON.stringify('x'.repeat(1024 * 1024))
+      failure.body = JSON.stringify('x'.repeat(5 * 1024 * 1024))
     },
-    { '': 'File lớn hơn 1 MiB.' },
+    { '': 'File lớn hơn 5 MB.' },
   ],
   [
     'data nested too deep',

@@ -10,7 +10,12 @@ import {
   type Scenario,
   type Status,
 } from '@ui-state-playground/contracts'
-import { createRows } from './rows.ts'
+import { isFailure } from '../status.ts'
+import { asJson, createRows, toData, type MockData } from './rows.ts'
+
+export type { MockData }
+
+type ApiRequest = { url: URL; params: Record<string, string> }
 
 export type ApiEndpoint = Endpoint & {
   /**
@@ -18,15 +23,20 @@ export type ApiEndpoint = Endpoint & {
    * Without it the rows are sent as they are. Return undefined to answer 404. After adding or
    * updating a row it gets only that row.
    */
-  respond?(rows: FixtureRow[], request: { url: URL; params: Record<string, string> }): unknown
+  respond?(rows: FixtureRow[], request: ApiRequest): unknown
   /**
    * Turns what the app sent into fields of a fixture row, for responses that add or update one.
    * Without it they are taken as they are. `row` is the row being updated.
    */
-  toRow?(
-    input: unknown,
-    request: { url: URL; params: Record<string, string>; row?: FixtureRow },
-  ): object
+  toRow?(input: unknown, request: ApiRequest & { row?: FixtureRow }): object
+  /**
+   * Does the work of the real API, for what `respond` and `toRow` cannot say: a request that
+   * changes several rows, or an answer made from several fixtures or from what the app sent. Runs
+   * for a successful response that says nothing about content or rows by itself. What it returns is
+   * sent as JSON, or as it is when it is a `Response`, for example a file. Returning nothing
+   * answers a GET with 404 and the others without content.
+   */
+  handle?(data: MockData, request: ApiRequest & { input: unknown }): unknown
   /**
    * The app cannot be used while this one fails, for example login or who is logged in. Templates
    * leave it alone, unless a person picks it by name.
@@ -44,14 +54,16 @@ export type MockRequest = {
   method: string
   url: string
   signal?: AbortSignal
-  /** What the app sent. Only read when it ends up in a row. */
-  readBody?: () => Promise<unknown>
+  /** What the app sent. Only read when the app's own code or a row needs it. */
+  readBody?: (withFiles: boolean) => Promise<unknown>
 }
 
 export type MockReply = {
   status: Status
   /** Left out when the response has no content. */
   body?: unknown
+  /** Sent as it is, in place of `body`. */
+  response?: Response
 }
 
 /** Holds no URL, params or data, so it is safe to show and share. */
@@ -65,7 +77,8 @@ export type LogEntry = {
   turn: number | null
   /** null when the request was cancelled. */
   status: Status | null
-  outcome: 'answered' | 'blocked' | 'cancelled'
+  /** `broken`: code in the config of the app threw an error. */
+  outcome: 'answered' | 'blocked' | 'cancelled' | 'broken'
 }
 
 const LOG_LIMIT = 200
@@ -216,9 +229,12 @@ export function createEngine(api: Api, scenario: Scenario, onLog?: () => void) {
     if (!response) return block('MOCK_EXHAUSTED', alias, turn)
 
     const { status, body, fixture, add, update, remove } = response
+    const { path = '/', respond, toRow, handle: work } = api.endpoints[alias] ?? {}
+    const saysNothing = body === undefined && fixture === undefined && !add && !update && !remove
+    const isWork = !!work && saysNothing && !isFailure(status)
     let input: unknown
     try {
-      if (add || update) input = await readBody?.()
+      if (add || update || isWork) input = await readBody?.(isWork)
       await wait(response.delayMs, signal ? AbortSignal.any([signal, ended.signal]) : ended.signal)
     } catch (reason) {
       write({ endpoint: alias, turn, status: null, outcome: 'cancelled' })
@@ -233,39 +249,59 @@ export function createEngine(api: Api, scenario: Scenario, onLog?: () => void) {
       return reply
     }
     const notFound = () => answer({ status: 404, body: { code: 'NOT_FOUND' } })
-    const { path = '/', respond, toRow } = api.endpoints[alias] ?? {}
     const about = { url, params: Object.fromEntries(params) }
 
-    let saved: FixtureRow | undefined
-    if (remove) {
-      const row = rows.find(remove.fixture, remove.id ?? idIn(path, params))
-      if (row) rows.remove(remove.fixture, row)
-      // A rule for one row keeps its answer when that row is gone already.
-      else if (remove.id === undefined) return notFound()
-    }
-    if (add || update) {
-      const row = update && rows.find(update.fixture, idIn(path, params))
-      if (update && !row) return notFound()
-      const sent = toRow ? toRow(input, { ...about, row: structuredClone(row) }) : input
-      if (typeof sent !== 'object' || sent === null || Array.isArray(sent)) {
-        return answer({ status: 400, body: { code: 'MOCK_UNREADABLE' } })
+    async function reply(): Promise<MockReply> {
+      if (isWork) {
+        const result = await work(toData(rows), { ...about, input })
+        if (result instanceof Response) {
+          // It can be read only once, and the app may keep one to answer with every time.
+          return answer({ status: result.status, response: result.clone() })
+        }
+        if (NO_BODY_STATUSES.includes(status)) return answer({ status })
+        if (result === undefined) return method === 'GET' ? notFound() : answer({ status })
+        return answer({ status, body: asJson(result) })
       }
-      // Kept the way a server would: dates become text and functions are dropped.
-      const fields = JSON.parse(JSON.stringify(sent))
-      if (add) saved = rows.add(add.fixture, fields)
-      else if (update && row) saved = rows.update(update.fixture, row, fields)
+
+      let saved: FixtureRow | undefined
+      if (remove) {
+        const row = rows.find(remove.fixture, remove.id ?? idIn(path, params))
+        if (row) rows.remove(remove.fixture, row)
+        // A rule for one row keeps its answer when that row is gone already.
+        else if (remove.id === undefined) return notFound()
+      }
+      if (add || update) {
+        const row = update && rows.find(update.fixture, idIn(path, params))
+        if (update && !row) return notFound()
+        const sent = toRow ? toRow(input, { ...about, row: structuredClone(row) }) : input
+        if (typeof sent !== 'object' || sent === null || Array.isArray(sent)) {
+          return answer({ status: 400, body: { code: 'MOCK_UNREADABLE' } })
+        }
+        const fields = asJson(sent) as object
+        if (add) saved = rows.add(add.fixture, fields)
+        else if (update && row) saved = rows.update(update.fixture, row, fields)
+      }
+
+      // An app usually gets back what it saved.
+      const isSilent = body !== undefined || NO_BODY_STATUSES.includes(status)
+      const one = fixture === undefined && !isSilent ? saved : undefined
+      if (fixture !== undefined || one) {
+        // Copied, so the caller cannot change the data of later responses.
+        const shown = structuredClone(one ? [one] : [...rows.get(fixture ?? '')])
+        const content = respond ? respond(shown, about) : one ? shown[0] : shown
+        return content === undefined ? notFound() : answer({ status, body: content })
+      }
+      return answer(body === undefined ? { status } : { status, body: structuredClone(body) })
     }
 
-    // An app usually gets back what it saved.
-    const isSilent = body !== undefined || NO_BODY_STATUSES.includes(status)
-    const one = fixture === undefined && !isSilent ? saved : undefined
-    if (fixture !== undefined || one) {
-      // Copied, so the caller cannot change the data of later responses.
-      const shown = structuredClone(one ? [one] : [...rows.get(fixture ?? '')])
-      const content = respond ? respond(shown, about) : one ? shown[0] : shown
-      return content === undefined ? notFound() : answer({ status, body: content })
+    try {
+      return await reply()
+    } catch (error) {
+      // Without this the app gets an error that looks like its own, and nobody knows where from.
+      console.error(`Playground: code của API "${alias}" trong config bị lỗi.`, error)
+      write({ endpoint: alias, turn, status: 500, outcome: 'broken' })
+      return { status: 500, body: { code: 'MOCK_CODE_FAILED', message: String(error) } }
     }
-    return answer(body === undefined ? { status } : { status, body: structuredClone(body) })
   }
 
   return {

@@ -65,7 +65,12 @@ export function toReportText(
   const { build, screen, steps, actual, expected } = report
   const shown = log.slice(-MAX_LOG)
   const calls = shown.map(({ endpoint, turn, status, outcome }) => {
-    const result = outcome === 'cancelled' ? 'đã hủy' : describeStatus(status)
+    const result =
+      outcome === 'cancelled'
+        ? 'đã hủy'
+        : outcome === 'broken'
+          ? `${describeStatus(status)}, lỗi trong config của Playground`
+          : describeStatus(status)
     const name = endpoint ? fullNameOf(endpoints, endpoint) : 'API chưa khai báo'
     return `- ${name}${turn ? `, lượt ${turn}` : ''}: ${result}`
   })

@@ -67,6 +67,23 @@ test.each([
   expect(nameOfPage(page)).toBe(name)
 })
 
+test('remembers what was sent, for all pages', () => {
+  const app = open('/orders')
+  const query = (text: string) => ({ query: new URLSearchParams(text) })
+  const row = (id: string) => ({ row: { place: '/api/orders/:', id } })
+  app.pages.note('orders.list', true, query('page=1'))
+  app.pages.note('orders.list', true, query('page=2'))
+  app.pages.note('orders.detail', true, row('7'))
+  const before = app.pages.store.getState()
+  app.pages.note('orders.list', true, query('page=2'))
+  app.pages.note('orders.detail', true, row('7'))
+  const { queries, rows } = app.pages.store.getState()
+  expect(queries).toEqual({ 'orders.list': ['page=1', 'page=2'], 'orders.detail': [''] })
+  expect(rows).toEqual({ '/api/orders/:': ['7'] })
+  // The panel is drawn again only for something new.
+  expect(app.pages.store.getState()).toBe(before)
+})
+
 test('requests sent together keep their place, whichever arrives first', () => {
   const [one, other] = [open('/'), open('/')]
   one.read('users.list', 'companies.list')

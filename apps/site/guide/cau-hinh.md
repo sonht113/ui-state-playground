@@ -6,12 +6,12 @@
 
 **Bắt buộc.** Cho biết request nào được giả lập.
 
-| Trường      | Ý nghĩa                                                                                                                                                                                                                                                                    |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prefix`    | Mọi request dưới đường dẫn này được giả lập hoặc bị chặn, ví dụ `/api/`. Có `/` ở hai đầu                                                                                                                                                                                  |
-| `endpoints` | Danh sách API, mỗi API có tên ngắn, `method`, `path`, tùy chọn `label`, [`essential`](#api-thiet-yeu), [`respond`](./kich-ban#api-khong-tra-thang-mot-danh-sach) và [`toRow`](./kich-ban#form-gui-len-khac-cau-truc-du-lieu). Không bắt buộc với API đã có trong `openapi` |
-| `openapi`   | File OpenAPI 3 của backend, hoặc mảng nhiều file. Xem [bên dưới](#file-api)                                                                                                                                                                                                |
-| `origin`    | Địa chỉ của API khi khác địa chỉ app, ví dụ `https://api.example.com`. Mặc định là địa chỉ app                                                                                                                                                                             |
+| Trường      | Ý nghĩa                                                                                                                                                                                                                                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prefix`    | Mọi request dưới đường dẫn này được giả lập hoặc bị chặn, ví dụ `/api/`. Có `/` ở hai đầu                                                                                                                                                                                                                 |
+| `endpoints` | Danh sách API, mỗi API có tên ngắn, `method`, `path`, tùy chọn `label`, [`essential`](#api-thiet-yeu), [`respond`](./kich-ban#api-khong-tra-thang-mot-danh-sach), [`toRow`](./kich-ban#form-gui-len-khac-cau-truc-du-lieu) và [`handle`](./kich-ban#handle). Không bắt buộc với API đã có trong `openapi` |
+| `openapi`   | File OpenAPI 3 của backend, hoặc mảng nhiều file. Xem [bên dưới](#file-api)                                                                                                                                                                                                                               |
+| `origin`    | Địa chỉ của API khi khác địa chỉ app, ví dụ `https://api.example.com`. Mặc định là địa chỉ app                                                                                                                                                                                                            |
 
 ```ts
 api: {

@@ -144,7 +144,7 @@ test('file lỗi: nói rõ chỗ sai, kịch bản đang chạy giữ nguyên l�
     })
   const cases: [string, string][] = [
     ['{ "version": 1', 'File không phải JSON hợp lệ.'],
-    ['x'.repeat(1024 * 1024 + 1), 'File lớn hơn 1 MiB.'],
+    ['x'.repeat(5 * 1024 * 1024 + 1), 'File lớn hơn 5 MB.'],
     [
       changed((file) => {
         file.fixtures = { users: [{ id: 42 }, { id: 42 }] }

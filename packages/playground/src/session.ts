@@ -190,8 +190,8 @@ export function createSession(
     handle: (request: MockRequest) => engine.handle(request),
     /** The person did something in the app itself, not in the panel. */
     act: () => engine.act(),
-    /** The API that a request is for. Undefined when the app did not declare it. */
-    aliasOf: ({ method, url }: MockRequest) => match(method, new URL(url))?.alias,
+    /** The API that a request is for. Null when the app did not declare it. */
+    match: ({ method, url }: MockRequest) => match(method, new URL(url)),
     countRows: () => engine.countRows(),
     stop() {
       run.abort()

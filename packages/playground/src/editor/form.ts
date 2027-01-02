@@ -1,15 +1,15 @@
 import {
-  changeOf,
   parseScenarioFile,
   pathParams,
   pathSegments,
+  type ChangeKind,
   type Endpoints,
   type Scenario,
   type ScenarioError,
   type ScenarioResponse,
   type ScenarioResult,
 } from '@ui-state-playground/contracts'
-import { fromQueryText, toQueryText } from '../query.ts'
+import { fromQueryText, toQueryText } from '../limits.ts'
 import { findJsonError } from './json.ts'
 
 /** What the person typed, kept as text so that half-finished input is not lost. */
@@ -23,10 +23,10 @@ export type ResponseForm = {
   content: string
   body: string
   /**
-   * The list that a request adds to, changes or removes from, depending on its method. `param`
-   * holds the id of the row to remove, when the rule is for one row.
+   * The list that a request adds to, changes or removes from. `param` holds the id of the row to
+   * remove, when the rule is for one row.
    */
-  change: { fixture: string; param?: string } | null
+  change: { kind: ChangeKind; fixture: string; param?: string } | null
 }
 export type RuleForm = {
   key: number
@@ -91,6 +91,7 @@ function toResponseForm(response: ScenarioResponse, params: Record<string, strin
   const { status, delayMs, untilAction = false, body, fixture, add, update, remove } = response
   const param = Object.keys(params).find((name) => params[name] === String(remove?.id))
   const change = add ?? update ?? remove
+  const kind = add ? 'add' : update ? 'update' : 'remove'
   return {
     ...newResponse(),
     status: String(status),
@@ -98,7 +99,7 @@ function toResponseForm(response: ScenarioResponse, params: Record<string, strin
     untilAction,
     content: fixture !== undefined ? `${FIXTURE}${fixture}` : body !== undefined ? 'body' : 'none',
     ...(body !== undefined && { body: pretty(body) }),
-    change: change ? { fixture: change.fixture, param } : null,
+    change: change ? { kind, fixture: change.fixture, param } : null,
   }
 }
 
@@ -202,9 +203,8 @@ export function checkForm(form: ScenarioForm, endpoints: Endpoints): ScenarioRes
       } else if (content !== 'none') {
         result.fixture = content.slice(FIXTURE.length)
       }
-      const kind = changeOf(endpoints[rule.endpoint]?.method)
-      if (change && kind) {
-        const { fixture, param } = change
+      if (change) {
+        const { kind, fixture, param } = change
         const id = kind === 'remove' && param ? params[param] : undefined
         const row = form.fixtures[fixture]?.rows.find((item) => String(idOf(item)) === id)
         result[kind] = { fixture, ...(id && { id: idOf(row) ?? id }) }

@@ -3,6 +3,7 @@ import {
   pathParams,
   pathSegments,
   SCENARIO_LIMITS,
+  type ChangeKind,
   type Method as Verb,
 } from '@ui-state-playground/contracts'
 import type { ApiEndpoint } from '../engine/engine.ts'
@@ -45,6 +46,8 @@ export type SpecApi = {
   /** `rows`: all of them. `row`: the one in the path. `body`: always the same. `none`: nothing. */
   shows: 'rows' | 'row' | 'body' | 'none'
   status: number
+  /** What a request does to the rows. */
+  change?: ChangeKind
   /** For `body`. */
   body?: unknown
   respond?: ApiEndpoint['respond']
@@ -192,6 +195,44 @@ function count(value: unknown, about: ReturnType<typeof pick>): unknown {
   )
 }
 
+/** Fields of a row that hold one of a few values, such as its status. */
+type Choices = readonly (readonly [field: string, values: readonly string[]])[]
+
+/** The value that `/orders/:id/cancel` is about, such as `cancelled`. */
+function valueFor(action: string | undefined, values: readonly string[]) {
+  const stem = (action ?? '').toLowerCase().replace(/(ate|e)$/, '')
+  return stem.length < 4 ? undefined : values.find((value) => value.toLowerCase().startsWith(stem))
+}
+
+/**
+ * What a request changes in a row. Many backends do not name the field: `{ to: 'shipped' }` sent to
+ * `/orders/:id/status`, or nothing at all sent to `/orders/:id/cancel`.
+ */
+function changesOf(
+  input: unknown,
+  fields: ReadonlySet<string>,
+  choices: Choices,
+  action?: string,
+): object {
+  const sent = isObject(input) ? { ...input } : {}
+  const meant: Record<string, unknown> = {}
+  for (const [name, value] of Object.entries(sent)) {
+    if (fields.has(name)) continue
+    const fits = choices.filter(([, values]) => values.some((known) => known === value))
+    const [field] = fits.length === 1 ? (fits[0] ?? []) : []
+    if (!field) continue
+    meant[field] = value
+    delete sent[name]
+  }
+  for (const [field, values] of choices) {
+    const value = valueFor(action, values)
+    if (value !== undefined) meant[field] ??= value
+  }
+  const isReadable = isObject(input) || Object.keys(meant).length > 0
+  // What is not readable is refused like any other.
+  return isReadable ? { ...meant, ...sent } : (input as object)
+}
+
 /** A copy of `whole` with `part` at the end of the path. */
 function put(whole: unknown, [name, ...rest]: readonly string[], part: unknown): unknown {
   if (name === undefined) return part
@@ -325,7 +366,10 @@ export function readOpenApi(input: unknown, prefix: string, locale: Locale = 'vi
     const isVague = !choices.some(
       (item) => typeOf(item) !== 'object' || Object.keys(item.properties ?? {}).length > 0,
     )
-    return { method, path, operation, status, schema, choices, isOne, list, isVague }
+    /** `cancel` in `/orders/:id/cancel`. */
+    const action = last > 0 && last === segments.length - 2 ? segments.at(-1) : undefined
+    const place = `/${segments.slice(0, Math.max(last, 0)).join('/')}`
+    return { method, path, operation, status, schema, choices, isOne, list, isVague, action, place }
   })
   type Found = (typeof apis)[number]
 
@@ -433,6 +477,38 @@ export function readOpenApi(input: unknown, prefix: string, locale: Locale = 'vi
   }
   for (const [list, { shape }] of lists) addType(list, itemOf(shape))
 
+  const fieldsOf = (list: string) =>
+    new Set(
+      (typesOf.get(list) ?? []).flatMap((type) => Object.keys(options(type)[0]?.properties ?? {})),
+    )
+  const choicesOf = (list: string): Choices => {
+    // The list and the details page both describe the row.
+    const found = new Map<string, Set<string>>()
+    for (const type of typesOf.get(list) ?? []) {
+      for (const [field, child] of Object.entries(options(type)[0]?.properties ?? {})) {
+        const values = options(child)[0]?.enum?.filter((value) => typeof value === 'string')
+        if (values?.length) found.set(field, new Set([...(found.get(field) ?? []), ...values]))
+      }
+    }
+    return [...found].map(([field, values]) => [field, [...values]])
+  }
+  /** Whether `POST /orders/:id/cancel` changes the order, as far as the file says. */
+  function isAct({ method, path, operation, action, place }: Found) {
+    if (method !== 'POST' || !action || !isShown(place)) return false
+    if (apis.some((other) => other.method === 'GET' && other.path === path)) return false
+    const request = schemas.resolve(operation.requestBody) as Operation['requestBody']
+    const sent = Object.entries(options(contentOf(request?.content))[0]?.properties ?? {})
+    return choicesOf(place).some(
+      ([field, values]) =>
+        valueFor(action, values) !== undefined ||
+        sent.some(
+          ([name, child]) =>
+            name === field ||
+            options(child)[0]?.enum?.some((value) => values.some((known) => known === value)),
+        ),
+    )
+  }
+
   const rowAt = (list: string, index: number): Row | undefined => {
     const types = typesOf.get(list)
     if (!types) return undefined
@@ -450,7 +526,10 @@ export function readOpenApi(input: unknown, prefix: string, locale: Locale = 'vi
 
   const result = new Map<string, SpecApi>()
   for (const api of apis) {
-    const { method, path, operation, status, isOne, list, isVague } = api
+    const { method, path, operation, status, isVague, action } = api
+    const isDone = isAct(api)
+    const isOne = api.isOne || isDone
+    const list = isDone ? api.place : api.list
     const [whole = {}] = api.choices
     const isAbout = isShown(list)
     const owner = pathSegments(list).at(-1) ?? ''
@@ -495,7 +574,11 @@ export function readOpenApi(input: unknown, prefix: string, locale: Locale = 'vi
       if (!where.length) return row
       return put(sample(whole, owner), where, row)
     }
-    const isThing = method !== 'DELETE' && !isVague && !!at(whole, where, schemas).properties?.id
+    const fields = at(whole, where, schemas).properties
+    const choices = choicesOf(list)
+    // `POST /orders/:id/approve` may answer with something else that has an id.
+    const isRow = !isDone || choices.some(([field]) => fields?.[field])
+    const isThing = method !== 'DELETE' && !isVague && !!fields?.id && isRow
     if (method === 'GET' && isOne && isAbout) {
       add({
         list,
@@ -510,16 +593,22 @@ export function readOpenApi(input: unknown, prefix: string, locale: Locale = 'vi
       continue
     }
     const changesRows =
-      isAbout && (method === 'POST' ? !isOne && lists.has(list) : method !== 'GET' && isOne)
+      isDone ||
+      (isAbout && (method === 'POST' ? !isOne && lists.has(list) : method !== 'GET' && isOne))
     if (changesRows) {
+      const change = method === 'DELETE' ? 'remove' : isOne ? 'update' : 'add'
       add({
         list,
+        change,
         shows: isThing ? 'row' : isEmpty ? 'none' : 'body',
         answers: isThing ? 'dòng vừa lưu' : say(undefined),
         ...(!isThing && !isEmpty && { body: sample(whole, owner) }),
         // After a change it gets only that row.
         ...(isThing && where.length && { respond: ([row]) => wrap(row) }),
-        ...(method === 'POST' && {
+        ...(change === 'update' && {
+          toRow: (input: unknown) => changesOf(input, fieldsOf(list), choices, action),
+        }),
+        ...(change === 'add' && {
           toRow: (input: unknown) => {
             // What the form does not send, such as when it was made.
             const now = new Date().toISOString()

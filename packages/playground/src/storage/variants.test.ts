@@ -105,7 +105,7 @@ test('for one API the others answer as before', () => {
 
 test('for one page of a list the other pages answer as before', () => {
   const original = { ...scenario, id: 'normal', name: 'Bình thường' }
-  const only = { ...lists, query: { page: '2' } }
+  const only = { ...lists, limits: { query: { page: '2' } } }
   const failing = variantOf(original, 'error', api, only) as Scenario
   expect(failing).toMatchObject({
     id: 'normal-only-page-2-users-list-error',
@@ -128,9 +128,41 @@ test('for one page of a list the other pages answer as before', () => {
 
   const find = (id: string) => [original, failing].find((item) => item.id === id)
   expect(originOf(failing, find, Object.keys(endpoints))).toBe(original)
-  const any = variantOf(original, 'retry', api, { ...lists, query: { q: '*' } }) as Scenario
+  const any = variantOf(original, 'retry', api, {
+    ...lists,
+    limits: { query: { q: '*' } },
+  }) as Scenario
   expect(any.id).toBe('normal-only-q-any-users-list-retry')
   expect(originOf(any, find, Object.keys(endpoints))).toBe(original)
+})
+
+test('for one row the other rows answer as before', () => {
+  const general = {
+    endpoint: 'users.delete',
+    responses: [{ status: 204, delayMs: 0, remove: { fixture: 'users' } }],
+    afterLast: 'repeatLast' as const,
+  }
+  const [list, for42] = scenario.rules
+  if (!list || !for42) throw new Error('bad sample')
+  const original = { ...scenario, id: 'normal', rules: [list, for42, general] }
+  const about = (id: string) => ({ ...deletes, label: 'Xóa', limits: { params: { id } } })
+  const failing = variantOf(original, 'error', api, about('7')) as Scenario
+  expect(failing.id).toBe('normal-only-id-7-users-delete-error')
+  expect(failing.name).toContain('Lỗi server 500: Xóa, id=7')
+  expect(failing.rules).toMatchObject([
+    list,
+    for42,
+    general,
+    { params: { id: '7' }, responses: [{ status: 500 }] },
+  ])
+  expect(parseScenario(failing, endpoints)).toMatchObject({ ok: true })
+  // The rule for that row gives way.
+  expect(variantOf(original, 'error', api, about('42'))?.rules).toHaveLength(3)
+
+  // Without a rule for all rows, the one for 42 must not remove 42 in the name of 7.
+  const narrow = { ...original, rules: [list, for42] }
+  expect(variantOf(narrow, 'slow', api, about('7'))).toBeUndefined()
+  expect(variantOf(narrow, 'slow', api, about('42'))?.rules).toHaveLength(2)
 })
 
 test('not found is only for an API that names a row, and an empty list only for lists', () => {

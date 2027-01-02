@@ -6,7 +6,7 @@ import {
   type Scenario,
 } from '@ui-state-playground/contracts'
 import type { AppConfig } from '../config.ts'
-import { describeQuery, toQueryText, type Query } from '../query.ts'
+import { describeLimits, toQueryText, type Limits } from '../limits.ts'
 import { idFrom, isSame } from './ids.ts'
 
 /** Situations that can be made from any scenario without writing it by hand. */
@@ -22,16 +22,18 @@ export const VARIANTS = {
 export type Variant = keyof typeof VARIANTS
 
 type Api = Pick<AppConfig['api'], 'endpoints'>
-/** The only API that a variant changes, or only the requests to it with this query. */
-type Only = { alias: string; label: string; query?: Query }
+/** The only API that a variant changes, or only these requests to it. */
+type Only = { alias: string; label: string; limits?: Limits }
 type Rule = Scenario['rules'][number]
 
 const SUFFIX = new RegExp(`-(${Object.keys(VARIANTS).join('|')})$`)
 const inId = (alias: string) => `-${alias.replaceAll('.', '-').toLowerCase().slice(0, 30)}`
 /** Before the name of the API, which tells where it ends. */
-const queryInId = (query: Query) =>
-  `-only-${idFrom(toQueryText(query).replaceAll(ANY, 'any')).slice(0, 10).replace(/-$/, '')}`
-const withoutQuery = (id: string) => id.replace(/-only-[a-z0-9-]+$/, '')
+const limitsInId = ({ params, query }: Limits) => {
+  const text = toQueryText({ ...params, ...query }).replaceAll(ANY, 'any')
+  return `-only-${idFrom(text).slice(0, 10).replace(/-$/, '')}`
+}
+const withoutLimits = (id: string) => id.replace(/-only-[a-z0-9-]+$/, '')
 
 /** What a variant was made from, so that an empty list is not made from an error. */
 export function originOf(
@@ -44,7 +46,7 @@ export function originOf(
   const origins = ['', ...aliases.map(inId)]
     .filter((end) => id.endsWith(end))
     .map((end) => id.slice(0, id.length - end.length))
-    .flatMap((start) => [find(start), find(withoutQuery(start))])
+    .flatMap((start) => [find(start), find(withoutLimits(start))])
   return origins.find(Boolean) ?? scenario
 }
 
@@ -123,10 +125,15 @@ function withoutRowsFor(
 }
 
 /** The usual answer of an API as a rule of its own, for these requests alone. */
-function ruleFor({ rules }: Scenario, alias: string, query: Query): Rule | undefined {
+function ruleFor({ rules }: Scenario, { alias, limits = {} }: Only): Rule | undefined {
   const own = rules.filter(({ endpoint }) => endpoint === alias)
-  const usual = own.find((rule) => !rule.query) ?? own[0]
-  return usual && { ...usual, query }
+  const usual =
+    own.find(({ params, query }) => !params && !query) ??
+    // One for another row may say that this row is to be removed.
+    own.find(({ params }) => isSame(params, limits.params))
+  if (!usual) return undefined
+  const { endpoint, responses, afterLast } = usual
+  return { endpoint, ...limits, responses, afterLast }
 }
 
 /** Answers about one row, for example `/api/users/:id`, but not `/api/users/:id/files`. */
@@ -143,14 +150,15 @@ export function variantOf(
   only?: Only,
 ): Scenario | undefined {
   const { endpoints } = api
-  const query = only?.query
-  const own = query && ruleFor(source, only.alias, query)
-  const isReplaced = (rule: Rule) => rule.endpoint === only?.alias && isSame(rule.query, query)
+  const limits = only?.limits
+  const own = limits && ruleFor(source, only)
+  const isReplaced = ({ endpoint, params, query }: Rule) =>
+    endpoint === only?.alias && isSame({ params, query }, limits)
   const scenario = own
     ? { ...source, rules: [...source.rules.filter((rule) => !isReplaced(rule)), own] }
     : source
   const isChanged = (rule: Rule) =>
-    query
+    limits
       ? rule === own
       : only
         ? rule.endpoint === only.alias
@@ -171,8 +179,8 @@ export function variantOf(
   }
   if (!content?.rules.length) return undefined
 
-  const end = `${query ? queryInId(query) : ''}${only ? inId(only.alias) : ''}-${kind}`
-  const about = only && [only.label, query && describeQuery(query)].filter(Boolean).join(', ')
+  const end = `${limits ? limitsInId(limits) : ''}${only ? inId(only.alias) : ''}-${kind}`
+  const about = only && [only.label, limits && describeLimits(limits)].filter(Boolean).join(', ')
   const title = about ? `${VARIANTS[kind]}: ${about}` : VARIANTS[kind]
   // Without the hint, which is about what the original shows.
   return {

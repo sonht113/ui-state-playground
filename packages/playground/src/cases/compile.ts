@@ -6,8 +6,8 @@ import {
   type Scenario,
 } from '@ui-state-playground/contracts'
 import type { ApiEndpoint } from '../engine/engine.ts'
+import { fromQueryText, type Query } from '../limits.ts'
 import { singular } from '../pages.ts'
-import { fromQueryText, type Query } from '../query.ts'
 import type { Session } from '../session.ts'
 import { isFailure } from '../status.ts'
 import { isSame } from '../storage/ids.ts'

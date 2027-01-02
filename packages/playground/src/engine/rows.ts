@@ -59,3 +59,36 @@ export function createRows(fixtures: Scenario['fixtures']) {
     count: () => Object.fromEntries([...lists].map(([name, rows]) => [name, rows.length])),
   }
 }
+
+/** Kept the way a server would: dates become text and functions are dropped. */
+export const asJson = (value: unknown): unknown => JSON.parse(JSON.stringify(value))
+
+/** The rows of the running scenario, for `handle`. What it changes is there for later requests. */
+export type MockData = {
+  /** A copy of all rows, in their order. Empty when there is no such fixture. */
+  rows<Row = FixtureRow>(fixture: string): Row[]
+  /** `id` may be the text from a path. */
+  find<Row = FixtureRow>(fixture: string, id: RowId): Row | undefined
+  /** Gives the row an id when it has none. */
+  add<Row = FixtureRow>(fixture: string, fields: object): Row
+  /** Changes these fields and keeps the others. Undefined when there is no such row. */
+  update<Row = FixtureRow>(fixture: string, id: RowId, fields: object): Row | undefined
+  /** False when there is no such row. */
+  remove(fixture: string, id: RowId): boolean
+}
+
+export const toData = (rows: ReturnType<typeof createRows>) =>
+  ({
+    rows: (fixture) => structuredClone([...rows.get(fixture)]),
+    find: (fixture, id) => structuredClone(rows.find(fixture, id)),
+    add: (fixture, fields) => structuredClone(rows.add(fixture, asJson(fields) as Fields)),
+    update(fixture, id, fields) {
+      const row = rows.find(fixture, id)
+      return row && structuredClone(rows.update(fixture, row, asJson(fields) as Fields))
+    },
+    remove(fixture, id) {
+      const row = rows.find(fixture, id)
+      if (row) rows.remove(fixture, row)
+      return !!row
+    },
+  }) as MockData

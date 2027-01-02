@@ -21,7 +21,7 @@ export function toFileText(scenario: Scenario): string {
 export async function readScenarioFile(file: File, endpoints: Endpoints): Promise<ScenarioResult> {
   const fail = (message: string): ScenarioResult => ({ ok: false, errors: [{ path: '', message }] })
   // Checked before reading, so a huge file does not freeze the tab.
-  if (file.size > SCENARIO_LIMITS.fileBytes) return fail('File lớn hơn 1 MiB.')
+  if (file.size > SCENARIO_LIMITS.fileBytes) return fail('File lớn hơn 5 MB.')
   try {
     return parseScenarioFile(await file.text(), endpoints)
   } catch {

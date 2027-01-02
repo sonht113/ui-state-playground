@@ -1,4 +1,4 @@
-import { changeOf, type FixtureRow, type Scenario } from '@ui-state-playground/contracts'
+import type { FixtureRow, Scenario } from '@ui-state-playground/contracts'
 import type { AppConfig } from '../config.ts'
 import type { ApiEndpoint } from '../engine/engine.ts'
 import { camel } from '../pages.ts'
@@ -32,12 +32,11 @@ function fixtureOf(config: AppConfig, alias: string | undefined): string | undef
 }
 
 function ruleFor(alias: string, api: SpecApi, fixture: string | undefined): Rule {
-  const { method, status, body } = api
+  const { status, body, change } = api
   const response: Rule['responses'][number] = { status, delayMs: 0 }
   if (body !== undefined) response.body = body as typeof response.body
   if (fixture) {
-    const kind = changeOf(method)
-    if (kind) response[kind] = { fixture }
+    if (change) response[change] = { fixture }
     else response.fixture = fixture
   }
   return { endpoint: alias, responses: [response], afterLast: 'repeatLast' }

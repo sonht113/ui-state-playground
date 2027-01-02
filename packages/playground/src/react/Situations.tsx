@@ -1,7 +1,7 @@
 import type { Scenario } from '@ui-state-playground/contracts'
 import { useState } from 'react'
 import { labelOf } from '../endpoints.ts'
-import { describeQuery, fromQueryText, queryChoices } from '../query.ts'
+import { describeLimits, limitsOf } from '../limits.ts'
 import type { Session } from '../session.ts'
 import { variantOf, VARIANTS, type Variant } from '../storage/variants.ts'
 
@@ -22,29 +22,30 @@ type SituationsProps = {
   /** What the situations are made from. */
   source: Scenario
   alias: string
-  /** What the app sent to this API behind the `?`, such as `page=2`. */
-  queries?: readonly string[]
+  /** What a situation may be limited to, such as `page=2` or `:id=42`. */
+  limits?: readonly string[]
   /** The one of them to start with. */
   initial?: string
-  isOn: (kind: Variant, made: Scenario, query: string) => boolean
+  isOn: (kind: Variant, made: Scenario, limit: string) => boolean
   /** What another click on the one that is on does. */
   undo: string
-  onPick: (kind: Variant, made: Scenario, wasOn: boolean, query: string) => void
+  onPick: (kind: Variant, made: Scenario, wasOn: boolean, limit: string) => void
 }
 
 /** What one API can answer, each in one click. */
 export function Situations(props: SituationsProps) {
-  const { session, source, alias, queries = [], initial = '', isOn, undo, onPick } = props
+  const { session, source, alias, limits = [], initial = '', isOn, undo, onPick } = props
   const { api, endpoints, complete } = session
   const [chosen, setChosen] = useState(initial)
   const label = labelOf(endpoints, alias)
   const whole = complete(source, [alias])
-  const query = chosen ? fromQueryText(chosen) : undefined
+  const only = { alias, label, ...(chosen && { limits: limitsOf(chosen) }) }
   const made = KINDS.flatMap((kind) => {
-    const scenario = variantOf(whole, kind, api, { alias, label, query })
+    const scenario = variantOf(whole, kind, api, only)
     return scenario ? [{ kind, scenario, on: isOn(kind, scenario, chosen) }] : []
   })
-  const choices = queryChoices(chosen ? [...new Set([...queries, chosen])] : queries)
+  // Chosen before, and maybe too long ago to be among the last ones.
+  const choices = chosen && !limits.includes(chosen) ? [...limits, chosen] : limits
   return (
     <div role="group" aria-label={label} className="situations">
       <div className="top">
@@ -59,7 +60,7 @@ export function Situations(props: SituationsProps) {
             <option value="">Mọi lần gọi</option>
             {choices.map((text) => (
               <option key={text} value={text}>
-                Chỉ {describeQuery(fromQueryText(text))}
+                Chỉ {describeLimits(limitsOf(text))}
               </option>
             ))}
           </select>

@@ -11,6 +11,7 @@ export const isGood = ({ status }: LogEntry) => !isFailure(status)
 export function describeEntry({ endpoint, turn, status, outcome }: LogEntry) {
   if (outcome === 'cancelled') return 'đã hủy'
   if (outcome === 'answered') return describeStatus(status)
+  if (outcome === 'broken') return `${status}, lỗi trong config`
   if (!endpoint) return `${status}, API chưa khai báo`
   return turn ? `${status}, đã hết lượt` : `${status}, ngoài kịch bản`
 }

@@ -4,7 +4,7 @@ import {
   NO_BODY_STATUSES,
   pathParams,
   SCENARIO_LIMITS,
-  type Endpoints,
+  type ChangeKind,
   type FixtureRow,
   type Method,
   type Scenario,
@@ -32,8 +32,9 @@ import {
   type ScenarioForm,
 } from '../editor/form.ts'
 import { fullNameOf } from '../endpoints.ts'
+import type { ApiEndpoint } from '../engine/engine.ts'
 import type { PeopleConfig } from '../fixtures/people.ts'
-import { fromQueryText } from '../query.ts'
+import { fromQueryText } from '../limits.ts'
 import { describeApi, describeTurns } from './describe.ts'
 import { Field } from './Field.tsx'
 import { Fold } from './Fold.tsx'
@@ -47,7 +48,7 @@ type EditorProps = {
   /** The form as it was opened. */
   initial: ScenarioForm
   onChange: Dispatch<SetStateAction<ScenarioForm>>
-  endpoints: Endpoints
+  endpoints: Record<string, ApiEndpoint>
   people?: PeopleConfig
   /** A row the app itself uses for that list. */
   sampleRow: (fixture: string) => FixtureRow | undefined
@@ -318,7 +319,7 @@ type RuleEditorProps = {
   rule: RuleForm
   path: string
   errors: readonly ScenarioError[]
-  endpoints: Endpoints
+  endpoints: Record<string, ApiEndpoint>
   fixtures: readonly string[]
   /** The one this API most likely works on. */
   list?: string
@@ -330,7 +331,8 @@ type RuleEditorProps = {
 function RuleEditor(props: RuleEditorProps) {
   const { rule, path, errors, endpoints, fixtures, list, onChange, onRemove } = props
   const { key, endpoint, params, query, responses, afterLast } = rule
-  const names = pathParams(endpoints[endpoint]?.path ?? '')
+  const api = endpoints[endpoint]
+  const names = pathParams(api?.path ?? '')
   const name = describeApi(endpoints, endpoint, { params, query: fromQueryText(query) })
   // rules[1] is also the start of rules[10].
   const broken = errors.some((error) => error.path === path || error.path.startsWith(`${path}.`))
@@ -346,7 +348,7 @@ function RuleEditor(props: RuleEditorProps) {
   }
 
   // Chosen once, when the rule is added.
-  const api = (
+  const choice = (
     <Field label="API" error={inApi}>
       {(field) => (
         <select
@@ -385,7 +387,7 @@ function RuleEditor(props: RuleEditorProps) {
         <Name {...name} />: {describeTurns(responses)}
         {broken && <span className="field-error"> Có lỗi</span>}
       </summary>
-      {rule.isNew && api}
+      {rule.isNew && choice}
       {responses.map((response, index) => (
         <fieldset key={response.key}>
           <legend>Lượt {index + 1}</legend>
@@ -396,7 +398,9 @@ function RuleEditor(props: RuleEditorProps) {
             fixtures={fixtures}
             list={list}
             hasNext={index < responses.length - 1}
-            method={endpoints[endpoint]?.method}
+            method={api?.method}
+            kind={api && !api.handle ? changeOf(api, endpoints) : undefined}
+            isWork={!!api?.handle}
             rowParam={names.at(-1)}
             drop={
               responses.length > 1 && (
@@ -463,7 +467,7 @@ function RuleEditor(props: RuleEditorProps) {
           (!rule.isNew && !!inApi)
         }
       >
-        {!rule.isNew && api}
+        {!rule.isNew && choice}
         {names.map((name) => (
           <Field
             key={name}
@@ -537,6 +541,10 @@ type ResponseEditorProps = {
   /** Another turn comes after this one. */
   hasNext: boolean
   method?: Method
+  /** What a success usually does to the rows. */
+  kind?: ChangeKind
+  /** Code in the config answers and changes the rows by itself. */
+  isWork: boolean
   /** Path param that names the row a request is about. */
   rowParam?: string
   /** Button that removes this turn. */
@@ -547,11 +555,11 @@ type ResponseEditorProps = {
 }
 
 function ResponseEditor(props: ResponseEditorProps) {
-  const { response, path, errors, fixtures, list, hasNext, method, rowParam } = props
+  const { response, path, errors, fixtures, list, hasNext, method, isWork, rowParam } = props
   const { drop, moves, onChange } = props
   const { status, delayMs, untilAction, content, body, change } = response
+  const kind = change?.kind ?? props.kind
   const contentError = messageAt(errors, `${path}.body`, `${path}.fixture`)
-  const kind = changeOf(method)
   // Without a param in the path nothing says which row it is.
   const canChange = list !== undefined && (kind === 'add' || (kind && rowParam !== undefined))
   const returnsRow = change && kind !== 'remove' && !NO_BODY_STATUSES.includes(Number(status))
@@ -560,8 +568,8 @@ function ResponseEditor(props: ResponseEditorProps) {
   const offline = status === NETWORK_ERROR
   const success = () => ({
     status: method === 'DELETE' ? '204' : method === 'POST' ? '201' : '200',
-    content: method === 'GET' && list ? `fixture:${list}` : 'none',
-    change: canChange ? (change ?? { fixture: list, param: rowParam }) : null,
+    content: method === 'GET' && list && !isWork ? `fixture:${list}` : 'none',
+    change: canChange && kind ? (change ?? { kind, fixture: list, param: rowParam }) : null,
   })
 
   return (
@@ -657,7 +665,9 @@ function ResponseEditor(props: ResponseEditorProps) {
                 value={content}
                 onChange={({ target }) => onChange({ ...response, content: target.value })}
               >
-                <option value="none">{returnsRow ? 'Dòng vừa lưu' : 'Không có'}</option>
+                <option value="none">
+                  {returnsRow ? 'Dòng vừa lưu' : isWork ? 'Theo code của app' : 'Không có'}
+                </option>
                 <option value="body">JSON tự nhập</option>
                 {fixtures.map((name) => (
                   <option key={name} value={`fixture:${name}`}>
@@ -694,7 +704,7 @@ function ResponseEditor(props: ResponseEditorProps) {
                   onChange({
                     ...response,
                     change: target.value
-                      ? { fixture: target.value, param: change?.param ?? rowParam }
+                      ? { kind, fixture: target.value, param: change?.param ?? rowParam }
                       : null,
                   })
                 }

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { parseScenario } from '@ui-state-playground/contracts'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { describeEntry } from '../react/Log.tsx'
 import { createEngine, type ApiEndpoint } from './engine.ts'
 
 const ORIGIN = 'https://app.test'
@@ -16,7 +17,7 @@ const endpoints: Record<string, ApiEndpoint> = {
 const sample = JSON.parse(readFileSync('docs/delete-retry.v1.json', 'utf8'))
 
 function start(input: unknown = sample, custom = endpoints) {
-  const result = parseScenario(input, endpoints)
+  const result = parseScenario(input, custom)
   if (!result.ok) throw new Error(JSON.stringify(result.errors))
   const engine = createEngine({ origin: ORIGIN, endpoints: custom }, result.scenario)
   const send = (method: string, path: string, signal?: AbortSignal) => {
@@ -25,9 +26,17 @@ function start(input: unknown = sample, custom = endpoints) {
     reply.catch(() => {})
     return reply
   }
+  const write = (method: string, path: string, body?: unknown, signal?: AbortSignal) =>
+    engine.handle({
+      method,
+      url: new URL(path, ORIGIN).href,
+      signal,
+      readBody: async () => body,
+    })
   return {
     ...engine,
     send,
+    write,
     list: async () => ((await send('GET', '/api/users')).body as { id: number }[]).map((u) => u.id),
     remove: async (signal?: AbortSignal) => {
       const reply = send('DELETE', '/api/users/42', signal)
@@ -308,14 +317,7 @@ function startWriting(
     },
     custom,
   )
-  const write = (method: string, path: string, body?: unknown, signal?: AbortSignal) =>
-    engine.handle({
-      method,
-      url: new URL(path, ORIGIN).href,
-      signal,
-      readBody: async () => body,
-    })
-  return { ...engine, write }
+  return engine
 }
 
 test('adds, updates and removes rows, and answers with the saved row', async () => {
@@ -517,4 +519,110 @@ test('two requests at once both get the response that stays', async () => {
   const third = send('GET', '/api/users')
   await vi.runAllTimersAsync()
   expect((await Promise.all([...both, third])).map(({ status }) => status)).toEqual([500, 500, 500])
+})
+
+/** An API that is answered by code of the app alone. */
+const working = (
+  handle: ApiEndpoint['handle'],
+  endpoint: Partial<ApiEndpoint> = {},
+  status = 200,
+) =>
+  start(
+    withRules({
+      endpoint: 'users.work',
+      responses: [{ status }, { status: 500 }],
+      afterLast: 'repeatLast',
+    }),
+    {
+      ...endpoints,
+      'users.work': { method: 'POST', path: '/api/work/:id', ...endpoint, handle },
+    },
+  )
+
+test('code of the app changes several rows and answers from what was sent', async () => {
+  const { write, send, list } = working((data, { input, params, url }) => {
+    const { ids } = input as { ids: number[] }
+    for (const id of ids) data.update('users', id, { name: 'Đã khóa', at: new Date(0) })
+    data.add('logs', { ids })
+    expect(data.update('users', 99, { name: '' })).toBeUndefined()
+    expect(data.remove('users', 99)).toBe(false)
+    // A copy, so this changes nothing.
+    data.rows<{ name: string }>('users').forEach((row) => (row.name = 'x'))
+    return { locked: ids.length, by: params.id, dry: url.searchParams.get('dry'), at: new Date(0) }
+  })
+  expect(await write('POST', '/api/work/me?dry=1', { ids: [7, 42] })).toEqual({
+    status: 200,
+    body: { locked: 2, by: 'me', dry: '1', at: '1970-01-01T00:00:00.000Z' },
+  })
+  const row = { name: 'Đã khóa', at: '1970-01-01T00:00:00.000Z' }
+  expect((await send('GET', '/api/users')).body).toEqual([
+    { ...row, id: 7 },
+    { ...row, id: 42 },
+  ])
+  // A failure is answered by the scenario, and nothing is done.
+  expect(await write('POST', '/api/work/me', { ids: [] })).toEqual({ status: 500 })
+  expect(await list()).toEqual([7, 42])
+})
+
+test('code of the app reads several lists, finds and removes', async () => {
+  const { send, countRows } = working(
+    (data, { params }) => {
+      const row = data.find<{ id: number; name: string }>('users', params.id ?? '')
+      if (row) data.remove('users', row.id)
+      return row && [row.name, data.rows('users').length, data.rows('nothing')]
+    },
+    { method: 'GET' },
+  )
+  expect(await send('GET', '/api/work/42')).toEqual({ status: 200, body: ['Lan Hương', 1, []] })
+  expect(countRows()).toEqual({ users: 1 })
+})
+
+test('code of the app that returns nothing', async () => {
+  const nothing = () => undefined
+  expect(await working(nothing, { method: 'GET' }).send('GET', '/api/work/1')).toEqual({
+    status: 404,
+    body: { code: 'NOT_FOUND' },
+  })
+  expect(await working(nothing).write('POST', '/api/work/1')).toEqual({ status: 200 })
+  expect(await working(() => ({ ignored: 1 }), {}, 204).write('POST', '/api/work/1')).toEqual({
+    status: 204,
+  })
+})
+
+test('code of the app may answer with a file, or with a status of its own', async () => {
+  const csv = () => new Response('a;b', { headers: { 'content-type': 'text/csv' } })
+  const { response } = await working(csv, { method: 'GET' }).send('GET', '/api/work/1')
+  expect(response?.headers.get('content-type')).toBe('text/csv')
+  expect(await response?.text()).toBe('a;b')
+  const full = Response.json({ code: 'FULL' }, { status: 409 })
+  for (let run = 0; run < 2; run++) {
+    const reply = await working(() => full).write('POST', '/api/work/1')
+    expect(await reply.response?.json()).toEqual({ code: 'FULL' })
+  }
+  const refused = working(() => full)
+  expect((await refused.write('POST', '/api/work/1')).status).toBe(409)
+  expect(refused.getLog()).toMatchObject([{ status: 409, outcome: 'answered' }])
+})
+
+test('says so when code of the app fails, instead of leaving the app with a strange 500', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const fail = () => {
+    throw new Error('thiếu cột')
+  }
+  const own = working(fail)
+  expect(await own.write('POST', '/api/work/1')).toEqual({
+    status: 500,
+    body: { code: 'MOCK_CODE_FAILED', message: 'Error: thiếu cột' },
+  })
+  const [entry] = own.getLog()
+  expect(entry).toMatchObject({ endpoint: 'users.work', status: 500, outcome: 'broken' })
+  expect(entry && describeEntry(entry)).toBe('500, lỗi trong config')
+  const shaping = start(sample, {
+    ...endpoints,
+    'users.list': { method: 'GET', path: '/api/users', respond: fail },
+  })
+  expect((await shaping.send('GET', '/api/users')).status).toBe(500)
+  expect(shaping.getLog()).toMatchObject([{ outcome: 'broken' }])
+  expect(error).toHaveBeenCalledTimes(2)
+  error.mockRestore()
 })

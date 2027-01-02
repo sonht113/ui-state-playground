@@ -7,8 +7,8 @@ import { plain, SITUATIONS } from '../cases/outcome.ts'
 import type { CaseApi } from '../cases/parse.ts'
 import { addressOf, isSamePage } from '../cases/place.ts'
 import { labelOf } from '../endpoints.ts'
+import { describeQuery, queryChoices, toQueryText } from '../limits.ts'
 import { apisOn, type Pages } from '../pages.ts'
-import { describeQuery, toQueryText } from '../query.ts'
 import type { Session } from '../session.ts'
 import type { CaseItem, CaseResult } from '../storage/files.ts'
 import { toneOf } from './CaseRow.tsx'
@@ -161,7 +161,7 @@ export function CaseDetail(props: CaseDetailProps) {
                   session={session}
                   source={session.presets[0]}
                   alias={alias}
-                  queries={[...new Set([...given, ...(visited.queries[alias] ?? [])])].filter(
+                  limits={[...new Set([...given, ...queryChoices(visited.queries[alias])])].filter(
                     Boolean,
                   )}
                   initial={given[0]}
