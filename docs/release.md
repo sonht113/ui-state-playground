@@ -28,7 +28,7 @@ Từ `0.1.0-beta.6` (30/12/2026), hai package phát hành qua workflow **Publish
 ### 1. Tăng phiên bản
 
 - Đổi `version` ở `packages/playground/package.json` và `packages/playground-mcp/package.json`, ví dụ `0.1.0-beta.6`. Mỗi phiên bản chỉ phát hành được một lần.
-- Trong [CHANGELOG.md](../CHANGELOG.md), chuyển phần **Chưa phát hành** thành mục của bản mới kèm ngày. Thêm link so sánh của bản mới ở cuối file.
+- Trong [CHANGELOG.md](../CHANGELOG.md), đổi tên mục **Chưa phát hành** thành số của bản mới kèm ngày, không để lại mục trống. Lần sửa sau thì thêm lại mục đó. Thêm link so sánh của bản mới ở cuối file.
 - Merge vào `master` rồi phát hành luôn. Website hiện số mới ngay sau khi merge, lúc npm chưa có bản đó.
 
 ### 2. Chạy workflow

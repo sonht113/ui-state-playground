@@ -4,7 +4,7 @@ Ghi những thay đổi mà người dùng `@ui-state-playground/core` và `@ui-
 
 Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang là bản beta, cách khai báo có thể thay đổi giữa các phiên bản.
 
-## [Chưa phát hành]
+## [0.1.0-beta.8] - 2027-01-02
 
 File kịch bản có `untilAction`, có `query`, có rule riêng đứng cạnh rule chung của cùng một API, có `update` cho API `POST`, hoặc có `remove` với status khác 204, chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
 
@@ -38,6 +38,7 @@ File kịch bản có `untilAction`, có `query`, có rule riêng đứng cạnh
 - `core`: một kịch bản có tối đa 200 rule, trước đây là 50.
 - `core`: file kịch bản tối đa 5 MB, trước đây là 1 MB.
 - `core`: kịch bản không làm màn hình đang mở thay đổi được gom vào **Kịch bản cho màn hình khác**, ở cuối danh sách.
+- `mcp`: tăng số phiên bản cho khớp với `core`.
 
 ### Sửa
 
@@ -172,7 +173,8 @@ Bản đầu tiên trên npm, giấy phép MIT.
 - `core`: plugin Vite, chỉ hoạt động khi có `VITE_PLAYGROUND=1`.
 - `mcp`: MCP server chạy trên máy, có ba công cụ `list_endpoints`, `get_scenario_state` và `apply_scenario`. Đề xuất của Claude chỉ áp dụng khi người dùng xác nhận trong tab.
 
-[Chưa phát hành]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.7...master
+[Chưa phát hành]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.8...master
+[0.1.0-beta.8]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.7...v0.1.0-beta.8
 [0.1.0-beta.7]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.6...v0.1.0-beta.7
 [0.1.0-beta.6]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.5...v0.1.0-beta.6
 [0.1.0-beta.5]: https://github.com/sonht113/ui-state-playground/compare/v0.1.0-beta.4...v0.1.0-beta.5

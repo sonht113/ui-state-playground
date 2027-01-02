@@ -131,7 +131,7 @@ Một API có thể có nhiều rule, khác nhau ở `params` và `query`. Reque
 Mỗi rule đếm lượt riêng.
 
 ::: info Phiên bản
-`query`, và rule riêng đứng cạnh rule chung, có từ bản sau `0.1.0-beta.7`. Bản cũ hơn báo lỗi khi nhập file như vậy.
+`query`, và rule riêng đứng cạnh rule chung, có từ bản `0.1.0-beta.8`. Bản cũ hơn báo lỗi khi nhập file như vậy.
 :::
 
 ## Thêm, sửa và xóa dữ liệu
@@ -163,7 +163,7 @@ responses: [{ status: 200, body: { success: true }, remove: { fixture: 'users' }
 ```
 
 ::: info Phiên bản
-`remove` với status khác 204 có từ bản sau `0.1.0-beta.7`. Bản cũ hơn báo lỗi khi nhập file như vậy.
+`remove` với status khác 204 có từ bản `0.1.0-beta.8`. Bản cũ hơn báo lỗi khi nhập file như vậy.
 :::
 
 `update` cũng dùng được với `POST` khi đường dẫn có tên dòng, ví dụ `POST /api/orders/:id/cancel`. Thêm [`toRow`](#form-gui-len-khac-cau-truc-du-lieu) để nói trường nào đổi.
@@ -285,7 +285,7 @@ return new Response(csv, { headers: { 'content-type': 'text/csv' } })
 Không trả về gì thì `GET` nhận 404, các method khác nhận phản hồi không có nội dung.
 
 ::: info Phiên bản
-`handle`, và `update` với `POST`, có từ bản sau `0.1.0-beta.7`.
+`handle`, và `update` với `POST`, có từ bản `0.1.0-beta.8`.
 :::
 
 ## Kiểu TypeScript {#kieu}
@@ -319,7 +319,7 @@ Chọn **Không có quyền xóa** xong thì màn hình chưa đổi gì, phải
 - Không ghi `hint` thì panel tự gợi ý theo API bị lỗi hoặc chậm, ví dụ _Dùng chức năng “Xóa thành viên”_. Đặt [`label`](./cau-hinh) cho API để câu này dễ hiểu.
 
 ::: info Phiên bản
-`hint` có từ bản sau `0.1.0-beta.6`. Bản cũ hơn báo lỗi khi gặp trường này.
+`hint` có từ bản `0.1.0-beta.7`. Bản cũ hơn báo lỗi khi gặp trường này.
 :::
 
 ## Quy tắc và giới hạn
