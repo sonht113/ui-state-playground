@@ -1,4 +1,4 @@
-import type { ApiEndpoint, PlaygroundConfig } from '@ui-state-playground/core'
+import type { ApiEndpoint, MockData, PlaygroundConfig } from '@ui-state-playground/core'
 import { refresh } from '../api.ts'
 import {
   LOW_STOCK,
@@ -12,7 +12,7 @@ import {
   type Product,
   type Sales,
 } from '../types.ts'
-import { coupons, customers, lineOf, phoneOf, products, totalOf } from './data.ts'
+import { lineOf, phoneOf, totalOf } from './data.ts'
 import { owner, scenarios } from './scenarios.ts'
 import testCases from './test-cases.md?raw'
 
@@ -93,17 +93,19 @@ function pageOfCustomers(all: Customer[], params: URLSearchParams): CustomerPage
   }
 }
 
-/** What a server would fill in by itself. */
-function newOrder(input: OrderInput): Omit<Order, 'id'> {
+/** Adds the order and takes its products out of the stock, as a server would. */
+function createOrder(data: MockData, input: OrderInput): Order {
   const lines = input.lines.flatMap(({ productId, quantity }) => {
-    const product = products.find(({ id }) => id === productId)
-    return product ? [lineOf(product, quantity)] : []
+    const product = data.find<Product>('products', productId)
+    if (!product) return []
+    data.update('products', productId, { stock: Math.max(product.stock - quantity, 0) })
+    return [lineOf(product, quantity)]
   })
-  const buyer = customers.find(({ id }) => id === input.customerId)
-  const percent = coupons.find(({ id }) => id === input.coupon)?.percent ?? 0
+  const buyer = data.find<Customer>('customers', input.customerId)
+  const percent = data.find<Coupon>('coupons', input.coupon ?? '')?.percent ?? 0
   const discount = (totalOf(lines) * percent) / 100
   const now = new Date().toISOString()
-  return {
+  return data.add('orders', {
     customer: buyer?.name ?? 'Khách mới',
     phone: buyer?.phone ?? '',
     lines,
@@ -113,7 +115,7 @@ function newOrder(input: OrderInput): Omit<Order, 'id'> {
     note: '',
     createdAt: now,
     history: [{ at: now, what: 'Tạo đơn tại quầy', by: owner.name }],
-  }
+  })
 }
 
 const SAYS: Partial<Record<Order['status'], string>> = {
@@ -159,7 +161,7 @@ export const config: PlaygroundConfig = {
         method: 'POST',
         path: '/api/orders',
         label: 'Tạo đơn hàng',
-        toRow: (input) => newOrder(input as OrderInput),
+        handle: (data, { input }) => createOrder(data, input as OrderInput),
       },
       'orders.update': {
         method: 'PATCH',

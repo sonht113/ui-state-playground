@@ -16,7 +16,8 @@ const usual = {
   'overview.sales': [{ status: 200, fixture: 'orders' }],
   'orders.list': [{ status: 200, fixture: 'orders' }],
   'orders.detail': [{ status: 200, fixture: 'orders' }],
-  'orders.create': [{ status: 201, add: { fixture: 'orders' } }],
+  // Answered by `handle` in config.ts.
+  'orders.create': [{ status: 201 }],
   'orders.update': [{ status: 200, update: { fixture: 'orders' } }],
   'products.list': [{ status: 200, fixture: 'products' }],
   'products.create': [{ status: 201, add: { fixture: 'products' } }],

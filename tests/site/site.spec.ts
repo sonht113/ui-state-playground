@@ -152,6 +152,9 @@ test('demo, tạo đơn: hết hàng lúc gửi thì giữ nguyên form, sửa l
   await press('Tạo đơn')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Đơn #1085')
   await expect(page.getByText('4.941.000')).toBeVisible()
+  // One of six was sold.
+  await page.getByRole('link', { name: 'Sản phẩm' }).click()
+  await expect(page.getByLabel('Tồn kho Màn hình 27 inch')).toHaveText('5')
   expect(problems).toEqual([])
 })
 
