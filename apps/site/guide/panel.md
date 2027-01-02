@@ -53,6 +53,7 @@ Nhóm **Cho màn hình này** liệt kê các API mà màn hình đang mở có 
 
 - Bấm một tình huống để thử. Chỉ API đó đổi, dữ liệu và các API khác giữ nguyên.
 - Bấm lần nữa để về kịch bản trước đó.
+- Chỉ muốn một trang, một bộ lọc hay lúc tìm kiếm bị lỗi? Làm việc đó trong app một lần, ví dụ bấm sang trang 2. Cạnh tên API sẽ có ô chọn: **Mọi lần gọi**, **Chỉ page=2**, **Chỉ page bất kỳ**. Chọn xong rồi bấm tình huống. Giá trị bạn chọn, kể cả từ khóa tìm kiếm, nằm trong kịch bản nên người nhận file chia sẻ cũng thấy.
 - Tình huống đang thử không nằm trong danh sách kịch bản và mất khi bạn chạy cái khác. Muốn giữ thì bấm **Lưu**. Vẫn **Sửa** và **Chia sẻ** được như kịch bản khác.
 - **Thêm, sửa, xóa có thể có ở đây** là phần Playground đoán theo đường dẫn, vì các API này chỉ được gọi khi bạn bấm nút trong app.
 - Màn hình hiện dữ liệu còn lại từ lần mở trước thì có thể chưa gọi API nào. Bấm **Chạy lại** để Playground nhận ra.
@@ -90,7 +91,7 @@ Bấm **Sửa** trong kịch bản đang chạy. Kịch bản có sẵn trong ap
 - **API trả về gì**: mở từng API rồi bấm chọn nhanh **Thành công**, **Lỗi 500**, **Không có quyền 403**, **Không tìm thấy 404**, **Mất mạng**, **Chậm 3 giây**. **Thêm lượt** để lần gọi sau trả về khác lần đầu.
 - **Thành công** ở API thêm, sửa, xóa làm danh sách đổi theo khi app gọi.
 - **Chi tiết** trong từng lượt: tự nhập mã, thời gian chờ, nội dung trả về, chọn danh sách sẽ đổi theo, đổi thứ tự lượt.
-- **Nâng cao** trong từng API: chỉ áp dụng cho một `id`, chọn việc xảy ra khi hết lượt, bỏ API khỏi kịch bản.
+- **Nâng cao** trong từng API: chỉ áp dụng cho một `id` hoặc một query như `page=2`, chọn việc xảy ra khi hết lượt, bỏ API khỏi kịch bản.
 - **Dữ liệu**: sửa thẳng trong bảng, thêm hoặc xóa dòng. Chuyển sang **JSON** khi cần sửa phần lồng nhau.
 - Ô sai báo lỗi ngay bên dưới. App chỉ đổi khi bạn bấm **Áp dụng**.
 - **Bỏ thay đổi** hỏi lại trước khi bỏ những gì bạn đã sửa. Tải lại trang thì mất luôn, không hỏi.

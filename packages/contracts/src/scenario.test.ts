@@ -128,6 +128,29 @@ test('accepts the same endpoint with different params', () => {
   expect(errorsOf(change)).toEqual([])
 })
 
+test('a rule for some requests can stand next to the one for all others', () => {
+  const only = (more: object) => (s: Loose) => s.rules.push({ ...s.rules[0], ...more })
+  expect(errorsOf(only({ query: { page: '2' } }))).toEqual([])
+  expect(errorsOf(only({ query: { q: '*' } }))).toEqual([])
+  // The sample has one for the row 42.
+  const others = { endpoint: 'users.delete', responses: [{ status: 403 }] }
+  expect(errorsOf(only(others))).toEqual([])
+  const twice = (s: Loose) => {
+    only({ query: { page: '2', q: 'a' } })(s)
+    only({ query: { q: 'a', page: '2' } })(s)
+  }
+  expect(errorsOf(twice)).toEqual([
+    {
+      path: 'rules[3]',
+      message: 'Trùng request với rules[2]. Gộp lại hoặc đặt params, query khác nhau.',
+    },
+  ])
+  expect(pathsOf(only({ query: { page: '' } }))).toEqual(['rules[2].query.page'])
+  expect(errorsOf(only({ query: { page: 2 } }))).toEqual([
+    { path: 'rules[2].query.page', message: 'Phải là chuỗi.' },
+  ])
+})
+
 const change = (endpoint: string, response: object) => (s: Loose) =>
   s.rules.push({ endpoint, responses: [response], afterLast: 'repeatLast' })
 const users = { fixture: 'users' }

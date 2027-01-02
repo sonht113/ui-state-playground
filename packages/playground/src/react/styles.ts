@@ -193,7 +193,9 @@ a { color: var(--accent); }
 .page { margin-bottom: 14px; padding-bottom: 2px; border-bottom: 1px solid var(--line); }
 .page > h2 { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
 .page > h2 code { overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 400; }
-.situations h3 { margin: 0 0 4px; font-size: 13px; font-weight: 500; }
+.situations .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; margin-bottom: 2px; }
+.situations h3 { margin: 0; font-size: 13px; font-weight: 500; }
+.situations select { flex: 0 1 auto; min-width: 0; max-width: 55%; min-height: 28px; padding: 2px 6px; font-size: 12px; text-overflow: ellipsis; }
 .page .fold { margin-bottom: 10px; }
 .hint { font-size: 13px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 /* Starts under the name. */

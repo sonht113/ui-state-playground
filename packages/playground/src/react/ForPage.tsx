@@ -15,6 +15,8 @@ type ForPageProps = {
   running: Scenario
   page: string
   apis: PageApis
+  /** What the app sent behind the `?`, by alias. */
+  queries: Readonly<Record<string, readonly string[]>>
   onImport: () => void
 }
 
@@ -22,7 +24,7 @@ type ForPageProps = {
  * Situations for the APIs of the open page. A click tries one without saving it, and another click
  * goes back.
  */
-export function ForPage({ session, running, page, apis, onImport }: ForPageProps) {
+export function ForPage({ session, running, page, apis, queries, onImport }: ForPageProps) {
   const { api, endpoints } = session
   const { called, likely, undeclared } = apis
   const source = originOf(running, session.find, Object.keys(endpoints))
@@ -33,6 +35,7 @@ export function ForPage({ session, running, page, apis, onImport }: ForPageProps
       session={session}
       source={source}
       alias={alias}
+      queries={queries[alias]}
       isOn={(_, { id }) => running.id === id}
       undo={`Bấm để về “${source.name}”`}
       onPick={(_, made, wasOn) => (wasOn ? session.apply(source.id) : session.tryOut(made))}

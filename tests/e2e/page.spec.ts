@@ -67,6 +67,58 @@ test('mỗi trang có gợi ý riêng, kịch bản của trang khác thì gập
   await expect(situation(page, 'Chi tiết thành viên', 'Rỗng')).toHaveCount(0)
 })
 
+test('chỉ một lần gọi bị lỗi: chọn theo query mà app đã gửi, các lần khác vẫn chạy', async ({
+  page,
+  pilot,
+}) => {
+  await openUsers(page, pilot.onUrl)
+  const list = forPage(page).getByRole('group', { name: 'Danh sách thành viên' })
+  const only = list.getByRole('combobox')
+  // The app sent nothing behind the ? yet.
+  await expect(only).toHaveCount(0)
+  const search = page.getByLabel('Tìm theo tên')
+  await search.fill('lan')
+  await expect(total(page)).toHaveText('1 thành viên')
+  await expect(only.locator('option')).toHaveText(['Mọi lần gọi', 'Chỉ q=lan', 'Chỉ q bất kỳ'])
+
+  await only.selectOption('Chỉ q=lan')
+  const missing = list.getByRole('button', { name: 'Không có quyền' })
+  await missing.click()
+  await expect(missing).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('(403)')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Đang thử, chưa lưu' })).toContainText(
+    'Danh sách thành viên, q=lan (Bình thường)',
+  )
+  await search.fill('')
+  await expect(total(page)).toHaveText('2 thành viên')
+  await search.fill('minh')
+  await expect(total(page)).toHaveText('1 thành viên')
+
+  await only.selectOption('Chỉ q bất kỳ')
+  await expect(missing).toHaveAttribute('aria-pressed', 'false')
+  await list.getByRole('button', { name: 'Rỗng' }).click()
+  await expect(total(page)).toHaveText('0 thành viên')
+  await search.fill('')
+  await expect(total(page)).toHaveText('2 thành viên')
+
+  // The editor shows it as in an address, and it can be changed there.
+  await page.getByRole('button', { name: 'Sửa', exact: true }).last().click()
+  const rule = page.locator('details:has(> summary:has-text("users.list"))').last()
+  await expect(rule.locator('summary').first()).toContainText('users.list ?q=*')
+  await rule.locator('summary').first().click()
+  await rule.getByText('Nâng cao').click()
+  const query = rule.getByLabel('Chỉ khi query có')
+  await query.fill('role')
+  await expect(rule.getByText('Ghi tên và giá trị, ví dụ page=2.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Áp dụng' })).toBeDisabled()
+  await query.fill('role=admin')
+  await page.getByRole('button', { name: 'Áp dụng' }).click()
+  await page.getByLabel('Vai trò').selectOption('member')
+  await expect(total(page)).toHaveText('1 thành viên')
+  await page.getByLabel('Vai trò').selectOption('admin')
+  await expect(total(page)).toHaveText('0 thành viên')
+})
+
 test('thử một tình huống: thấy lỗi dù app tự gọi lại, không lưu, bấm lần nữa thì về cũ', async ({
   page,
   pilot,

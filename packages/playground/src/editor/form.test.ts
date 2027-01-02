@@ -47,6 +47,20 @@ test('a form that was not touched gives the same scenario', () => {
   expect(edited(() => {})).toEqual({ ok: true, scenario: { ...scenario, id: 'draft' } })
 })
 
+test('a rule for one page is written as in an address', () => {
+  const limited = { ...scenario, rules: scenario.rules.map((rule) => ({ ...rule })) }
+  const [list] = limited.rules
+  if (!list) throw new Error('bad sample')
+  limited.rules.push({ ...list, query: { page: '2', q: 'a&b' } })
+  const form = toForm(limited, scenario.id)
+  expect(form.rules[2]?.query).toBe('page=2&q=a%26b')
+  expect(checkForm(form, endpoints)).toEqual({ ok: true, scenario: limited })
+  const any = edited(({ list }) => (list.query = ' ?q=* '))
+  expect(any.ok && any.scenario.rules[0]?.query).toEqual({ q: '*' })
+  const cleared = edited(({ list }) => (list.query = ' '))
+  expect(cleared).toEqual({ ok: true, scenario: { ...scenario, id: 'draft' } })
+})
+
 test('the hint can be added, and clearing it leaves nothing behind', () => {
   const hinted: Scenario = { ...scenario, hint: 'Bấm Xóa' }
   expect(edited(({ form }) => (form.hint = ' Bấm Xóa '))).toEqual({
@@ -162,6 +176,18 @@ test.each<[string, Parameters<typeof edited>[0], Record<string, string>]>([
       'rules[0].responses[0].status': 'Thiếu trường bắt buộc.',
       'rules[1].responses[0].status': 'Phải là số.',
       'rules[1].responses[0].delayMs': 'Phải không quá 10000.',
+    },
+  ],
+  [
+    'a query without a value',
+    ({ list, deletes }) => {
+      list.query = 'page'
+      deletes.query = '=2'
+    },
+    {
+      'rules[0].query': expect.stringContaining('ví dụ page=2') as string,
+      'rules[0].query.page': 'Phải dài ít nhất 1 ký tự.',
+      'rules[1].query': expect.stringContaining('ví dụ page=2') as string,
     },
   ],
   [

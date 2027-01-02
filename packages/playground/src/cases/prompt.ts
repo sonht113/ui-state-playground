@@ -121,6 +121,7 @@ Ghi địa chỉ trong app, thay id bằng :id, ví dụ /users/:id. Không đo�
   - thành công
   - Ghép được, ví dụ: 50 dòng, chậm 2 giây
   - Đổi theo lần gọi, ví dụ: lỗi 500 rồi thành công
+- Chỉ một trang, một bộ lọc hoặc lúc tìm kiếm bị khác, còn lần gọi khác vẫn bình thường, thì ghi thêm query. Ví dụ GET /users?page=2: lỗi 500, hoặc GET /users?q=*: chậm 3 giây (từ khóa nào cũng vậy). Có query thì chỉ dùng rỗng, chậm, mất mạng hoặc lỗi. Các trường hợp khác không ghi query.
 - Cần nội dung cụ thể thì viết JSON ở dòng ngay dưới, chỉ ghi các trường cần đổi, tên trường đúng như danh sách API. Với lỗi thì JSON là nội dung lỗi.
 - Không đưa tên, email, số điện thoại của người thật vào JSON.
 - Server từ chối thì ghi mã lỗi mà server sẽ trả về, không cần hệ thống thật. Ví dụ trùng email: lỗi 409. Dữ liệu sai: lỗi 422. Sai mật khẩu: lỗi 401.

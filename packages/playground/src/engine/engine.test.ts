@@ -168,6 +168,56 @@ test('serves several endpoints with their own turns', async () => {
   expect(await send('GET', '/api/users/me')).toEqual({ status: 403 })
 })
 
+test('the rule that says most about a request answers it, wherever it is in the list', async () => {
+  const only = (status: number, limits: object) => ({
+    endpoint: 'users.list',
+    ...limits,
+    responses: [{ status }],
+    afterLast: 'repeatLast',
+  })
+  const { send, remove } = start(
+    withRules(
+      only(500, { query: { page: '2' } }),
+      only(403, { query: { q: '*' } }),
+      only(404, { query: { q: 'an' } }),
+      only(409, { query: { page: '2', q: '*' } }),
+      // The one before it is as good, and was there first.
+      only(410, { query: { status: 'locked' } }),
+      { ...only(423, {}), endpoint: 'users.delete' },
+    ),
+  )
+  const statusOf = async (query: string) => (await send('GET', `/api/users${query}`)).status
+  expect(await statusOf('')).toBe(200)
+  expect(await statusOf('?page=1')).toBe(200)
+  expect(await statusOf('?page=2')).toBe(500)
+  expect(await statusOf('?size=10&page=2')).toBe(500)
+  expect(await statusOf('?page=22')).toBe(200)
+  expect(await statusOf('?q=')).toBe(200)
+  expect(await statusOf('?q=lan')).toBe(403)
+  expect(await statusOf('?q=an')).toBe(404)
+  expect(await statusOf('?q=an&page=2')).toBe(409)
+  expect(await statusOf('?page=2&status=locked')).toBe(500)
+  expect(await statusOf('?status=active&status=locked')).toBe(410)
+  // The same goes for one row: the sample has a rule for 42.
+  expect((await remove()).status).toBe(500)
+  expect((await send('DELETE', '/api/users/7')).status).toBe(423)
+})
+
+test('each rule counts its own requests', async () => {
+  const { send } = start(
+    withRules({
+      endpoint: 'users.list',
+      query: { page: '2' },
+      responses: [{ status: 500, untilAction: true }, { status: 204 }],
+      afterLast: 'repeatLast',
+    }),
+  )
+  const pages = ['?page=1', '?page=2', '?page=1', '?page=2']
+  const got = []
+  for (const page of pages) got.push((await send('GET', `/api/users${page}`)).status)
+  expect(got).toEqual([200, 500, 200, 500])
+})
+
 test('lets the app shape fixture rows, and answers 404 when none fits', async () => {
   const { send, remove, getLog, countRows } = start(
     withRules({

@@ -91,6 +91,17 @@ Phần `API` chỉ ghi API trả về khác bình thường. Các cách ghi dùn
 | `lỗi 500 rồi thành công`         | Lỗi tới khi bấm thử lại, sau đó được |
 | `50 dòng, chậm 2 giây`           | Ghép nhiều ý bằng dấu phẩy           |
 
+Chỉ một trang, một bộ lọc hoặc lúc tìm kiếm khác bình thường thì ghi thêm phần sau dấu `?`. Dấu `*` là giá trị nào cũng được:
+
+```md
+API:
+
+- GET /users?page=2: lỗi 500 rồi thành công
+- GET /users?q=*: chậm 3 giây
+```
+
+Các lần gọi khác vẫn bình thường. Cách này dùng được với rỗng, chậm, mất mạng và lỗi. Muốn đổi số dòng hay nội dung từng dòng thì ghi cho cả API.
+
 Cần nội dung cụ thể thì viết JSON ở dòng dưới, chỉ ghi trường cần đổi:
 
 ```md

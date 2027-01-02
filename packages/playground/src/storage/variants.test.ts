@@ -103,6 +103,36 @@ test('for one API the others answer as before', () => {
   expect(variantOf(scenario, 'empty', api, deletes)).toBeUndefined()
 })
 
+test('for one page of a list the other pages answer as before', () => {
+  const original = { ...scenario, id: 'normal', name: 'Bình thường' }
+  const only = { ...lists, query: { page: '2' } }
+  const failing = variantOf(original, 'error', api, only) as Scenario
+  expect(failing).toMatchObject({
+    id: 'normal-only-page-2-users-list-error',
+    name: 'Lỗi server 500: Danh sách thành viên, page=2 (Bình thường)',
+  })
+  expect(failing.rules.slice(0, 2)).toEqual(original.rules)
+  expect(failing.rules[2]).toMatchObject({ query: { page: '2' }, responses: [{ status: 500 }] })
+  expect(parseScenario(failing, endpoints)).toMatchObject({ ok: true })
+  expect(describeHint(failing, endpoints)).toBe('Mở màn hình có “users.list” (page=2).')
+
+  // Only that page loses its rows.
+  expect(variantOf(original, 'empty', api, only)).toMatchObject({
+    fixtures: { users: [{ id: 42 }], empty: [] },
+    rules: [original.rules[0], original.rules[1], { responses: [{ fixture: 'empty' }] }],
+  })
+  // Made from one that has a rule for the page already.
+  const again = variantOf(failing, 'slow', api, only)
+  expect(again?.rules).toHaveLength(3)
+  expect(again?.rules[2]).toMatchObject({ responses: [{ status: 200, delayMs: 3000 }] })
+
+  const find = (id: string) => [original, failing].find((item) => item.id === id)
+  expect(originOf(failing, find, Object.keys(endpoints))).toBe(original)
+  const any = variantOf(original, 'retry', api, { ...lists, query: { q: '*' } }) as Scenario
+  expect(any.id).toBe('normal-only-q-any-users-list-retry')
+  expect(originOf(any, find, Object.keys(endpoints))).toBe(original)
+})
+
 test('not found is only for an API that names a row, and an empty list only for lists', () => {
   expect(variantOf(scenario, 'missing', api)).toBeUndefined()
   expect(variantOf(scenario, 'missing', api, lists)).toBeUndefined()

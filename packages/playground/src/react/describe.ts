@@ -6,17 +6,18 @@ import {
 } from '@ui-state-playground/contracts'
 import { labelOf } from '../endpoints.ts'
 import type { ApiEndpoint } from '../engine/engine.ts'
+import { describeQuery, toQueryText, type Query } from '../query.ts'
 import { describeStatus, isFailure } from '../status.ts'
 import type { NameProps } from './Name.tsx'
 
 /** From here on a tester notices the wait. */
 const SLOW_MS = 1000
 
-/** An API and the path params it is limited to. */
+/** An API and the requests it is limited to. */
 export const describeApi = (
   endpoints: Endpoints,
   alias: string,
-  params: Record<string, string> = {},
+  { params = {}, query }: { params?: Record<string, string>; query?: Query } = {},
 ): NameProps => ({
   label: endpoints[alias]?.label,
   code: [
@@ -24,6 +25,7 @@ export const describeApi = (
     ...Object.entries(params)
       .filter(([, value]) => value)
       .map((pair) => pair.join('=')),
+    ...(toQueryText(query) ? [`?${toQueryText(query)}`] : []),
   ].join(' '),
 })
 
@@ -55,7 +57,7 @@ function describeParts({ fixtures, rules }: Scenario, endpoints: Endpoints) {
   const apis = rules.map((rule) => {
     const end = rule.afterLast === 'block' ? ', hết lượt thì chặn' : ''
     return {
-      name: describeApi(endpoints, rule.endpoint, rule.params),
+      name: describeApi(endpoints, rule.endpoint, rule),
       text: `${describeTurns(rule.responses)}${end}`,
       content: JSON.stringify(rule),
     }
@@ -98,8 +100,9 @@ export function describeHint(
 
   const nameOf = (alias: string) => {
     const [rule, ...others] = special.filter(({ endpoint }) => endpoint === alias)
-    const params = Object.entries(rule?.params ?? {}).map((pair) => pair.join(' '))
-    const only = !others.length && params.length ? ` (${params.join(', ')})` : ''
+    const limits = Object.entries(rule?.params ?? {}).map((pair) => pair.join(' '))
+    if (rule?.query) limits.push(describeQuery(rule.query))
+    const only = !others.length && limits.length ? ` (${limits.join(', ')})` : ''
     return `“${labelOf(endpoints, alias)}”${only}`
   }
   const say = (start: string, some: string[]) =>

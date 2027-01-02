@@ -33,6 +33,7 @@ import {
 } from '../editor/form.ts'
 import { fullNameOf } from '../endpoints.ts'
 import type { PeopleConfig } from '../fixtures/people.ts'
+import { fromQueryText } from '../query.ts'
 import { describeApi, describeTurns } from './describe.ts'
 import { Field } from './Field.tsx'
 import { Fold } from './Fold.tsx'
@@ -328,9 +329,9 @@ type RuleEditorProps = {
 
 function RuleEditor(props: RuleEditorProps) {
   const { rule, path, errors, endpoints, fixtures, list, onChange, onRemove } = props
-  const { key, endpoint, params, responses, afterLast } = rule
+  const { key, endpoint, params, query, responses, afterLast } = rule
   const names = pathParams(endpoints[endpoint]?.path ?? '')
-  const name = describeApi(endpoints, endpoint, params)
+  const name = describeApi(endpoints, endpoint, { params, query: fromQueryText(query) })
   // rules[1] is also the start of rules[10].
   const broken = errors.some((error) => error.path === path || error.path.startsWith(`${path}.`))
   const inApi = messageAt(errors, path, `${path}.endpoint`)
@@ -358,6 +359,7 @@ function RuleEditor(props: RuleEditorProps) {
               endpoint: target.value,
               // They belong to the path of the API that was left.
               params: {},
+              query: '',
               responses: responses.map((response) => ({ ...response, change: null })),
             })
           }
@@ -455,7 +457,11 @@ function RuleEditor(props: RuleEditorProps) {
 
       <Fold
         title="Nâng cao"
-        broken={!!under(errors, `${path}.params`).length || (!rule.isNew && !!inApi)}
+        broken={
+          !!under(errors, `${path}.params`).length ||
+          !!under(errors, `${path}.query`).length ||
+          (!rule.isNew && !!inApi)
+        }
       >
         {!rule.isNew && api}
         {names.map((name) => (
@@ -475,6 +481,19 @@ function RuleEditor(props: RuleEditorProps) {
             )}
           </Field>
         ))}
+        <Field
+          label="Chỉ khi query có (để trống: mọi lần gọi)"
+          error={under(errors, `${path}.query`)[0]?.message}
+        >
+          {(field) => (
+            <input
+              {...field}
+              placeholder="page=2"
+              value={query}
+              onChange={({ target }) => onChange({ ...rule, query: target.value })}
+            />
+          )}
+        </Field>
         <Field label="Khi hết lượt">
           {(field) => (
             <select

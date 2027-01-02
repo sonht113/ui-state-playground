@@ -173,8 +173,9 @@ export async function startPlayground(given: PlaygroundConfig): Promise<Playgrou
     const pages = createPages(openPage)
     const handle = (request: MockRequest) => {
       const { method, url } = request
-      const call = session.aliasOf(request) ?? `${method} ${withoutIds(new URL(url).pathname)}`
-      pages.note(call, method === 'GET')
+      const { pathname, searchParams } = new URL(url)
+      const call = session.aliasOf(request) ?? `${method} ${withoutIds(pathname)}`
+      pages.note(call, method === 'GET', searchParams)
       return session.handle(request)
     }
     const stopMock = await startMock({

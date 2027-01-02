@@ -96,6 +96,44 @@ responses: [{ status: 403, body: { code: 'FORBIDDEN' } }],
 
 Giá trị trong `params` luôn là chuỗi, vì nó nằm trên đường dẫn.
 
+### Chỉ một trang, một bộ lọc bị lỗi {#query}
+
+Đặt `query`, là phần sau dấu `?` mà app gửi lên. Ví dụ danh sách vẫn xem được, chỉ sang trang 2 mới lỗi:
+
+```ts
+rules: [
+  {
+    endpoint: 'users.list',
+    responses: [{ status: 200, fixture: 'users' }],
+    afterLast: 'repeatLast',
+  },
+  {
+    endpoint: 'users.list',
+    query: { page: '2' },
+    responses: [
+      { status: 500, untilAction: true },
+      { status: 200, fixture: 'users' },
+    ],
+    afterLast: 'repeatLast',
+  },
+]
+```
+
+- `'*'` là giá trị nào cũng được, miễn là có. Ví dụ `query: { q: '*' }` với `delayMs: 3000` thì chỉ lúc tìm kiếm mới chậm.
+- App gửi thêm gì khác cũng không sao. `{ page: '2' }` khớp cả `?page=2&size=20`.
+- Giá trị luôn là chuỗi, và phải đúng từng chữ với giá trị app gửi.
+- `query` chỉ chọn request. Dữ liệu trang 2 có gì vẫn do [`respond`](#api-khong-tra-thang-mot-danh-sach) quyết định.
+
+### Nhiều rule cho một API {#nhieu-rule}
+
+Một API có thể có nhiều rule, khác nhau ở `params` và `query`. Request dùng rule có **nhiều điều kiện khớp nhất**, nên rule riêng cho trang 2 hay cho dòng 42 thắng rule chung, đặt trước hay sau đều được. Bằng nhau thì giá trị cụ thể thắng `'*'`, rồi tới rule viết trước.
+
+Mỗi rule đếm lượt riêng.
+
+::: info Phiên bản
+`query`, và rule riêng đứng cạnh rule chung, có từ bản sau `0.1.0-beta.7`. Bản cũ hơn báo lỗi khi nhập file như vậy.
+:::
+
 ## Thêm, sửa và xóa dữ liệu
 
 Một phản hồi thành công có thể làm danh sách đổi theo, giống server thật:
@@ -215,7 +253,7 @@ Playground kiểm tra kịch bản khi khởi động và nói rõ chỗ sai.
 | `name`            | Tối đa 120 ký tự                                                                |
 | `hint`            | Không bắt buộc, tối đa 300 ký tự                                                |
 | `fixtures`        | Tên bắt đầu bằng chữ thường, tối đa 1000 dòng. Mỗi dòng có `id` không trùng     |
-| `rules`           | 1 đến 200 rule. Hai rule không được khớp cùng một request                       |
+| `rules`           | 1 đến 200 rule. Hai rule của một API phải khác nhau ở `params` hoặc `query`     |
 | `responses`       | 1 đến 10 lượt                                                                   |
 | `status`          | 200 đến 599, hoặc `'networkError'`. 204, 205, 304 và mất mạng không có nội dung |
 | `delayMs`         | 0 đến 10000                                                                     |

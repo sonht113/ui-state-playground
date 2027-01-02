@@ -126,7 +126,10 @@ export function withSpecs(config: AppConfig, specs: readonly Spec[]) {
     rowAt,
     describe: (alias) => words.get(alias),
     complete(scenario, aliases = rules.keys()) {
-      const answered = new Set(scenario.rules.map(({ endpoint }) => endpoint))
+      // A rule for page 2 alone leaves the other pages to the file.
+      const answered = new Set(
+        scenario.rules.filter(({ query }) => !query).map(({ endpoint }) => endpoint),
+      )
       const missing = [...new Set(aliases)].filter((alias) => !answered.has(alias))
       const own = missing.flatMap((alias) => rules.get(alias) ?? [])
       if (!own.length) return scenario

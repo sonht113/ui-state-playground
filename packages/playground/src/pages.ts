@@ -1,6 +1,7 @@
 import { pathSegments, type Endpoint, type Scenario } from '@ui-state-playground/contracts'
 import { createStore } from 'zustand/vanilla'
 import type { AppConfig } from './config.ts'
+import { noteQuery } from './query.ts'
 import { isSame } from './storage/ids.ts'
 
 type Api = Pick<AppConfig['api'], 'prefix' | 'endpoints'>
@@ -14,6 +15,8 @@ type PagesState = {
    * Stays in this tab, because an address may say who or what is being looked at.
    */
   calls: Readonly<Record<string, readonly string[]>>
+  /** What was behind the `?` of each API, such as `page=2`. Stays in this tab as well. */
+  queries: Readonly<Record<string, readonly string[]>>
 }
 
 export type Pages = ReturnType<typeof createPages>
@@ -35,7 +38,7 @@ export const nameOfPage = (page: string) => page.slice(page.indexOf('#') + 1) ||
 
 /** Remembers which APIs each page calls. `where` tells the address of the open page. */
 export function createPages(where: () => string) {
-  const store = createStore<PagesState>(() => ({ page: where(), calls: {} }))
+  const store = createStore<PagesState>(() => ({ page: where(), calls: {}, queries: {} }))
   /** What was read since the person last did something, or since the page was opened. */
   let recent: { call: string; isNew: boolean }[] = []
 
@@ -71,9 +74,12 @@ export function createPages(where: () => string) {
       recent = []
     },
     /** The open page sent a request. */
-    note(call: string, isRead: boolean) {
+    note(call: string, isRead: boolean, query = new URLSearchParams()) {
       look()
-      const { page, calls } = store.getState()
+      const { page, calls, queries } = store.getState()
+      const old = queries[call] ?? []
+      const next = noteQuery(old, query)
+      if (next !== old) store.setState({ queries: { ...queries, [call]: next } })
       const known = calls[page] ?? []
       const isNew = !known.includes(call)
       if (isRead && !recent.some((item) => item.call === call)) recent.push({ call, isNew })

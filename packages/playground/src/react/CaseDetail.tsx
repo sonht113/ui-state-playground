@@ -2,12 +2,13 @@ import type { Scenario } from '@ui-state-playground/contracts'
 import { useState } from 'react'
 import { useStore } from 'zustand'
 import { turn } from '../browser/power.ts'
-import type { CasePlan } from '../cases/compile.ts'
+import { queryOfCall, type CasePlan } from '../cases/compile.ts'
 import { plain, SITUATIONS } from '../cases/outcome.ts'
 import type { CaseApi } from '../cases/parse.ts'
 import { addressOf, isSamePage } from '../cases/place.ts'
 import { labelOf } from '../endpoints.ts'
 import { apisOn, type Pages } from '../pages.ts'
+import { describeQuery, toQueryText } from '../query.ts'
 import type { Session } from '../session.ts'
 import type { CaseItem, CaseResult } from '../storage/files.ts'
 import { toneOf } from './CaseRow.tsx'
@@ -55,12 +56,16 @@ export function CaseDetail(props: CaseDetailProps) {
       ...(called ? [...called.called, ...called.likely] : []),
     ]),
   ]
-  const pick = (alias: string, text: string | undefined) => {
+  /** What the test case says about an API, or about the requests to it with this query. */
+  const isAbout = (api: CasePlan['apis'][number], alias: string, query: string) =>
+    api.alias === alias && toQueryText(queryOfCall(api.call)) === query
+  const pick = (alias: string, query: string, text: string | undefined) => {
     const others = plan.apis
-      .filter((api) => api.alias !== alias)
+      .filter((api) => !isAbout(api, alias, query))
       .map(({ call, text, data }) => ({ call, text, ...(data !== undefined && { data }) }))
     const { method = 'GET', path = '' } = endpoints[alias] ?? {}
-    onChoose(text ? [...others, { call: `${method} ${path}`, text }] : others)
+    const call = `${method} ${path}${query && `?${query}`}`
+    onChoose(text ? [...others, { call, text }] : others)
   }
   const isChanged = !!edit.apis || !!edit.scenario
 
@@ -122,7 +127,10 @@ export function CaseDetail(props: CaseDetailProps) {
           <ul className="answers">
             {plan.apis.map(({ call, alias, text, data }) => (
               <li key={call}>
-                <span title={call}>{alias ? labelOf(endpoints, alias) : call}</span>
+                <span title={call}>
+                  {alias ? labelOf(endpoints, alias) : call}
+                  {alias && queryOfCall(call) && ` (${describeQuery(queryOfCall(call))})`}
+                </span>
                 <span className={`tag ${toneOf(text)}`}>{text || 'thành công'}</span>
                 {data !== undefined && <span className="tag">nội dung riêng</span>}
               </li>
@@ -145,16 +153,28 @@ export function CaseDetail(props: CaseDetailProps) {
             open={state === 'open'}
           >
             {choices.map((alias) => {
-              const text = plan.apis.find((api) => api.alias === alias)?.text ?? ''
+              const own = plan.apis.filter((api) => api.alias === alias)
+              const given = own.map(({ call }) => toQueryText(queryOfCall(call)))
               return (
                 <Situations
                   key={alias}
                   session={session}
                   source={session.presets[0]}
                   alias={alias}
-                  isOn={(kind) => plain(SITUATIONS[kind]) === plain(text)}
+                  queries={[...new Set([...given, ...(visited.queries[alias] ?? [])])].filter(
+                    Boolean,
+                  )}
+                  initial={given[0]}
+                  isOn={(kind, _, query) =>
+                    own.some(
+                      (api) =>
+                        isAbout(api, alias, query) && plain(SITUATIONS[kind]) === plain(api.text),
+                    )
+                  }
                   undo="Bấm để về bình thường"
-                  onPick={(kind, _, wasOn) => pick(alias, wasOn ? undefined : SITUATIONS[kind])}
+                  onPick={(kind, _, wasOn, query) =>
+                    pick(alias, query, wasOn ? undefined : SITUATIONS[kind])
+                  }
                 />
               )
             })}
