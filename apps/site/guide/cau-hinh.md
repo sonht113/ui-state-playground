@@ -56,7 +56,7 @@ me: { method: 'GET', path: '/api/me', label: 'Người đang đăng nhập', ess
 Khi đó mẫu cho **mọi API** như **Lỗi server 500** không đụng tới API này, và panel không gợi ý nó ở mọi màn hình. Muốn thử thì vẫn chọn riêng được trong **Tạo kịch bản**.
 
 ::: info Phiên bản
-`essential` và `openapi` có từ bản sau `0.1.0-beta.7`.
+`essential` và `openapi` có từ bản `0.1.0-beta.8`.
 :::
 
 ## `scenarios`
@@ -105,7 +105,7 @@ startOff: import.meta.env.PROD,
 Khi đang tắt, Playground không đăng ký service worker, không đụng tới request và không nối với Claude. Trên trang chỉ có thêm nút bật.
 
 ::: info Phiên bản
-`startOff` có từ bản sau `0.1.0-beta.7`.
+`startOff` có từ bản `0.1.0-beta.8`.
 :::
 
 ## `build`
