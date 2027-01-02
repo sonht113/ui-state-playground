@@ -166,6 +166,8 @@ responses: [{ status: 200, body: { success: true }, remove: { fixture: 'users' }
 `remove` với status khác 204 có từ bản sau `0.1.0-beta.7`. Bản cũ hơn báo lỗi khi nhập file như vậy.
 :::
 
+`update` cũng dùng được với `POST` khi đường dẫn có tên dòng, ví dụ `POST /api/orders/:id/cancel`. Thêm [`toRow`](#form-gui-len-khac-cau-truc-du-lieu) để nói trường nào đổi.
+
 Muốn thử lưu lỗi rồi thử lại, đặt lượt lỗi trước:
 
 ```ts
@@ -221,6 +223,83 @@ endpoints: {
 
 Nhiều API có thể đọc chung một fixture. Xóa một người ở danh sách thì trang chi tiết cũng không còn người đó.
 
+## API làm nhiều việc hơn {#handle}
+
+`respond` và `toRow` đủ cho hầu hết API. Có API thì không: một lần bấm đổi nhiều dòng, tạo đơn thì trừ tồn kho, tìm kiếm trong nhiều danh sách, tải file. Viết `handle` cho những API đó, giống một hàm trên server:
+
+```ts
+endpoints: {
+  'orders.bulkShip': {
+    method: 'POST',
+    path: '/api/orders/bulk-ship',
+    handle(data, { input }) {
+      const { ids } = input as { ids: number[] }
+      for (const id of ids) data.update('orders', id, { status: 'shipped' })
+      return { shipped: ids.length }
+    },
+  },
+  'search.all': {
+    method: 'GET',
+    path: '/api/search',
+    handle(data, { url }) {
+      const q = url.searchParams.get('q') ?? ''
+      const found = (list: string) =>
+        data.rows<{ id: number; name: string }>(list).filter(({ name }) => name.includes(q))
+      return [...found('products'), ...found('customers')]
+    },
+  },
+}
+```
+
+Trong kịch bản chỉ cần ghi status. `handle` chạy khi lượt đó thành công và không tự ghi `body`, `fixture`, `add`, `update` hay `remove`. Lượt lỗi thì trả lỗi, không chạy gì:
+
+```ts
+{
+  endpoint: 'orders.bulkShip',
+  responses: [{ status: 500, untilAction: true }, { status: 200 }],
+  afterLast: 'repeatLast',
+}
+```
+
+`data` là dữ liệu của kịch bản đang chạy. Đổi ở đây thì mọi màn hình thấy, bấm **Chạy lại** thì về như đầu.
+
+| Hàm                              | Việc xảy ra                                                              |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| `data.rows('orders')`            | Mọi dòng, là bản sao                                                     |
+| `data.find('orders', id)`        | Một dòng, không có thì `undefined`. `id` nhận cả chuỗi từ đường dẫn      |
+| `data.add('orders', {…})`        | Thêm dòng và trả về dòng đó. Không có `id` thì tự đặt `id` mới           |
+| `data.update('orders', id, {…})` | Sửa các trường này, trả về dòng đã sửa. Không có dòng đó thì `undefined` |
+| `data.remove('orders', id)`      | Xóa dòng, trả về `false` khi không có dòng đó                            |
+
+Tham số thứ hai có `url`, `params` và `input`. `input` là nội dung app gửi lên: JSON, hoặc các ô của form, kể cả file.
+
+Trả về gì thì app nhận JSON đó. Cần thứ khác thì trả về một `Response`:
+
+```ts
+// Không tìm thấy
+return Response.json({ code: 'NOT_FOUND' }, { status: 404 })
+// File để tải về
+return new Response(csv, { headers: { 'content-type': 'text/csv' } })
+```
+
+Không trả về gì thì `GET` nhận 404, các method khác nhận phản hồi không có nội dung.
+
+::: info Phiên bản
+`handle`, và `update` với `POST`, có từ bản sau `0.1.0-beta.7`.
+:::
+
+## Kiểu TypeScript {#kieu}
+
+Khai báo kiểu để editor nhắc tên trường và báo chỗ sai khi đang gõ:
+
+```ts
+import type { Scenario } from '@ui-state-playground/core'
+
+export const scenarios: Scenario[] = [
+  // …
+]
+```
+
 ## Chỉ cho tester phải làm gì
 
 Chọn **Không có quyền xóa** xong thì màn hình chưa đổi gì, phải bấm xóa mới thấy lỗi. Ghi việc cần làm vào `hint`, panel hiện nó ngay dưới tên kịch bản, ở dòng **Làm gì để thấy**:
@@ -260,5 +339,5 @@ Playground kiểm tra kịch bản khi khởi động và nói rõ chỗ sai.
 | `untilAction`     | `true` để giữ lượt này tới khi người dùng bấm hoặc gõ trong app                 |
 | `body`, `fixture` | Chỉ dùng một trong hai                                                          |
 | `add`             | Chỉ cho API `POST` trả 2xx                                                      |
-| `update`          | Chỉ cho API `PUT`, `PATCH` trả 2xx, đường dẫn có tham số                        |
+| `update`          | Chỉ cho API `PUT`, `PATCH`, `POST` trả 2xx, đường dẫn có tham số                |
 | `remove`          | Chỉ cho API `DELETE` trả 2xx. Có `id` thì phải trùng giá trị trong `params`     |

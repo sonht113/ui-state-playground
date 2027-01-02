@@ -26,7 +26,7 @@ test('a file holds the data from before any request and reads back the same', as
 })
 
 test('leaves out the spaces when only that keeps the file within the limit', async () => {
-  const rows = Array.from({ length: 1000 }, (_, id) => ({ id, list: Array(300).fill(1) }))
+  const rows = Array.from({ length: 1000 }, (_, id) => ({ id, list: Array(600).fill(1) }))
   const large: Scenario = {
     ...scenario,
     fixtures: { users: rows },
@@ -38,7 +38,7 @@ test('leaves out the spaces when only that keeps the file within the limit', asy
 })
 
 test.each([
-  ['File lớn hơn 1 MiB.', 'x'.repeat(SCENARIO_LIMITS.fileBytes + 1)],
+  ['File lớn hơn 5 MB.', 'x'.repeat(SCENARIO_LIMITS.fileBytes + 1)],
   ['không phải JSON', '{'],
 ])('refuses a file: %s', async (message, text) => {
   const result = await readScenarioFile(file(text), endpoints)

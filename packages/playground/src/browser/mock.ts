@@ -199,11 +199,12 @@ export async function startMock(options: {
     http.all(`${options.baseUrl}*`, async ({ request }) => {
       try {
         const { method, url } = request
-        const { status, body } = await options.handle({
+        const { status, body, response } = await options.handle({
           method,
           url,
-          readBody: () => readBody(request),
+          readBody: (withFiles) => readBody(request, withFiles),
         })
+        if (response) return response
         if (status === NETWORK_ERROR) return HttpResponse.error()
         return body === undefined
           ? new HttpResponse(null, { status })

@@ -1,8 +1,15 @@
 import { z } from 'zod'
-import { pathParams, type Endpoints, type Method } from './endpoints.ts'
+import {
+  pathParams,
+  pathSegments,
+  type Endpoint,
+  type Endpoints,
+  type Method,
+} from './endpoints.ts'
 
 export const SCENARIO_LIMITS = {
-  fileBytes: 1024 * 1024,
+  /** A few lists of 1000 rows each. */
+  fileBytes: 5 * 1024 * 1024,
   /** One for each API of a large backend. */
   rules: 200,
   responses: 10,
@@ -57,7 +64,7 @@ const Rule = z.strictObject({
 export type Status = z.infer<typeof ScenarioResponse>['status']
 export const NO_BODY_STATUSES: readonly Status[] = [204, 205, 304, NETWORK_ERROR]
 
-type ChangeKind = 'add' | 'update' | 'remove'
+export type ChangeKind = 'add' | 'update' | 'remove'
 
 const isSuccess = (status: Status) => typeof status === 'number' && status >= 200 && status < 300
 const CHANGES: Record<
@@ -70,9 +77,9 @@ const CHANGES: Record<
     message: 'Chỉ dùng được với phản hồi thành công (2xx) của endpoint POST.',
   },
   update: {
-    methods: ['PUT', 'PATCH'],
+    methods: ['PUT', 'PATCH', 'POST'],
     fits: isSuccess,
-    message: 'Chỉ dùng được với phản hồi thành công (2xx) của endpoint PUT hoặc PATCH.',
+    message: 'Chỉ dùng được với phản hồi thành công (2xx) của endpoint PUT, PATCH hoặc POST.',
   },
   remove: {
     methods: ['DELETE'],
@@ -82,9 +89,18 @@ const CHANGES: Record<
 }
 const CHANGE_KINDS = Object.keys(CHANGES) as ChangeKind[]
 
-/** How requests with this method can change the rows. */
-export const changeOf = (method: Method | undefined) =>
-  CHANGE_KINDS.find((kind) => method && CHANGES[kind].methods.includes(method))
+/**
+ * How requests to this API most likely change the rows. `POST /orders/:id/cancel` is about a row
+ * that is there already, unless `/orders/:id/…` is a list of its own.
+ */
+export function changeOf({ method, path }: Endpoint, endpoints: Endpoints): ChangeKind | undefined {
+  const isAction =
+    method === 'POST' &&
+    pathParams(path).length > 0 &&
+    !pathSegments(path).at(-1)?.startsWith(':') &&
+    !Object.values(endpoints).some((other) => other.method === 'GET' && other.path === path)
+  return isAction ? 'update' : CHANGE_KINDS.find((kind) => CHANGES[kind].methods.includes(method))
+}
 
 export const ScenarioId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
 
@@ -104,6 +120,19 @@ const ScenarioShape = z.strictObject({
 export type FixtureRow = z.infer<typeof FixtureRow>
 export type ScenarioResponse = z.infer<typeof ScenarioResponse>
 export type Scenario = z.infer<typeof ScenarioShape>
+
+type Written = z.input<typeof ScenarioShape>
+type WrittenRule = Written['rules'][number]
+type ResponseInput = Omit<WrittenRule['responses'][number], 'body'> & { body?: unknown }
+type RuleInput = Omit<WrittenRule, 'responses'> & { responses: readonly ResponseInput[] }
+/**
+ * As a developer writes it. Rows and bodies may be of any type that the app has. What is in them is
+ * checked when it is used.
+ */
+export type ScenarioInput = Omit<Written, 'fixtures' | 'rules'> & {
+  fixtures: Readonly<Record<string, readonly { id: z.infer<typeof RowId> }[]>>
+  rules: readonly RuleInput[]
+}
 
 type Rule = Scenario['rules'][number]
 const conditionsOf = ({ params, query }: Rule) => [
@@ -283,7 +312,7 @@ export function parseScenario(input: unknown, endpoints: Endpoints): ScenarioRes
 export function parseScenarioFile(text: string, endpoints: Endpoints): ScenarioResult {
   const fail = (message: string): ScenarioResult => ({ ok: false, errors: [{ path: '', message }] })
   if (new TextEncoder().encode(text).length > SCENARIO_LIMITS.fileBytes) {
-    return fail('File lớn hơn 1 MiB.')
+    return fail('File lớn hơn 5 MB.')
   }
   let input: unknown
   try {

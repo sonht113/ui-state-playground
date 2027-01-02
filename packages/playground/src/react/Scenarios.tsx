@@ -1,6 +1,7 @@
 import type { Scenario } from '@ui-state-playground/contracts'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useStore } from 'zustand'
+import { queryChoices, rowChoices } from '../limits.ts'
 import { apisOn, changedApis, type Pages } from '../pages.ts'
 import type { Session } from '../session.ts'
 import { copyOf } from '../storage/ids.ts'
@@ -322,7 +323,10 @@ export function Scenarios({
         running={scenario}
         page={visited.page}
         apis={apis}
-        queries={visited.queries}
+        limitsOf={(alias) => [
+          ...queryChoices(visited.queries[alias]),
+          ...rowChoices(session.endpoints[alias]?.path ?? '', visited.rows),
+        ]}
         onImport={onImport}
       />
       {isTrial && showGroup('Đang thử, chưa lưu', [scenario])}

@@ -325,3 +325,60 @@ test.each([
     message: expect.stringContaining(message) as string,
   })
 })
+
+const status = { ...text, enum: ['pending', 'shipped', 'cancelled'] }
+const orderFile = () => {
+  const order = { type: 'object', properties: { id: number, status, note: text } }
+  const act = (request: object | undefined, answer: object, code = 200) => ({
+    ...(request && { requestBody: json({ type: 'object', properties: request }) }),
+    responses: { [code]: json(answer) },
+  })
+  return fileWith({
+    '/api/orders': { get: { responses: { 200: json({ type: 'array', items: order }) } } },
+    '/api/orders/{id}': { get: { responses: { 200: json(order) } } },
+    '/api/orders/{id}/status': { patch: act({ to: status, reason: text }, order) },
+    '/api/orders/{id}/cancel': {
+      post: act(undefined, { type: 'object', properties: { ok: text } }),
+    },
+    '/api/orders/{id}/decision': { post: act({ result: status }, order) },
+    '/api/orders/{id}/print': { post: act({ copies: number }, order) },
+    '/api/orders/{id}/notes': {
+      get: { responses: { 200: json(listOf({ id: number, body: text })) } },
+      post: act({ body: text }, { type: 'object', properties: { id: number, body: text } }, 201),
+    },
+  })
+}
+
+test('an action of an API file changes the row it is about', async () => {
+  const session = appWith([read(orderFile())])
+  const statusOf = async (id: number) =>
+    ((await call(session, 'GET', `/api/orders/${id}`)).body as { status: string }).status
+  // More than once: what was sent before must not count as a field of the order.
+  for (const to of ['shipped', 'pending', 'shipped']) {
+    const { body } = await call(session, 'PATCH', '/api/orders/1/status', { to, reason: 'x' })
+    expect(body).toMatchObject({ id: 1, status: to })
+    expect(await statusOf(1)).toBe(to)
+  }
+  const cancelled = await call(session, 'POST', '/api/orders/1/cancel')
+  expect(cancelled.status).toBe(200)
+  expect(cancelled.body).toHaveProperty('ok')
+  expect(await statusOf(1)).toBe('cancelled')
+  const decided = await call(session, 'POST', '/api/orders/1/decision', { result: 'pending' })
+  expect(decided.body).toMatchObject({ id: 1, status: 'pending' })
+  expect(await statusOf(1)).toBe('pending')
+  // The field itself was sent, which says more than the name of the address.
+  await call(session, 'POST', '/api/orders/1/cancel', { status: 'shipped' })
+  expect(await statusOf(1)).toBe('shipped')
+  expect((await call(session, 'POST', '/api/orders/99/cancel')).status).toBe(404)
+})
+
+test('an address that only looks like an action changes nothing', async () => {
+  const session = appWith([read(orderFile())])
+  const before = (await call(session, 'GET', '/api/orders')).body
+  expect((await call(session, 'POST', '/api/orders/1/print', { copies: 2 })).status).toBe(200)
+  // A list of its own gets the new row.
+  await call(session, 'POST', '/api/orders/1/notes', { body: 'Gọi trước' })
+  const notes = (await call(session, 'GET', '/api/orders/1/notes')).body
+  expect(notes).toContainEqual(expect.objectContaining({ body: 'Gọi trước' }))
+  expect((await call(session, 'GET', '/api/orders')).body).toEqual(before)
+})

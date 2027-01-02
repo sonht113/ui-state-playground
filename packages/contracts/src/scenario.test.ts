@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { assertEndpoints, type Endpoints } from './endpoints.ts'
-import { parseScenario, parseScenarioFile } from './scenario.ts'
+import { assertEndpoints, type Endpoint, type Endpoints } from './endpoints.ts'
+import { changeOf, parseScenario, parseScenarioFile } from './scenario.ts'
 
 const endpoints: Endpoints = {
   'users.list': { method: 'GET', path: '/api/users' },
@@ -188,6 +188,28 @@ test('accepts responses that add, update and remove any row', () => {
   expect(errorsOf(valid)).toEqual([])
 })
 
+test('knows what a request most likely does to the rows', () => {
+  const of = (method: string, path: string) =>
+    changeOf({ method, path } as Endpoint, {
+      ...endpoints,
+      'teams.members': { method: 'GET', path: '/api/teams/:id/members' },
+    })
+  expect(of('GET', '/api/users')).toBeUndefined()
+  expect(of('POST', '/api/users')).toBe('add')
+  expect(of('PATCH', '/api/users/:id')).toBe('update')
+  expect(of('DELETE', '/api/users/:id')).toBe('remove')
+  // An order that is cancelled is there already. A new member goes to a list of its own.
+  expect(of('POST', '/api/orders/:id/cancel')).toBe('update')
+  expect(of('POST', '/api/teams/:id/members')).toBe('add')
+})
+
+test('a POST may change the row that its path names', () => {
+  const lock = { 'users.lock': { method: 'POST', path: '/api/users/:id/lock' } } as const
+  const scenario = JSON.parse(sampleText)
+  change('users.lock', { status: 200, update: users })(scenario)
+  expect(parseScenario(scenario, { ...endpoints, ...lock }).ok).toBe(true)
+})
+
 test('a response that removes a row can have a body', () => {
   const success = { status: 200, body: { success: true }, remove: users }
   const valid = (s: Loose) => {
@@ -232,7 +254,7 @@ test('rejects unreadable, oversized and deeply nested files without throwing', (
   expect(messageOf('{')).toBe('File không phải JSON hợp lệ.')
   expect(messageOf('null')).toBe('Phải là một object.')
   // Three bytes per character, so counting characters would let it through.
-  expect(messageOf(`"${'ệ'.repeat(400_000)}"`)).toBe('File lớn hơn 1 MiB.')
+  expect(messageOf(`"${'ệ'.repeat(1_800_000)}"`)).toBe('File lớn hơn 5 MB.')
   const deep = `${'['.repeat(200_000)}${']'.repeat(200_000)}`
   expect(messageOf(sampleText.replace('{ "code": "DELETE_FAILED" }', deep))).toBe(
     'Dữ liệu lồng nhau quá sâu.',

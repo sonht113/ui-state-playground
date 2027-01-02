@@ -6,7 +6,7 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ## [Chưa phát hành]
 
-File kịch bản có `untilAction`, có `query`, có rule riêng đứng cạnh rule chung của cùng một API, hoặc có `remove` với status khác 204, chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
+File kịch bản có `untilAction`, có `query`, có rule riêng đứng cạnh rule chung của cùng một API, có `update` cho API `POST`, hoặc có `remove` với status khác 204, chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
 
 ### Thêm
 
@@ -15,6 +15,11 @@ File kịch bản có `untilAction`, có `query`, có rule riêng đứng cạnh
 - `core`: nhóm **Cho màn hình này** trong panel. Panel nhận ra màn hình đang mở gọi API nào và có sẵn tình huống cho từng API: rỗng, chậm, mất mạng, lỗi 500, lỗi rồi được, không có quyền, không tìm thấy. Bấm để thử mà không phải lưu, bấm lần nữa để về cũ, bấm **Lưu** để giữ lại.
 - `core`: `query` trong rule để chỉ một trang, một bộ lọc hoặc lúc tìm kiếm trả về khác, các lần gọi còn lại vẫn bình thường. Trong panel, app gọi `?page=2` rồi thì cạnh tên API có ô chọn **Chỉ page=2**. Test case ghi được `GET /users?page=2: lỗi 500`.
 - `core`: một API có được rule chung và rule riêng cho một dòng hay một query trong cùng kịch bản. Rule riêng thắng. Trước đây hai rule như vậy bị báo trùng.
+- `core`: `handle` trong khai báo API, cho API mà `respond` và `toRow` không làm được: một request đổi nhiều dòng hoặc nhiều danh sách, câu trả lời tính từ nội dung app gửi lên, tải file, tải ảnh lên.
+- `core`: trong panel, mở một dòng rồi thì chọn được **Chỉ id=42** để riêng dòng đó bị lỗi.
+- `core`: `update` dùng được với `POST` khi đường dẫn có tên dòng, ví dụ `POST /orders/:id/cancel`.
+- `core`: với file API, `PATCH /orders/:id/status` gửi `{ "to": "shipped" }` và `POST /orders/:id/cancel` đổi đúng trạng thái của đơn. Trước đây app nhận thành công mà dữ liệu không đổi.
+- `core`: kiểu `Scenario` và `MockData` cho TypeScript.
 - `core`: công tắc **Dữ liệu giả** ở đầu panel. Tắt thì tab đó dùng API thật, bật lại bằng nút ở góc dưới. Mỗi tab bật tắt riêng.
 - `core`: `startOff` để app mở lên dùng API thật, ai cần dữ liệu giả thì tự bật. Nên khai báo cho bản dev mà cả team dùng chung.
 - `core`: không bật được dữ liệu giả, ví dụ trang không phải HTTPS, thì có khung nêu lý do và nút **Dùng API thật**. Trước đây trang có thể trắng mà không báo gì.
@@ -31,11 +36,13 @@ File kịch bản có `untilAction`, có `query`, có rule riêng đứng cạnh
 
 - `core`: `api.endpoints` và `scenarios` không còn bắt buộc.
 - `core`: một kịch bản có tối đa 200 rule, trước đây là 50.
+- `core`: file kịch bản tối đa 5 MB, trước đây là 1 MB.
 - `core`: kịch bản không làm màn hình đang mở thay đổi được gom vào **Kịch bản cho màn hình khác**, ở cuối danh sách.
 
 ### Sửa
 
 - `core`: app có đường dẫn dạng `/#/users` thì nội dung báo lỗi ghi đúng màn hình. Trước đây chỉ có phần trước dấu `#`.
+- `core`: code trong config bị lỗi thì **Nhật ký** và nội dung báo lỗi ghi rõ `lỗi trong config`, Console ghi API nào. Trước đây app chỉ nhận 500 nên dễ tưởng app sai.
 
 ## [0.1.0-beta.7] - 2026-12-30
 

@@ -119,6 +119,35 @@ test('chỉ một lần gọi bị lỗi: chọn theo query mà app đã gửi, 
   await expect(total(page)).toHaveText('0 thành viên')
 })
 
+test('chỉ một dòng bị lỗi: dòng vừa mở chọn được cho mọi API của nó', async ({ page, pilot }) => {
+  // Wide enough for the panel to cover nothing.
+  await page.setViewportSize({ width: 1800, height: 900 })
+  await openUsers(page, pilot.onUrl)
+  await link(page, 'Minh Anh').click()
+  const detail = forPage(page).getByRole('group', { name: 'Chi tiết thành viên' })
+  const only = detail.getByRole('combobox')
+  await expect(only.locator('option')).toHaveText(['Mọi lần gọi', 'Chỉ id=7'])
+  await only.selectOption('Chỉ id=7')
+  await detail.getByRole('button', { name: 'Không tìm thấy' }).click()
+  await expect(page.getByText('HTTP 404')).toBeVisible()
+  await page.goBack()
+  await link(page, 'Lan Hương').click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Lan Hương')
+
+  // Nobody has deleted anything yet, and still these rows can be chosen.
+  await forPage(page).getByText('Thêm, sửa, xóa có thể có ở đây').click()
+  const remove = forPage(page).getByRole('group', { name: 'Xóa thành viên' })
+  await expect(remove.locator('option')).toHaveText(['Mọi lần gọi', 'Chỉ id=7', 'Chỉ id=42'])
+  await remove.getByRole('combobox').selectOption('Chỉ id=42')
+  await remove.getByRole('button', { name: 'Không có quyền' }).click()
+  await expectRunning(page, 'normal-only-id-42-users-delete-forbidden')
+  await link(page, 'Thành viên').click()
+  await page.getByRole('button', { name: 'Xóa Lan Hương', exact: true }).click()
+  await expect(page.getByText('(403)')).toBeVisible()
+  await page.getByRole('button', { name: 'Xóa Minh Anh', exact: true }).click()
+  await expect(total(page)).toHaveText('1 thành viên')
+})
+
 test('thử một tình huống: thấy lỗi dù app tự gọi lại, không lưu, bấm lần nữa thì về cũ', async ({
   page,
   pilot,

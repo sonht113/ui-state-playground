@@ -53,7 +53,8 @@ Nhóm **Cho màn hình này** liệt kê các API mà màn hình đang mở có 
 
 - Bấm một tình huống để thử. Chỉ API đó đổi, dữ liệu và các API khác giữ nguyên.
 - Bấm lần nữa để về kịch bản trước đó.
-- Chỉ muốn một trang, một bộ lọc hay lúc tìm kiếm bị lỗi? Làm việc đó trong app một lần, ví dụ bấm sang trang 2. Cạnh tên API sẽ có ô chọn: **Mọi lần gọi**, **Chỉ page=2**, **Chỉ page bất kỳ**. Chọn xong rồi bấm tình huống. Giá trị bạn chọn, kể cả từ khóa tìm kiếm, nằm trong kịch bản nên người nhận file chia sẻ cũng thấy.
+- Chỉ muốn một trang, một bộ lọc hay lúc tìm kiếm bị lỗi? Làm việc đó trong app một lần, ví dụ bấm sang trang 2. Cạnh tên API sẽ có ô chọn: **Mọi lần gọi**, **Chỉ page=2**, **Chỉ page bất kỳ**. Chọn xong rồi bấm tình huống. Phần mà lần gọi nào cũng giống nhau thì không hiện. Giá trị bạn chọn, kể cả từ khóa tìm kiếm, nằm trong kịch bản nên người nhận file chia sẻ cũng thấy.
+- Chỉ muốn một dòng bị lỗi? Mở dòng đó trong app trước, ví dụ đơn 42. Ô chọn cạnh API xem, sửa, xóa đơn có thêm **Chỉ id=42**.
 - Tình huống đang thử không nằm trong danh sách kịch bản và mất khi bạn chạy cái khác. Muốn giữ thì bấm **Lưu**. Vẫn **Sửa** và **Chia sẻ** được như kịch bản khác.
 - **Thêm, sửa, xóa có thể có ở đây** là phần Playground đoán theo đường dẫn, vì các API này chỉ được gọi khi bạn bấm nút trong app.
 - Màn hình hiện dữ liệu còn lại từ lần mở trước thì có thể chưa gọi API nào. Bấm **Chạy lại** để Playground nhận ra.
@@ -109,5 +110,6 @@ Mục **Nhật ký** ghi từng lượt gọi API, mới nhất ở trên: gọi
 | `501, ngoài kịch bản`    | API đã khai báo nhưng kịch bản không có rule khớp. Bấm **Sửa** rồi **Thêm API** |
 | `501, đã hết lượt`       | Rule đặt `block` và app gọi thêm một lần                                        |
 | `501, API chưa khai báo` | [Nhập file API](./file-api), hoặc dev thêm API vào `endpoints` trong config     |
+| `500, lỗi trong config`  | Code dev viết cho Playground bị lỗi, app không sai. Gửi dev xem Console         |
 | `mất mạng`               | Kịch bản cho request này hỏng, không có mã trả về                               |
 | `đã hủy`                 | App bỏ request, hoặc bạn đổi kịch bản khi nó đang chờ                           |

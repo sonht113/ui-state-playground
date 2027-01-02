@@ -6,7 +6,7 @@ import {
 } from '@ui-state-playground/contracts'
 import { labelOf } from '../endpoints.ts'
 import type { ApiEndpoint } from '../engine/engine.ts'
-import { describeQuery, toQueryText, type Query } from '../query.ts'
+import { describeQuery, toQueryText, type Query } from '../limits.ts'
 import { describeStatus, isFailure } from '../status.ts'
 import type { NameProps } from './Name.tsx'
 

@@ -8,6 +8,7 @@ import { leaveNotice } from './browser/notice.ts'
 import { isOn } from './browser/power.ts'
 import { NORMAL, type AppConfig, type PlaygroundConfig } from './config.ts'
 import type { MockRequest } from './engine/engine.ts'
+import { placeOf } from './limits.ts'
 import { createPages, withoutIds } from './pages.ts'
 import { mountFailure, mountOff, mountPanel } from './react/mount.ts'
 import { createSession } from './session.ts'
@@ -15,7 +16,8 @@ import { withSpecs, type Defaults } from './spec/defaults.ts'
 import { openFiles, type ApiFile } from './storage/files.ts'
 import { createLibrary } from './storage/library.ts'
 
-export type { ApiEndpoint } from './engine/engine.ts'
+export type { ScenarioInput as Scenario } from '@ui-state-playground/contracts'
+export type { ApiEndpoint, MockData } from './engine/engine.ts'
 export type { BacklogConfig } from './backlog.ts'
 export type { PlaygroundConfig } from './config.ts'
 export type { PeopleConfig, Person } from './fixtures/people.ts'
@@ -174,8 +176,13 @@ export async function startPlayground(given: PlaygroundConfig): Promise<Playgrou
     const handle = (request: MockRequest) => {
       const { method, url } = request
       const { pathname, searchParams } = new URL(url)
-      const call = session.aliasOf(request) ?? `${method} ${withoutIds(pathname)}`
-      pages.note(call, method === 'GET', searchParams)
+      const { alias, params } = session.match(request) ?? {}
+      const place = placeOf(session.endpoints[alias ?? '']?.path ?? '')
+      const id = [...(params?.values() ?? [])].at(-1)
+      pages.note(alias ?? `${method} ${withoutIds(pathname)}`, method === 'GET', {
+        query: searchParams,
+        row: place && id !== undefined ? { place, id } : undefined,
+      })
       return session.handle(request)
     }
     const stopMock = await startMock({
