@@ -153,3 +153,20 @@ test('reads an answer that came in parts, with or without their fences', () => {
     'TC-2',
   ])
 })
+
+test('an API may be limited to what is behind the ?', () => {
+  const [test] = read(
+    `## TC-1: Trang 2
+Bước:
+1. Mở
+API:
+- GET /users?page=2: lỗi 500
+- GET /users?q=*: chậm 3 giây
+- GET /users?q=lan hương&page={page} → rỗng`,
+  )
+  expect(test?.apis).toEqual([
+    { call: 'GET /users?page=2', text: 'lỗi 500' },
+    { call: 'GET /users?q=*', text: 'chậm 3 giây' },
+    { call: 'GET /users?q=lan hương&page={page}', text: 'rỗng' },
+  ])
+})

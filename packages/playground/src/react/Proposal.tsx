@@ -56,8 +56,9 @@ function Preview({ scenario, endpoints }: Pick<ProposalProps, 'scenario' | 'endp
           <Name label="Dữ liệu" code={name} />: {rows.length} dòng
         </li>
       ))}
-      {scenario.rules.map(({ endpoint, params, responses, afterLast }) => {
-        const name = describeApi(endpoints, endpoint, params)
+      {scenario.rules.map((rule) => {
+        const { endpoint, responses, afterLast } = rule
+        const name = describeApi(endpoints, endpoint, rule)
         return (
           <li key={name.code}>
             <Name {...name} />: {describeTurns(responses)}

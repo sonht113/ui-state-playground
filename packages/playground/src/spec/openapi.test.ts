@@ -95,6 +95,21 @@ test('an app without anything declared works from the file alone', async () => {
   expect(after.items).toContainEqual(expect.objectContaining({ name: 'Người mới', role: 'owner' }))
 })
 
+test('a scenario about one page leaves the other pages to the file', async () => {
+  const failing = {
+    endpoint: 'users.list',
+    query: { page: '2' },
+    responses: [{ status: 500 }],
+    afterLast: 'repeatLast',
+  }
+  const session = appWith([read(pilotApi())], { scenarios: [{ ...NORMAL, rules: [failing] }] })
+  const statuses = []
+  for (const page of [1, 2, 3]) {
+    statuses.push((await call(session, 'GET', `/api/users?page=${page}`)).status)
+  }
+  expect(statuses).toEqual([200, 500, 200])
+})
+
 test('gives the same data every time', () => {
   const [a, b] = [read(pilotApi()), read(pilotApi())]
   expect(a.rowAt('/api/users', 7)).toEqual(b.rowAt('/api/users', 7))

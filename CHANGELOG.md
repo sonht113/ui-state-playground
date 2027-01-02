@@ -6,13 +6,15 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang
 
 ## [Chưa phát hành]
 
-File kịch bản có `untilAction`, hoặc có `remove` với status khác 204, chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
+File kịch bản có `untilAction`, có `query`, có rule riêng đứng cạnh rule chung của cùng một API, hoặc có `remove` với status khác 204, chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
 
 ### Thêm
 
 - `core`: nhập file API trong panel. Dev gửi file OpenAPI 3 dạng JSON, QC bấm **Nhập file** là mọi API trong đó có dữ liệu mẫu đúng kiểu. Nhập bản mới cùng tên thì thay bản cũ, panel cho xem trước API nào mới, đổi hoặc bị bỏ. Dev cũng đưa được file vào `api.openapi` cho cả team.
 - `core`: mục **Test case** trong panel. Dán các dòng trong sheet, sao chép câu lệnh cho một AI bất kỳ, dán câu trả lời vào. AI trả thiếu thì panel báo thiếu cái nào và sao chép được câu lệnh cho phần còn lại. Bấm từng test case thì app hiện đúng tình huống, ghi **Đạt** hoặc **Không đạt**, rồi sao chép kết quả về sheet. Dev đưa sẵn được test case bằng `testCases`.
 - `core`: nhóm **Cho màn hình này** trong panel. Panel nhận ra màn hình đang mở gọi API nào và có sẵn tình huống cho từng API: rỗng, chậm, mất mạng, lỗi 500, lỗi rồi được, không có quyền, không tìm thấy. Bấm để thử mà không phải lưu, bấm lần nữa để về cũ, bấm **Lưu** để giữ lại.
+- `core`: `query` trong rule để chỉ một trang, một bộ lọc hoặc lúc tìm kiếm trả về khác, các lần gọi còn lại vẫn bình thường. Trong panel, app gọi `?page=2` rồi thì cạnh tên API có ô chọn **Chỉ page=2**. Test case ghi được `GET /users?page=2: lỗi 500`.
+- `core`: một API có được rule chung và rule riêng cho một dòng hay một query trong cùng kịch bản. Rule riêng thắng. Trước đây hai rule như vậy bị báo trùng.
 - `core`: công tắc **Dữ liệu giả** ở đầu panel. Tắt thì tab đó dùng API thật, bật lại bằng nút ở góc dưới. Mỗi tab bật tắt riêng.
 - `core`: `startOff` để app mở lên dùng API thật, ai cần dữ liệu giả thì tự bật. Nên khai báo cho bản dev mà cả team dùng chung.
 - `core`: không bật được dữ liệu giả, ví dụ trang không phải HTTPS, thì có khung nêu lý do và nút **Dùng API thật**. Trước đây trang có thể trắng mà không báo gì.

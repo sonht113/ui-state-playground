@@ -9,6 +9,7 @@ import {
   type ScenarioResponse,
   type ScenarioResult,
 } from '@ui-state-playground/contracts'
+import { fromQueryText, toQueryText } from '../query.ts'
 import { findJsonError } from './json.ts'
 
 /** What the person typed, kept as text so that half-finished input is not lost. */
@@ -34,6 +35,8 @@ export type RuleForm = {
   endpoint: string
   /** An empty value matches any request. */
   params: Record<string, string>
+  /** As in an address, for example `page=2`. Empty matches any request. */
+  query: string
   responses: ResponseForm[]
   afterLast: Scenario['rules'][number]['afterLast']
 }
@@ -72,6 +75,7 @@ export const newRule = (endpoint: string): RuleForm => ({
   isNew: true,
   endpoint,
   params: {},
+  query: '',
   responses: [newResponse()],
   afterLast: 'repeatLast',
 })
@@ -106,10 +110,11 @@ export function toForm({ name, hint = '', fixtures, rules }: Scenario, id: strin
     fixtures: Object.fromEntries(
       Object.entries(fixtures).map(([key, rows]) => [key, fixtureForm(rows)]),
     ),
-    rules: rules.map(({ endpoint, params = {}, responses, afterLast }) => ({
+    rules: rules.map(({ endpoint, params = {}, query, responses, afterLast }) => ({
       key: newKey(),
       endpoint,
       params,
+      query: toQueryText(query),
       responses: responses.map((response) => toResponseForm(response, params)),
       afterLast,
     })),
@@ -176,6 +181,12 @@ export function checkForm(form: ScenarioForm, endpoints: Endpoints): ScenarioRes
       known.map((name) => [name, rule.params[name]?.trim()]).filter(([, value]) => value),
     ) as Record<string, string>
 
+    const query = fromQueryText(rule.query)
+    if (Object.entries(query).some((pair) => pair.includes(''))) {
+      const message = 'Ghi tên và giá trị, ví dụ page=2. Giá trị nào cũng được thì ghi page=*.'
+      errors.push({ path: `rules[${ruleIndex}].query`, message })
+    }
+
     const responses = rule.responses.map((response, index) => {
       const { status, delayMs, untilAction, content, change } = response
       const path = `rules[${ruleIndex}].responses[${index}]`
@@ -201,7 +212,13 @@ export function checkForm(form: ScenarioForm, endpoints: Endpoints): ScenarioRes
       return result
     })
     const { endpoint, afterLast } = rule
-    return { endpoint, ...(Object.keys(params).length && { params }), responses, afterLast }
+    return {
+      endpoint,
+      ...(Object.keys(params).length && { params }),
+      ...(Object.keys(query).length && { query }),
+      responses,
+      afterLast,
+    }
   })
 
   const { id, name, hint } = form

@@ -1,5 +1,7 @@
 import {
+  ANY,
   assertEndpoints,
+  compareRules,
   NO_BODY_STATUSES,
   pathParams,
   pathSegments,
@@ -118,6 +120,13 @@ function matchSegments(expected: string[], actual: string[]) {
 const idIn = (path: string, params: ReadonlyMap<string, string>) =>
   params.get(pathParams(path).at(-1) ?? '')
 
+/** Whether the query of a request has these values. A name may be there more than once. */
+const hasQuery = ({ searchParams }: URL, query: Record<string, string> = {}) =>
+  Object.entries(query).every(([name, value]) => {
+    const sent = searchParams.getAll(name)
+    return value === ANY ? sent.some(Boolean) : sent.includes(value)
+  })
+
 function decode(segment: string) {
   try {
     return decodeURIComponent(segment)
@@ -149,6 +158,7 @@ export function createEngine(api: Api, scenario: Scenario, onLog?: () => void) {
   assertEndpoints(api.endpoints)
   const match = createMatcher(api)
   const original = structuredClone(scenario)
+  const rules = original.rules.toSorted(compareRules)
 
   const startSession = () => ({
     progress: new Map<Rule, Progress>(),
@@ -181,10 +191,11 @@ export function createEngine(api: Api, scenario: Scenario, onLog?: () => void) {
     const target = match(method, url)
     if (!target) return block('MOCK_UNHANDLED', null, null)
     const { alias, params } = target
-    const rule = original.rules.find(
+    const rule = rules.find(
       (item) =>
         item.endpoint === alias &&
-        Object.entries(item.params ?? {}).every(([name, value]) => params.get(name) === value),
+        Object.entries(item.params ?? {}).every(([name, value]) => params.get(name) === value) &&
+        hasQuery(url, item.query),
     )
     if (!rule) return block('MOCK_UNHANDLED', alias, null)
 

@@ -1,4 +1,5 @@
 import {
+  ANY,
   parseScenario,
   SCENARIO_LIMITS,
   type FixtureRow,
@@ -6,8 +7,10 @@ import {
 } from '@ui-state-playground/contracts'
 import type { ApiEndpoint } from '../engine/engine.ts'
 import { singular } from '../pages.ts'
+import { fromQueryText, type Query } from '../query.ts'
 import type { Session } from '../session.ts'
 import { isFailure } from '../status.ts'
+import { isSame } from '../storage/ids.ts'
 import { freeName } from '../storage/variants.ts'
 import { plain, readOutcomes, SITUATIONS, type Outcome } from './outcome.ts'
 import type { CaseApi, TestCase } from './parse.ts'
@@ -67,6 +70,16 @@ export function aliasOfCall(call: string, endpoints: Endpoints, prefix: string) 
   return found.toSorted(
     ([, a], [, b]) => a.path.split(':').length - b.path.split(':').length,
   )[0]?.[0]
+}
+
+/** The part behind the `?`. A placeholder, or a name alone, stands for any value. */
+export function queryOfCall(call: string): Query | undefined {
+  const [, text = ''] = call.split('?')
+  const query = Object.entries(fromQueryText(text)).map(([name, value]) => [
+    name,
+    !value || /^[:{<]/.test(value) ? ANY : value,
+  ])
+  return query.length ? Object.fromEntries(query) : undefined
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -145,10 +158,13 @@ const plainAnswer = ({ method }: ApiEndpoint): Answer => ({
 
 const isGood = ({ status }: Answer) => !isFailure(status)
 
-/** Changes one API of the scenario to what the test case says. Returns what is wrong with it. */
+/**
+ * Changes one API of the scenario to what the test case says. With `query` only for the requests
+ * that have it.
+ */
 function change(
   scenario: Scenario,
-  alias: string,
+  { alias, query }: { alias: string; query?: Query },
   outcomes: readonly Outcome[],
   data: unknown,
   { api, rowAt }: Pick<Session, 'api' | 'rowAt'>,
@@ -156,7 +172,7 @@ function change(
   const { endpoints } = api
   const endpoint = endpoints[alias]
   if (!endpoint) return scenario
-  const rule = scenario.rules.find((item) => item.endpoint === alias)
+  const rule = scenario.rules.find((item) => item.endpoint === alias && !item.query)
   const usual = rule?.responses.find(isGood) ?? plainAnswer(endpoint)
   let { fixtures } = scenario
   const good = { ...usual, delayMs: 0 }
@@ -174,7 +190,9 @@ function change(
       ({ endpoint: other, responses }) =>
         endpoints[other]?.essential && responses.some(({ fixture }) => fixture === list),
     )
-    const name = isShared && count === 0 ? freeName('empty', fixtures) : list
+    // The other requests show the same rows.
+    const isOwn = !!query || (isShared && count === 0)
+    const name = isOwn ? freeName(count ? list : 'empty', fixtures) : list
     if (wanted !== undefined || data !== undefined) {
       const next = makeRows(
         count,
@@ -203,13 +221,19 @@ function change(
   })
   const next: Rule = {
     endpoint: alias,
+    ...(query && { query }),
     responses: responses.slice(0, SCENARIO_LIMITS.responses),
     afterLast: 'repeatLast',
   }
   return {
     ...scenario,
     fixtures,
-    rules: [...scenario.rules.filter((item) => item.endpoint !== alias), next],
+    rules: [
+      ...scenario.rules.filter(
+        (item) => item.endpoint !== alias || (query && !isSame(item.query, query)),
+      ),
+      next,
+    ],
   }
 }
 
@@ -281,9 +305,18 @@ export function outlineCase(test: TestCase, edit: CaseEdit, { api }: Pick<About,
     alias: aliasOfCall(item.call, endpoints, prefix),
   }))
   const missing = apis.filter(({ alias }) => !alias).map(({ call }) => call)
-  const problems = apis
-    .filter(({ alias, text }) => alias && !readOutcomes(text || USUAL))
-    .map(({ call, text }) => `${call}: không hiểu “${text}”.`)
+  const problems = apis.flatMap(({ alias, call, text, data }) => {
+    if (!alias) return []
+    const outcomes = readOutcomes(text || USUAL)
+    if (!outcomes) return [`${call}: không hiểu “${text}”.`]
+    // The app itself picks the rows of page 2, so nobody can tell which ones to put there.
+    const hasRows = outcomes.some(({ rows }) => rows) || Array.isArray(data)
+    return hasRows && queryOfCall(call)
+      ? [
+          `${call}: riêng một query thì chỉ đặt được rỗng, chậm hoặc lỗi. Muốn đổi dữ liệu thì bỏ phần từ dấu ?.`,
+        ]
+      : []
+  })
   const isBlocked = missing.length > 0 || problems.length > 0
   const isKnown = apis.length > 0 || !!test.apis
   return {
@@ -314,12 +347,16 @@ export function planCase(test: TestCase, edit: CaseEdit, session: About): CasePl
     presets[0],
     plan.apis.flatMap(({ alias }) => alias ?? []),
   )
-  for (const { text, data, alias } of plan.apis) {
+  const apis = plan.apis.map((item) => ({ ...item, query: queryOfCall(item.call) }))
+  // What is said about the whole API first, or it would undo what is said about one page of it.
+  for (const { text, data, alias, query } of apis.toSorted(
+    (a, b) => Number(!!a.query) - Number(!!b.query),
+  )) {
     const outcomes = readOutcomes(text || USUAL)
     if (alias && outcomes)
       ({ fixtures, rules } = change(
         { ...presets[0], fixtures, rules },
-        alias,
+        { alias, query },
         outcomes,
         data,
         session,

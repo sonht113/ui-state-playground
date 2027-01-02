@@ -113,6 +113,25 @@ test('demo, đơn hàng: xác nhận, hủy, và khi máy chủ từ chối', as
   expect(problems).toEqual([])
 })
 
+test('demo, danh sách đơn: chỉ trang 2 lỗi, chỉ lúc tìm kiếm mới chậm', async ({ page }) => {
+  const { problems, run, press, alert } = await openDemo(page, '/orders')
+  const shown = page.locator('.pager span')
+  await run('page-fails')
+  await expect(shown).toHaveText('1 đến 8 trong 84 đơn')
+  await press('Trang sau')
+  await expect(alert).toContainText('Không tải được đơn hàng')
+  await press('Tải lại')
+  await expect(shown).toHaveText('9 đến 16 trong 84 đơn')
+
+  await run('search-slow')
+  await press('Trang trước')
+  await expect(shown).toHaveText('1 đến 8 trong 84 đơn', { timeout: 2000 })
+  await page.getByLabel('Tìm đơn hàng').fill('lan')
+  await expect(page.locator('.rows')).toHaveAttribute('aria-busy', 'true')
+  await expect(shown).toHaveText('1 đến 8 trong 12 đơn')
+  expect(problems).toEqual([])
+})
+
 test('demo, tạo đơn: hết hàng lúc gửi thì giữ nguyên form, sửa lại là được', async ({ page }) => {
   const { problems, run, press, alert } = await openDemo(page, '/orders/new')
   await page.getByLabel('Người mua').selectOption({ label: 'Trần Lan Hương, 0900 000 101' })

@@ -1,10 +1,13 @@
 import {
+  ANY,
   NETWORK_ERROR,
   pathParams,
   SCENARIO_LIMITS,
   type Scenario,
 } from '@ui-state-playground/contracts'
 import type { AppConfig } from '../config.ts'
+import { describeQuery, toQueryText, type Query } from '../query.ts'
+import { idFrom, isSame } from './ids.ts'
 
 /** Situations that can be made from any scenario without writing it by hand. */
 export const VARIANTS = {
@@ -19,12 +22,16 @@ export const VARIANTS = {
 export type Variant = keyof typeof VARIANTS
 
 type Api = Pick<AppConfig['api'], 'endpoints'>
-/** The only API that a variant changes. */
-type Only = { alias: string; label: string }
+/** The only API that a variant changes, or only the requests to it with this query. */
+type Only = { alias: string; label: string; query?: Query }
 type Rule = Scenario['rules'][number]
 
 const SUFFIX = new RegExp(`-(${Object.keys(VARIANTS).join('|')})$`)
 const inId = (alias: string) => `-${alias.replaceAll('.', '-').toLowerCase().slice(0, 30)}`
+/** Before the name of the API, which tells where it ends. */
+const queryInId = (query: Query) =>
+  `-only-${idFrom(toQueryText(query).replaceAll(ANY, 'any')).slice(0, 10).replace(/-$/, '')}`
+const withoutQuery = (id: string) => id.replace(/-only-[a-z0-9-]+$/, '')
 
 /** What a variant was made from, so that an empty list is not made from an error. */
 export function originOf(
@@ -36,7 +43,8 @@ export function originOf(
   const id = scenario.id.replace(SUFFIX, '')
   const origins = ['', ...aliases.map(inId)]
     .filter((end) => id.endsWith(end))
-    .map((end) => find(id.slice(0, id.length - end.length)))
+    .map((end) => id.slice(0, id.length - end.length))
+    .flatMap((start) => [find(start), find(withoutQuery(start))])
   return origins.find(Boolean) ?? scenario
 }
 
@@ -114,6 +122,13 @@ function withoutRowsFor(
   }
 }
 
+/** The usual answer of an API as a rule of its own, for these requests alone. */
+function ruleFor({ rules }: Scenario, alias: string, query: Query): Rule | undefined {
+  const own = rules.filter(({ endpoint }) => endpoint === alias)
+  const usual = own.find((rule) => !rule.query) ?? own[0]
+  return usual && { ...usual, query }
+}
+
 /** Answers about one row, for example `/api/users/:id`, but not `/api/users/:id/files`. */
 const isAboutOne = (path: string) => /\/:[^/]+$/.test(path)
 
@@ -122,14 +137,24 @@ const isAboutOne = (path: string) => /\/:[^/]+$/.test(path)
  * makes no sense, for example an empty list where no API answers with one.
  */
 export function variantOf(
-  scenario: Scenario,
+  source: Scenario,
   kind: Variant,
   api: Api,
   only?: Only,
 ): Scenario | undefined {
   const { endpoints } = api
-  const isChanged = ({ endpoint }: Rule) =>
-    only ? endpoint === only.alias : !endpoints[endpoint]?.essential
+  const query = only?.query
+  const own = query && ruleFor(source, only.alias, query)
+  const isReplaced = (rule: Rule) => rule.endpoint === only?.alias && isSame(rule.query, query)
+  const scenario = own
+    ? { ...source, rules: [...source.rules.filter((rule) => !isReplaced(rule)), own] }
+    : source
+  const isChanged = (rule: Rule) =>
+    query
+      ? rule === own
+      : only
+        ? rule.endpoint === only.alias
+        : !endpoints[rule.endpoint]?.essential
   if (!scenario.rules.some(isChanged)) return undefined
 
   let content: Content | undefined
@@ -146,8 +171,9 @@ export function variantOf(
   }
   if (!content?.rules.length) return undefined
 
-  const end = `${only ? inId(only.alias) : ''}-${kind}`
-  const title = only ? `${VARIANTS[kind]}: ${only.label}` : VARIANTS[kind]
+  const end = `${query ? queryInId(query) : ''}${only ? inId(only.alias) : ''}-${kind}`
+  const about = only && [only.label, query && describeQuery(query)].filter(Boolean).join(', ')
+  const title = about ? `${VARIANTS[kind]}: ${about}` : VARIANTS[kind]
   // Without the hint, which is about what the original shows.
   return {
     version: scenario.version,

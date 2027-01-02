@@ -197,3 +197,52 @@ test('makes complete rows from the API file', () => {
   expect(new Set(scenario?.fixtures.orders?.map(({ id }) => id)).size).toBe(40)
   expect(scenario?.fixtures.orders?.[39]).toMatchObject({ code: expect.any(String) as string })
 })
+
+test('a test case about one page leaves the others as they are', () => {
+  const { state, scenario } = plan({
+    apis: [
+      { call: 'GET /users?page=2', text: 'lỗi 500 rồi thành công' },
+      { call: 'GET /users?q=*', text: 'chậm 3 giây' },
+      { call: 'GET /users?status={status}', text: 'rỗng' },
+      // Written last, but it is about all of them.
+      { call: 'GET /users', text: '3 dòng' },
+    ],
+  })
+  expect(state).toBe('ready')
+  expect(scenario?.fixtures).toMatchObject({ users: [{ id: 'u-1' }, {}, {}], empty: [] })
+  const rules = scenario?.rules.filter(({ endpoint }) => endpoint === 'users.list')
+  expect(rules).toMatchObject([
+    { responses: [{ status: 200, fixture: 'users' }] },
+    { query: { page: '2' }, responses: [{ status: 500, untilAction: true }, { status: 200 }] },
+    { query: { q: '*' }, responses: [{ status: 200, delayMs: 3000 }] },
+    { query: { status: '*' }, responses: [{ status: 200, fixture: 'empty' }] },
+  ])
+  expect(rules?.[0]).not.toHaveProperty('query')
+})
+
+test.each([
+  ['2 dòng', undefined],
+  ['thành công', [{ name: 'Bình' }]],
+])('says that rows cannot be set for one page only: %s', (text, data) => {
+  const { state, problems } = planApi('GET /users?page=2', text, data)
+  expect(state).toBe('blocked')
+  expect(problems).toEqual([expect.stringContaining('chỉ đặt được rỗng, chậm hoặc lỗi')])
+})
+
+test('fields that differ on one page stay as they are on the others', () => {
+  const { scenario } = plan({
+    apis: [{ call: 'GET /users?page=2', text: 'thành công', data: { name: 'Bình' } }],
+  })
+  expect(scenario?.fixtures).toMatchObject({ users: [{ name: 'An' }], users2: [{ name: 'Bình' }] })
+  expect(scenario?.rules.at(-1)).toMatchObject({ responses: [{ fixture: 'users2' }] })
+})
+
+test('an answer that is written out can differ for one page', () => {
+  const { scenario } = plan({
+    apis: [{ call: 'GET /stats?range=week', text: 'thành công', data: { total: 9 } }],
+  })
+  expect(scenario?.rules.slice(-2)).toMatchObject([
+    { endpoint: 'stats.get', responses: [{ body: { total: 3 } }] },
+    { query: { range: 'week' }, responses: [{ body: { total: 9, unit: 'người' } }] },
+  ])
+})

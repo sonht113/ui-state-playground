@@ -88,8 +88,9 @@ export function pageIn(text: string): string {
   return withoutIds(path.replace(/\{[^}]*\}|:[a-zA-Z]\w*|<[^>]*>/g, ':id'))
 }
 
-// The colon of `/:id` does not end the address.
-const CALL = /^(GET|POST|PUT|PATCH|DELETE)\s+(\S+?)\s*(?:(?<!\/)[:：]|→|->|\s[-–—=]\s|$)\s*(.*)$/i
+// The colon of `/:id` does not end the address. What is searched for may hold spaces.
+const CALL =
+  /^(GET|POST|PUT|PATCH|DELETE)\s+(\S+?(?:\?[^:：→]*?)?)\s*(?:(?<!\/)[:：]|→|->|\s[-–—=]\s|$)\s*(.*)$/i
 
 const needsReal = (text: string) => /api that|\breal\b|(server|backend) that/.test(plain(text))
 

@@ -322,6 +322,7 @@ export function Scenarios({
         running={scenario}
         page={visited.page}
         apis={apis}
+        queries={visited.queries}
         onImport={onImport}
       />
       {isTrial && showGroup('Đang thử, chưa lưu', [scenario])}

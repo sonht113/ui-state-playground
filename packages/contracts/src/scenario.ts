@@ -37,10 +37,19 @@ const ScenarioResponse = z.strictObject({
   remove: z.strictObject({ fixture: z.string(), id: RowId.optional() }).optional(),
 })
 
+/** In `query`: any value, as long as there is one. */
+export const ANY = '*'
+
+const Values = z.record(z.string(), z.string().min(1).max(200))
 const Rule = z.strictObject({
   endpoint: z.string(),
   /** Exact path param values. A param left out matches any value. */
-  params: z.record(z.string(), z.string().min(1).max(200)).optional(),
+  params: Values.optional(),
+  /**
+   * Values behind the `?`, such as `{ page: '2' }`. Whatever else is there makes no difference. A
+   * rule with more of these and of `params` wins over the one for all other requests.
+   */
+  query: Values.optional(),
   responses: z.array(ScenarioResponse).min(1).max(SCENARIO_LIMITS.responses),
   afterLast: z.enum(['repeatLast', 'block']),
 })
@@ -95,6 +104,28 @@ const ScenarioShape = z.strictObject({
 export type FixtureRow = z.infer<typeof FixtureRow>
 export type ScenarioResponse = z.infer<typeof ScenarioResponse>
 export type Scenario = z.infer<typeof ScenarioShape>
+
+type Rule = Scenario['rules'][number]
+const conditionsOf = ({ params, query }: Rule) => [
+  ...Object.entries(params ?? {}).map(([name, value]) => [`:${name}`, value] as const),
+  ...Object.entries(query ?? {}).map(([name, value]) => [`?${name}`, value] as const),
+]
+const countAny = ({ query }: Rule) =>
+  Object.values(query ?? {}).filter((value) => value === ANY).length
+
+/** For sorting: the rule that says most about a request comes first, and is the one to use. */
+export const compareRules = (a: Rule, b: Rule) =>
+  conditionsOf(b).length - conditionsOf(a).length || countAny(a) - countAny(b)
+
+/** Both are for exactly the same requests, so the second one would never be used. */
+function isSameRequest(a: Rule, b: Rule) {
+  const [mine, others] = [conditionsOf(a), new Map(conditionsOf(b))]
+  return (
+    a.endpoint === b.endpoint &&
+    mine.length === others.size &&
+    mine.every(([name, value]) => others.get(name) === value)
+  )
+}
 
 /** `path` points at the field, for example `rules[1].responses[0].status`. Empty for the file. */
 export type ScenarioError = { path: string; message: string }
@@ -190,16 +221,9 @@ function checkReferences({ fixtures, rules }: Scenario, endpoints: Endpoints): S
       }
     }
 
-    const overlapping = rules.findIndex(
-      (other, index) =>
-        index < ruleIndex &&
-        other.endpoint === rule.endpoint &&
-        !Object.entries(other.params ?? {}).some(
-          ([name, value]) => Object.hasOwn(params, name) && params[name] !== value,
-        ),
-    )
-    if (overlapping !== -1) {
-      report(at(), `Trùng request với rules[${overlapping}]. Gộp lại hoặc đặt params khác nhau.`)
+    const same = rules.findIndex((other) => isSameRequest(rule, other))
+    if (same < ruleIndex) {
+      report(at(), `Trùng request với rules[${same}]. Gộp lại hoặc đặt params, query khác nhau.`)
     }
 
     rule.responses.forEach((response, index) => {
