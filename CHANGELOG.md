@@ -4,7 +4,7 @@ Ghi những thay đổi mà người dùng `@ui-state-playground/core` và `@ui-
 
 Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Đang là bản beta, cách khai báo có thể thay đổi giữa các phiên bản.
 
-## [0.1.0-beta.8] - 2027-01-02
+## [0.1.0-beta.8] - 2027-01-03
 
 File kịch bản có `untilAction`, có `query`, có rule riêng đứng cạnh rule chung của cùng một API, có `update` cho API `POST`, hoặc có `remove` với status khác 204, chỉ nhập được từ bản này trở đi. File cũ vẫn dùng được.
 
