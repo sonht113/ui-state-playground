@@ -38,6 +38,8 @@ type Changes = {
   hint?: string
   fixtures?: Partial<typeof fixtures>
   answers?: Partial<Record<keyof typeof usual, Answer[]>>
+  /** For some requests alone, next to the usual answer for all others. */
+  only?: { endpoint: keyof typeof usual; query: Record<string, string>; responses: Answer[] }
   delayMs?: number
 }
 
@@ -45,15 +47,22 @@ type Changes = {
 const scenario = (
   id: string,
   name: string,
-  { hint, answers, delayMs = 250, ...changes }: Changes = {},
+  { hint, answers, only, delayMs = 250, ...changes }: Changes = {},
 ) => ({
   version: 1,
   id,
   name,
   ...(hint && { hint }),
   fixtures: { ...fixtures, ...changes.fixtures },
-  rules: Object.entries({ ...usual, ...answers }).map(([endpoint, responses]) => ({
+  rules: [
+    ...Object.entries({ ...usual, ...answers }).map(([endpoint, responses]) => ({
+      endpoint,
+      responses,
+    })),
+    ...(only ? [only] : []),
+  ].map(({ endpoint, responses, ...limits }) => ({
     endpoint,
+    ...limits,
     // Not zero, or nobody would see that the app says it is loading. Every screen waits until it is
     // known who is logged in, so that is never slow.
     responses: responses.map((answer) => ({
@@ -112,6 +121,22 @@ export const scenarios = [
     hint: 'Mở Tổng quan.\nBấm Tải lại trong ô doanh thu.',
     answers: { 'overview.sales': first(failed(500, 'SERVER_ERROR'), usual['overview.sales']) },
   }),
+  scenario('page-fails', 'Chỉ trang 2 của đơn hàng bị lỗi', {
+    hint: 'Mở Đơn hàng, bấm Trang sau.\nBấm Tải lại.',
+    only: {
+      endpoint: 'orders.list',
+      query: { page: '2' },
+      responses: first(failed(500, 'SERVER_ERROR'), usual['orders.list']),
+    },
+  }),
+  scenario('search-slow', 'Tìm đơn hàng thì chậm', {
+    hint: 'Mở Đơn hàng, gõ vào ô tìm kiếm.',
+    only: {
+      endpoint: 'orders.list',
+      query: { q: '*' },
+      responses: usual['orders.list'].map((answer) => ({ ...answer, delayMs: 3000 })),
+    },
+  }),
   scenario('update-retry', 'Xác nhận đơn lỗi một lần rồi được', {
     hint: 'Mở một đơn đang chờ xác nhận.\nBấm Xác nhận đơn, rồi bấm Thử lại.',
     answers: { 'orders.update': first(failed(500, 'SERVER_ERROR'), usual['orders.update']) },
@@ -153,11 +178,10 @@ export const scenarios = [
   }),
   scenario('more-fails', 'Xem thêm khách bị lỗi giữa chừng', {
     hint: 'Mở Khách hàng, bấm Xem thêm.\nBấm Thử lại.',
-    answers: {
-      'customers.list': [
-        ...usual['customers.list'],
-        ...first(failed(500, 'SERVER_ERROR'), usual['customers.list']),
-      ],
+    only: {
+      endpoint: 'customers.list',
+      query: { cursor: '12' },
+      responses: first(failed(500, 'SERVER_ERROR'), usual['customers.list']),
     },
   }),
 ]

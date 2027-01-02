@@ -62,7 +62,25 @@ API:
 - GET /orders: 3 dòng
   [{ "customer": "Công ty Trách nhiệm hữu hạn Thương mại Dịch vụ Xuất nhập khẩu Minh Anh" }]
 
-## TC-05: Xác nhận đơn khi không có quyền
+## TC-05: Trang 2 bị lỗi, trang 1 vẫn xem được
+
+Trang: /orders
+Bước:
+
+1. Mở Đơn hàng
+2. Bấm Trang sau
+3. Bấm Tải lại
+
+Mong đợi:
+
+- Trang 1 có dữ liệu, sang trang 2 thì báo lỗi
+- Tải lại thì trang 2 hiện ra
+
+API:
+
+- GET /orders?page=2: lỗi 500 rồi thành công
+
+## TC-06: Xác nhận đơn khi không có quyền
 
 Trang: /orders/:id
 Bước:
@@ -78,7 +96,7 @@ API:
 
 - PATCH /orders/:id: lỗi 403
 
-## TC-06: Không tải được khách hàng lúc tạo đơn
+## TC-07: Không tải được khách hàng lúc tạo đơn
 
 Trang: /orders/new
 Bước:
@@ -96,7 +114,7 @@ API:
 
 - GET /customers: lỗi 500 rồi thành công
 
-## TC-07: Sản phẩm còn 1 cái
+## TC-08: Sản phẩm còn 1 cái
 
 Trang: /products
 Bước:
@@ -113,7 +131,7 @@ API:
 - GET /products: 1 dòng
   [{ "stock": 1 }]
 
-## TC-08: Khách nhận email khi đơn được xác nhận
+## TC-09: Khách nhận email khi đơn được xác nhận
 
 Trang: /orders/:id
 Bước:
